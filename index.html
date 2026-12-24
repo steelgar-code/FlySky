@@ -1241,7 +1241,7 @@
                 cloudHInfoTitle: "About cloud by height",
                 cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not show whether cloud is at your flight altitude. The lowest cloud at or below your flight altitude hides the ground: it is your flying ceiling.",
                 cloudHInfoValues: "Cloud cover % is the share of the sky covered at that height, not a probability and not a density; from 50% it counts as a ceiling. Humidity % is the moisture of the air: cloud usually forms near 100%.",
-                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. “Estimated from humidity” is Open-Meteo's estimate at a few levels: ICON has none between the ground and ~400 m, so low cloud there can be missed and read 0%. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
+                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. Elsewhere and later there is no ICON here. “Estimated from humidity” is Open-Meteo's estimate for UK Met Office at a few levels, so a thin layer can be missed. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
                 cloudHGridCover: "Cloud cover, % · {model}",
                 cloudHGridEst: "Cloud cover, % · {model}, estimated from humidity",
                 cloudHGridDwd: "Cloud cover, % · DWD ICON, the model's own layers",
@@ -1622,7 +1622,7 @@
                 cloudHInfoTitle: "Про хмари за висотою",
                 cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Найнижчі хмари на висоті польоту або нижче закривають землю: це ваша стеля польоту.",
                 cloudHInfoValues: "Хмарність, % — це частка неба, закрита хмарами на цій висоті, а не ймовірність і не щільність; від 50% це вважається нижньою межею хмар. Вологість, % — це вологість повітря: хмари зазвичай утворюються близько 100%.",
-                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. «Оцінка за вологістю» — оцінка Open-Meteo на кількох рівнях: для ICON між землею і ~400 м їх немає, тож низькі хмари там можна пропустити й побачити 0%. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. В інших місцях і пізніше ICON тут немає. «Оцінка за вологістю» — оцінка Open-Meteo для UK Met Office на кількох рівнях, тож тонкий шар можна пропустити. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
                 cloudHGridCover: "Хмарність, % · {model}",
                 cloudHGridEst: "Хмарність, % · {model}, оцінка за вологістю",
                 cloudHGridDwd: "Хмарність, % · DWD ICON, власні шари моделі",
@@ -2003,7 +2003,7 @@
                 cloudHInfoTitle: "Sobre as nuvens por altura",
                 cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não mostra se há nuvem na sua altitude de voo. A nuvem mais baixa na altitude de voo ou abaixo esconde o solo: é o seu teto de voo.",
                 cloudHInfoValues: "Nebulosidade % é a parte do céu coberta naquela altura, não é probabilidade nem densidade; a partir de 50% conta como teto. Umidade % é a umidade do ar: a nuvem costuma se formar perto de 100%.",
-                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. \"Estimada pela umidade\" é a estimativa do Open-Meteo em poucos níveis: o ICON não tem nenhum entre o solo e ~400 m, então nuvens baixas ali podem passar despercebidas e aparecer como 0%. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
+                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. Em outros lugares e mais tarde não há ICON aqui. \"Estimada pela umidade\" é a estimativa do Open-Meteo para o UK Met Office em poucos níveis, então uma camada fina pode passar despercebida. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
                 cloudHGridCover: "Nebulosidade, % · {model}",
                 cloudHGridEst: "Nebulosidade, % · {model}, estimada pela umidade",
                 cloudHGridDwd: "Nebulosidade, % · DWD ICON, camadas do próprio modelo",
@@ -5882,13 +5882,14 @@
         const CLOUDH_ICING_MODELS = ['icon_seamless', 'ukmo_seamless'];
         // The grids: cloud cover of one model each, then humidity of two.
         const CLOUDH_SOURCES = [
-            { key: 'dwd', models: ['icon_seamless'] },   // the model's own layers, where there are any
-            { key: 'icon', models: ['icon_seamless'] },
+            // ICON's own layers. Not Open-Meteo's estimate from its humidity: that has no level
+            // between the ground and ~400 m and reads 0 % under low stratus.
+            { key: 'dwd', models: ['icon_seamless'] },
             { key: 'ukmo', models: ['ukmo_seamless'] },
             { key: 'mf', models: ['meteofrance_seamless'] },
             { key: 'rh', models: CLOUDH_ICING_MODELS }
         ];
-        const CLOUDH_COVER_SOURCES = CLOUDH_SOURCES.filter(s => s.key !== 'rh' && s.key !== 'dwd');
+        const CLOUDH_COVER_SOURCES = CLOUDH_SOURCES.filter(s => s.key !== 'rh');
         // DWD ICON-EU's cloud layers, cut out by tools/dwd_clouds.py every 3 h: a
         // file per degree, points every 0.1°, a character per layer and hour.
         const CLOUDH_DWD = {
@@ -5896,7 +5897,7 @@
             digits: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy', step: 2, maxAgeMs: 30 * 60e3,
             tiles: new Map(), fails: new Map(), pending: null   // by tile name, in memory only
         };
-        const CLOUDH_MODELS = CLOUDH_COVER_SOURCES.flatMap(s => s.models);
+        const CLOUDH_MODELS = ['ukmo_seamless', 'meteofrance_seamless'];   // asked from Open-Meteo
         const CLOUDH_MAX_AGE_MS = 3 * 3600e3;
         // byKey: the last few places' answers ({ fetchedAt, hourly, index: local
         // time → column }); fails: place → { at, error }; both in memory only.
@@ -6344,9 +6345,8 @@
         // One hour's summary: the headline, a line per cover model and the humidity.
         function cloudSummaryHtml(col, i) {
             const h = state.flightProfile.heightM;
-            // ICON by its own layers where they reach this hour, else by the estimate.
-            const read = key => cloudReading(col ? col[key][0].points : [], h), own = read('dwd');
-            const readings = CLOUDH_COVER_SOURCES.map(src => (src.key === 'icon' && own.state !== 'nodata' ? own : read(src.key)));
+            const sources = CLOUDH_COVER_SOURCES.filter(src => src.key !== 'dwd' || dwdPlace(state.location));   // ICON only in its region
+            const readings = sources.map(src => cloudReading(col ? col[src.key][0].points : [], h));
             const head = cloudHeadline(readings), [key, cls] = CLOUDH_HEADS[head.kind];
             const headline = t(key, { h, n: head.count, total: head.total, ceil: head.base === null ? '' : cloudBaseText(head) });
             const row = (id, name, text, cls) => `<div data-cloudh-line="${id}" style="margin-top: 2px">${name ? `<span class="text-slate-400">${escapeHtml(name)}:</span> ` : ''}<span class="${cls || 'text-slate-200'}">${escapeHtml(text)}</span></div>`;
@@ -6355,7 +6355,7 @@
                 .sort((a, b) => b.max.v - a.max.v || a.max.h - b.max.h)[0];
             return `<div><div class="font-semibold text-slate-100">${escapeHtml(formatDateHour(CLOUDH.times[i]))}</div>`
                 + `<div data-cloudh-headline="${head.kind}" class="${cls} font-semibold" style="font-size: 12px; margin: 2px 0 4px">${escapeHtml(headline)}</div>`
-                + CLOUDH_COVER_SOURCES.map((src, k) => { const line = cloudLineText(readings[k], h); return row(src.key, cloudModelName(src.models[0]), line.text, line.cls); }).join('')
+                + sources.map((src, k) => { const line = cloudLineText(readings[k], h); return row(src.key, cloudModelName(src.models[0]), line.text, line.cls); }).join('')
                 + row('rh', '', rh ? t('cloudHRh', { v: rh.max.v, at: rh.max.h, model: cloudModelName(rh.model) }) : t('cloudHRhNone'), '')
                 + '</div>';
         }
