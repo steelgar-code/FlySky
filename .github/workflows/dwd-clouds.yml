@@ -1,0 +1,45 @@
+# Every 3 hours: cloud cover by layer from DWD ICON-EU for Ukraine, published as
+# small files on the branch `cloud-data` (one commit, replaced each time).
+# GitHub runs schedules only from the default branch.
+name: DWD cloud layers
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'    # a run is complete about 3 h after its start
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dwd-clouds
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet eccodes==2.51.0 numpy==2.5.3
+      - name: Read the newest run
+        id: read
+        run: |
+          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r .run || true)
+          run=$(python tools/dwd_clouds.py out --have "$have")
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: steps.read.outputs.run != ''
+        env:
+          RUN: ${{ steps.read.outputs.run }}
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b cloud-data
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "ICON-EU run $RUN"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" cloud-data
