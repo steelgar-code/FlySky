@@ -62,6 +62,7 @@ Every external request is answered locally, so the suites run offline and are re
   `cloudLevels(model, k, level)` overrides a value (`null`: no data, `undefined`: the default), `cloudMissing(model, level)`
   leaves a column out, `cloudFail: { status, reason }` (or `'network'`; may be changed later) fails it, `cloudDelay` (ms) holds
   it back. Logged in `cloudReq`.
+  DWD's cloud layers (`…/cloud-data/t/<lat>_<lon>.json`): `dwdTile(name)` returns the file's body (default: 404). Logged in `dwdReq`.
 - OSM tiles: flat dark tiles.
 
 ## Suites

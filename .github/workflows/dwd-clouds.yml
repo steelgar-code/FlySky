@@ -29,7 +29,7 @@ jobs:
       - name: Read the newest run
         id: read
         run: |
-          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r .run || true)
+          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 2) | .run' || true)
           run=$(python tools/dwd_clouds.py out --have "$have")
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Publish

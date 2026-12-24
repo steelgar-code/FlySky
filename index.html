@@ -1241,8 +1241,13 @@
                 cloudHInfoTitle: "About cloud by height",
                 cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not show whether cloud is at your flight altitude. The lowest cloud at or below your flight altitude hides the ground: it is your flying ceiling.",
                 cloudHInfoValues: "Cloud cover % is the share of the sky covered at that height, not a probability and not a density; from 50% it counts as a ceiling. Humidity % is the moisture of the air: cloud usually forms near 100%.",
-                cloudHInfoSources: "Open-Meteo estimates the cover of DWD ICON and UK Met Office from humidity; Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Real data exist only every 200–450 m, and thin layers can be missed. Information only: the flight verdict does not use it.",
+                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. “Estimated from humidity” is Open-Meteo's estimate at a few levels: ICON has none between the ground and ~400 m, so low cloud there can be missed and read 0%. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
                 cloudHGridCover: "Cloud cover, % · {model}",
+                cloudHGridEst: "Cloud cover, % · {model}, estimated from humidity",
+                cloudHGridDwd: "Cloud cover, % · DWD ICON, the model's own layers",
+                cloudHDwdRun: "run of {time}",
+                cloudHDwdLoading: "DWD's own cloud layers: reading…",
+                cloudHDwdErr: "DWD's own cloud layers are not available ({reason}).",
                 cloudHGridRh: "Air humidity, % · the higher of DWD ICON and UK Met Office",
                 cloudHLegendCover: "Cloud cover:",
                 cloudHLegendCeiling: "(ceiling from {b}%)",
@@ -1252,6 +1257,7 @@
                 cloudHLegendNone: "no data",
                 cloudHLegendFlight: "your {h} m",
                 cloudHBase: "~{base} m",
+                cloudHBaseFog: "~0 m (fog)",
                 cloudHBaseLower: "~{base} m or less",
                 cloudHHeadAll: "Low ceiling, {ceil}: at or below your {h}\u00a0m, no view of the ground",
                 cloudHHeadSome: "Low ceiling possible, {ceil} ({n} of {total} models): at or below your {h}\u00a0m, no view of the ground",
@@ -1616,8 +1622,13 @@
                 cloudHInfoTitle: "Про хмари за висотою",
                 cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Найнижчі хмари на висоті польоту або нижче закривають землю: це ваша стеля польоту.",
                 cloudHInfoValues: "Хмарність, % — це частка неба, закрита хмарами на цій висоті, а не ймовірність і не щільність; від 50% це вважається нижньою межею хмар. Вологість, % — це вологість повітря: хмари зазвичай утворюються близько 100%.",
-                cloudHInfoSources: "Хмарність DWD ICON і UK Met Office Open-Meteo оцінює за вологістю; у Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Справжні дані є лише кожні 200–450 м, тонкий шар можна пропустити. Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. «Оцінка за вологістю» — оцінка Open-Meteo на кількох рівнях: для ICON між землею і ~400 м їх немає, тож низькі хмари там можна пропустити й побачити 0%. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
                 cloudHGridCover: "Хмарність, % · {model}",
+                cloudHGridEst: "Хмарність, % · {model}, оцінка за вологістю",
+                cloudHGridDwd: "Хмарність, % · DWD ICON, власні шари моделі",
+                cloudHDwdRun: "розрахунок {time}",
+                cloudHDwdLoading: "Власні шари хмар DWD: читаю…",
+                cloudHDwdErr: "Власні шари хмар DWD недоступні ({reason}).",
                 cloudHGridRh: "Вологість повітря, % · більше з DWD ICON та UK Met Office",
                 cloudHLegendCover: "Хмарність:",
                 cloudHLegendCeiling: "(нижня межа хмар від {b}%)",
@@ -1627,6 +1638,7 @@
                 cloudHLegendNone: "немає даних",
                 cloudHLegendFlight: "ваші {h} м",
                 cloudHBase: "~{base} м",
+                cloudHBaseFog: "~0 м (туман)",
                 cloudHBaseLower: "~{base} м чи менше",
                 cloudHHeadAll: "Низька межа хмар, {ceil}: на ваших {h}\u00a0м або нижче, землю не видно",
                 cloudHHeadSome: "Можлива низька межа хмар, {ceil} ({n} з {total} моделей): на ваших {h}\u00a0м або нижче, землю не видно",
@@ -1991,8 +2003,13 @@
                 cloudHInfoTitle: "Sobre as nuvens por altura",
                 cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não mostra se há nuvem na sua altitude de voo. A nuvem mais baixa na altitude de voo ou abaixo esconde o solo: é o seu teto de voo.",
                 cloudHInfoValues: "Nebulosidade % é a parte do céu coberta naquela altura, não é probabilidade nem densidade; a partir de 50% conta como teto. Umidade % é a umidade do ar: a nuvem costuma se formar perto de 100%.",
-                cloudHInfoSources: "O Open-Meteo estima a nebulosidade do DWD ICON e do UK Met Office pela umidade; a da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). Há dados reais só a cada 200–450 m, e uma camada fina pode passar despercebida. É só informação: o veredito de voo não a usa.",
+                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. \"Estimada pela umidade\" é a estimativa do Open-Meteo em poucos níveis: o ICON não tem nenhum entre o solo e ~400 m, então nuvens baixas ali podem passar despercebidas e aparecer como 0%. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
                 cloudHGridCover: "Nebulosidade, % · {model}",
+                cloudHGridEst: "Nebulosidade, % · {model}, estimada pela umidade",
+                cloudHGridDwd: "Nebulosidade, % · DWD ICON, camadas do próprio modelo",
+                cloudHDwdRun: "rodada de {time}",
+                cloudHDwdLoading: "Camadas de nuvens do DWD: lendo…",
+                cloudHDwdErr: "As camadas de nuvens do DWD não estão disponíveis ({reason}).",
                 cloudHGridRh: "Umidade do ar, % · a maior entre DWD ICON e UK Met Office",
                 cloudHLegendCover: "Nebulosidade:",
                 cloudHLegendCeiling: "(teto a partir de {b}%)",
@@ -2002,6 +2019,7 @@
                 cloudHLegendNone: "sem dados",
                 cloudHLegendFlight: "seus {h} m",
                 cloudHBase: "~{base} m",
+                cloudHBaseFog: "~0 m (nevoeiro)",
                 cloudHBaseLower: "~{base} m ou menos",
                 cloudHHeadAll: "Teto baixo, {ceil}: na altura do seu voo ({h}\u00a0m) ou abaixo, sem visão do solo",
                 cloudHHeadSome: "Possível teto baixo, {ceil} ({n} de {total} modelos): na altura do seu voo ({h}\u00a0m) ou abaixo, sem visão do solo",
@@ -5864,12 +5882,20 @@
         const CLOUDH_ICING_MODELS = ['icon_seamless', 'ukmo_seamless'];
         // The grids: cloud cover of one model each, then humidity of two.
         const CLOUDH_SOURCES = [
+            { key: 'dwd', models: ['icon_seamless'] },   // the model's own layers, where there are any
             { key: 'icon', models: ['icon_seamless'] },
             { key: 'ukmo', models: ['ukmo_seamless'] },
             { key: 'mf', models: ['meteofrance_seamless'] },
             { key: 'rh', models: CLOUDH_ICING_MODELS }
         ];
-        const CLOUDH_COVER_SOURCES = CLOUDH_SOURCES.filter(s => s.key !== 'rh');
+        const CLOUDH_COVER_SOURCES = CLOUDH_SOURCES.filter(s => s.key !== 'rh' && s.key !== 'dwd');
+        // DWD ICON-EU's cloud layers, cut out by tools/dwd_clouds.py every 3 h: a
+        // file per degree, points every 0.1°, a character per layer and hour.
+        const CLOUDH_DWD = {
+            url: 'https://raw.githubusercontent.com/steelgar-code/FlySky/cloud-data/t/', south: 44, north: 53, west: 22, east: 41, perDegree: 10,
+            digits: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy', step: 2, maxAgeMs: 30 * 60e3,
+            tiles: new Map(), fails: new Map(), pending: null   // by tile name, in memory only
+        };
         const CLOUDH_MODELS = CLOUDH_COVER_SOURCES.flatMap(s => s.models);
         const CLOUDH_MAX_AGE_MS = 3 * 3600e3;
         // byKey: the last few places' answers ({ fetchedAt, hourly, index: local
@@ -5890,7 +5916,14 @@
 
         // The value at a height (points from the ground up): interpolated between
         // the ones below and above it; with points on one side only, the nearest if within LEVEL_REACH.
+        // Layers ({ lo, hi } edges) are not interpolated: the highest one that
+        // reaches between the row below and the height, so none is skipped.
         function valueAtHeight(points, h) {
+            if (points.length && points[0].hi !== undefined) {
+                const from = CLOUDH_ROWS.filter(r => r < h).pop() || 0;
+                const v = points.filter(p => p.lo < h && p.hi > from && p.v !== null).map(p => p.v);
+                return v.length ? Math.max(...v) : null;
+            }
             const above = points.find(p => p.agl >= h);
             const below = points.filter(p => p.agl <= h).pop();
             if (above && below) return above.agl === below.agl ? above.v : below.v + (above.v - below.v) * (h - below.agl) / (above.agl - below.agl);
@@ -5954,7 +5987,8 @@
             const at = under.find(r => reaches(value(r), limit.ceiling));
             const base = at ?? CLOUDH_ROWS.find(r => r > h && reaches(value(r), limit.ceiling)) ?? null;
             const state = at !== undefined ? 'ceiling' : !max ? 'nodata' : max.v >= limit.partial ? 'partial' : 'none';
-            return { state, base, orLess: base !== null && base === low && low > CLOUDH_ROWS[0], max, low };
+            const layer = base !== null && points[0].hi !== undefined ? points.find(p => reaches(p.v, limit.ceiling)) : null;   // its own lower edge
+            return { state, base: layer ? Math.round(layer.lo / 10) * 10 : base, orLess: base !== null && base === low && low > CLOUDH_ROWS[0], max, low };
         }
 
         // The summary of the models' readings, by the most cautious one. kind:
@@ -6004,10 +6038,82 @@
                 return { agl: agl[`${m}|${p}`] ?? agl[p], v: col ? col[k] : null };
             }));
             return Object.fromEntries(CLOUDH_SOURCES.map(src => [src.key, src.models.map(m => {
+                if (src.key === 'dwd') return { model: m, points: dwdLayers(time) };
                 const pr = src.key === 'rh' ? profs[CLOUDH_ICING_MODELS.indexOf(m)] : null;
                 const points = src.key !== 'rh' ? cover(m) : pr ? cloudPoints(pr.levels.map(l => ({ agl: l.agl, v: l.rhw })), pr.sfc.rh2) : [];
                 return { model: m, points };
             })]));
+        }
+
+        // The location's file and its place in it; null outside the region.
+        function dwdPlace(loc) {
+            const D = CLOUDH_DWD, n = D.perDegree;
+            const y = Math.round((loc.latitude - D.south) * n), x = Math.round((loc.longitude - D.west) * n);
+            if (!(y >= 0 && y < (D.north - D.south) * n && x >= 0 && x < (D.east - D.west) * n)) return null;
+            return { name: `${D.south + Math.floor(y / n)}_${D.west + Math.floor(x / n)}`, point: (y % n) * n + x % n };
+        }
+
+        function dwdTile() {
+            const place = state.location && dwdPlace(state.location);
+            return (place && CLOUDH_DWD.tiles.get(place.name)) || null;
+        }
+
+        function utcMsToLocal(ms) {
+            const fc = state.forecast;
+            return new Date(ms + (fc && fc.meta ? fc.meta.utcOffsetSeconds * 1000 : 0)).toISOString().slice(0, 16);
+        }
+
+        // ICON's own layers at an hour, lowest first: [{ lo, hi, agl, v }]; [] when
+        // there are none for the place or the hour.
+        function dwdLayers(time) {
+            const tile = dwdTile();
+            if (!tile) return [];
+            const { point } = dwdPlace(state.location), edges = tile.h[point], n = edges.length - 1;
+            const hour = (localToUtcMs(time) - tile.runMs) / 3600e3, chars = tile.c[point];
+            if (!(hour >= 0 && (hour + 1) * n <= chars.length)) return [];
+            const row = Math.floor(hour) * n;
+            return Array.from({ length: n }, (_, i) => {
+                const d = CLOUDH_DWD.digits.indexOf(chars[row + i]);
+                return { lo: edges[i], hi: edges[i + 1], agl: (edges[i] + edges[i + 1]) / 2, v: d < 0 ? null : d * CLOUDH_DWD.step };
+            });
+        }
+
+        // The file is replaced every 3 h: asked again when read over 30 min ago.
+        // Not an Open-Meteo request. After an error it waits like the others.
+        async function loadDwdClouds({ force = false } = {}) {
+            const D = CLOUDH_DWD, place = dwdPlace(state.location);
+            if (!place || (D.pending && D.pending.name === place.name)) return;
+            if (D.pending) D.pending.controller.abort();
+            D.pending = null;
+            const have = D.tiles.get(place.name), fail = D.fails.get(place.name);
+            if (!force && ((have && Date.now() - have.fetchedAt < D.maxAgeMs) || (fail && !fail.network && Date.now() - fail.at < MODEL_RETRY_MS))) return;
+            const mine = D.pending = { name: place.name, controller: new AbortController() };
+            const timer = setTimeout(() => mine.controller.abort(), 20000);
+            try {
+                const res = await fetch(`${D.url}${place.name}.json`, { signal: mine.controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const body = await res.json(), runMs = Date.parse(body.run);
+                if (!Number.isFinite(runMs) || !Array.isArray(body.h) || !Array.isArray(body.c)) throw new Error('format');
+                D.tiles.delete(place.name);
+                D.tiles.set(place.name, { fetchedAt: Date.now(), runMs, h: body.h, c: body.c });
+                while (D.tiles.size > 4) D.tiles.delete(D.tiles.keys().next().value);
+                D.fails.delete(place.name);
+            } catch (err) {
+                if (D.pending !== mine) return;   // another place meanwhile
+                const network = err instanceof TypeError || err.name === 'AbortError';
+                D.fails.set(place.name, { at: Date.now(), network, error: network ? t('icingErrNetwork') : err.message });
+            } finally {
+                clearTimeout(timer);
+                if (D.pending === mine) D.pending = null;
+            }
+            renderCloudHeights();
+        }
+
+        // While there is no file to show: reading, or why not.
+        function dwdStatusHtml() {
+            const place = dwdPlace(state.location), fail = place && CLOUDH_DWD.fails.get(place.name);
+            if (!place || dwdTile() || !(CLOUDH_DWD.pending || fail)) return '';
+            return `<p data-cloudh-dwd-note class="text-slate-500" style="margin-top: 6px">${escapeHtml(CLOUDH_DWD.pending ? t('cloudHDwdLoading') : t('cloudHDwdErr', { reason: fail.error }))}</p>`;
         }
 
         // Reads the cloud cover per level for the location, unless there is an
@@ -6016,6 +6122,7 @@
         // on the next trigger, like the forecast.
         async function loadCloudHeights({ force = false } = {}) {
             if (!state.cloudHOpen || !icingOn()) return;
+            loadDwdClouds({ force });
             const loc = state.location, key = locationKey(loc);
             if (CLOUDH.pending) {
                 if (CLOUDH.pending.key === key) return CLOUDH.pending.promise;
@@ -6117,7 +6224,7 @@
         }
 
         function cloudGridName(src) {
-            return src.key === 'rh' ? t('cloudHGridRh') : t('cloudHGridCover', { model: cloudModelName(src.models[0]) });
+            return src.key === 'rh' ? t('cloudHGridRh') : src.key === 'dwd' ? t('cloudHGridDwd') : t(src.key === 'mf' ? 'cloudHGridCover' : 'cloudHGridEst', { model: cloudModelName(src.models[0]) });
         }
 
         // One grid: a row per height (highest on top), a cell per hour.
@@ -6169,8 +6276,9 @@
             const loading = !!CLOUDH.pending, fail = loading ? '' : cloudFailText();
             const status = loading ? `<p data-cloudh-loading class="text-slate-500" style="margin-top: 6px"><i class="fa-solid fa-circle-notch fa-spin text-cyan-400"></i> ${escapeHtml(t('cloudHLoading'))}</p>`
                 : fail ? `<p data-cloudh-error class="text-amber-300" style="margin-top: 6px">${escapeHtml(fail)}</p>` : '';
-            grids.innerHTML = cloudLegendHtml() + status + CLOUDH_SOURCES.map(src =>
-                `<div style="margin-top: 10px"><div class="font-medium text-slate-300" style="margin-bottom: 3px">${escapeHtml(cloudGridName(src))}</div>${src.key === 'rh' ? cloudHumidityLegendHtml() : ''}${cloudGridHtml(src, CLOUDH.cols)}</div>`).join('');
+            const dwd = dwdTile();
+            grids.innerHTML = cloudLegendHtml() + status + dwdStatusHtml() + CLOUDH_SOURCES.filter(src => src.key !== 'dwd' || dwd).map(src =>
+                `<div style="margin-top: 10px"><div class="font-medium text-slate-300" style="margin-bottom: 3px">${escapeHtml(cloudGridName(src))}${src.key === 'dwd' ? ` <span data-cloudh-run class="font-normal text-slate-500">(${escapeHtml(t('cloudHDwdRun', { time: formatDayHour(utcMsToLocal(dwd.runMs)) }))})</span>` : ''}</div>${src.key === 'rh' ? cloudHumidityLegendHtml() : ''}${cloudGridHtml(src, CLOUDH.cols)}</div>`).join('');
             document.getElementById('cloudHHour').innerHTML = CLOUDH.cols.map(cloudSummaryHtml).join('');
             alignCloudHeights();
             renderCloudHour();
@@ -6217,7 +6325,7 @@
 
         // A ceiling's height in words: "~200 m", or "… or less".
         function cloudBaseText(r) {
-            return t(r.orLess ? 'cloudHBaseLower' : 'cloudHBase', { base: r.base });
+            return t(r.base === 0 ? 'cloudHBaseFog' : r.orLess ? 'cloudHBaseLower' : 'cloudHBase', { base: r.base });
         }
 
         // A model's own line: { text, cls } from its cloudReading().
@@ -6236,7 +6344,9 @@
         // One hour's summary: the headline, a line per cover model and the humidity.
         function cloudSummaryHtml(col, i) {
             const h = state.flightProfile.heightM;
-            const readings = CLOUDH_COVER_SOURCES.map(src => cloudReading(col ? col[src.key][0].points : [], h));
+            // ICON by its own layers where they reach this hour, else by the estimate.
+            const read = key => cloudReading(col ? col[key][0].points : [], h), own = read('dwd');
+            const readings = CLOUDH_COVER_SOURCES.map(src => (src.key === 'icon' && own.state !== 'nodata' ? own : read(src.key)));
             const head = cloudHeadline(readings), [key, cls] = CLOUDH_HEADS[head.kind];
             const headline = t(key, { h, n: head.count, total: head.total, ceil: head.base === null ? '' : cloudBaseText(head) });
             const row = (id, name, text, cls) => `<div data-cloudh-line="${id}" style="margin-top: 2px">${name ? `<span class="text-slate-400">${escapeHtml(name)}:</span> ` : ''}<span class="${cls || 'text-slate-200'}">${escapeHtml(text)}</span></div>`;
