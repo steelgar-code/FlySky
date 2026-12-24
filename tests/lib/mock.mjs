@@ -115,6 +115,12 @@ export async function routeAll(page, opts = {}) {
     if (url.includes('/leaflet/1.9.4/leaflet.min.css')) return route.fulfill({ body: nm('leaflet/dist/leaflet.css'), contentType: 'text/css' });
     if (url.includes('/leaflet/1.9.4/leaflet.min.js')) return opts.leafletFail ? route.abort() : route.fulfill({ body: nm('leaflet/dist/leaflet.js'), contentType: 'text/javascript' });
     if (url.includes('basemaps.cartocdn.com') || url.includes('tile.openstreetmap.org')) { log.tiles++; return route.fulfill({ body: url.includes('only_labels') ? labelPng : tilePng, contentType: 'image/png' }); }
+    // DWD's cloud layers: opts.dwdTile(name) → the file's body (default: 404, no layers). Logged in log.dwdReq.
+    if (url.includes('raw.githubusercontent.com') && url.includes('/cloud-data/t/')) {
+      const name = url.split('/').pop().replace('.json', ''), body = opts.dwdTile && opts.dwdTile(name);
+      log.dwdReq = (log.dwdReq || []).concat(name);
+      return body ? route.fulfill({ json: body, headers: { 'Access-Control-Allow-Origin': '*' } }) : route.fulfill({ status: 404, body: '404: Not Found', headers: { 'Access-Control-Allow-Origin': '*' } });
+    }
     if (url.includes('geocoding-api')) return route.fulfill({ json: { results: [{ id: 1, name: 'Kyiv', latitude: 50.45, longitude: 30.52, country: 'Ukraine' }] } });
     if (url.includes('api.open-meteo.com/v1/forecast') && url.includes('past_days')) {
       const u = new URL(url);

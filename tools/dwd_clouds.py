@@ -8,7 +8,7 @@ small JSON tiles a browser can read:
   <out>/meta.json          run, hours, region, layers, number format
   <out>/t/<lat>_<lon>.json one degree by one degree (south-west corner)
 
-A tile: { "h": [...], "c": [...] }, a string or list per point, row by row from
+A tile: { "run": ..., "h": [...], "c": [...] }, h and c per point, row by row from
 the south-west corner to the east, then north.
   h: the layers' edges in m above the ground, lowest first (layers + 1 numbers)
   c: hours x layers characters (lowest layer first); the character's place in
@@ -151,10 +151,10 @@ def main():
     for i in range(NORTH - SOUTH):
         for j in range(EAST - WEST):
             pts = [(y, x) for y in range(i * n, i * n + n) for x in range(j * n, j * n + n)]
-            tile = {'h': [heights[:, y, x].tolist() for y, x in pts], 'c': [cover[:, y, x].tobytes().decode() for y, x in pts]}
+            tile = {'run': stamp, 'h': [heights[:, y, x].tolist() for y, x in pts], 'c': [cover[:, y, x].tobytes().decode() for y, x in pts]}
             with open(os.path.join(a.out, 't', f'{SOUTH + i}_{WEST + j}.json'), 'w') as f:
                 json.dump(tile, f, separators=(',', ':'))
-    meta = {'run': stamp, 'hours': a.hours + 1, 'layers': len(LAYERS), 'south': SOUTH, 'north': NORTH, 'west': WEST, 'east': EAST,
+    meta = {'format': 2, 'run': stamp, 'hours': a.hours + 1, 'layers': len(LAYERS), 'south': SOUTH, 'north': NORTH, 'west': WEST, 'east': EAST,
             'perDegree': PER_DEGREE, 'step': STEP, 'digits': DIGITS, 'source': 'Deutscher Wetterdienst, ICON-EU'}
     with open(os.path.join(a.out, 'meta.json'), 'w') as f:
         json.dump(meta, f, separators=(',', ':'))

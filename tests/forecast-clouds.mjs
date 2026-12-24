@@ -6,7 +6,7 @@
 // shared hour with the chart; alignment with the chart; Ensemble mode; the icing indicator off / on; failures and
 // limits; Ukrainian, Portuguese; a 390 px phone; the flight verdict untouched.
 import { routeAll } from './lib/mock.mjs';
-import { launch, BASE_URL, ok, newContext, pastHourChange } from './lib/env.mjs';
+import { launch, BASE_URL, ok, newContext, pastHourChange, testNow } from './lib/env.mjs';
 const b = await launch();
 await pastHourChange(150000);   // hours are addressed by their place in the stamped data
 const errors = [];
@@ -117,7 +117,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   ok('fold, reopen, another window, an automatic load: nothing asked', reqs() === 1, reqs());
   ok('order in the block: the summary, the legend, then the grids ICON, UK Met Office, Météo-France, humidity', await I(() => { const names = [...document.querySelectorAll('[data-cloudh-grid]')].map(g => g.parentNode.firstElementChild.innerText);
     return document.getElementById('cloudHHour').nextElementSibling.id === 'cloudHGrids' && /ceiling from 50%.*no data.*your 400 m/s.test(document.getElementById('cloudHGrids').firstElementChild.innerText)
-      && names.join('|') === 'Cloud cover, % · DWD ICON|Cloud cover, % · UK Met Office|Cloud cover, % · Météo-France|Air humidity, % · the higher of DWD ICON and UK Met Office'
+      && names.join('|') === 'Cloud cover, % · DWD ICON, estimated from humidity|Cloud cover, % · UK Met Office, estimated from humidity|Cloud cover, % · Météo-France|Air humidity, % · the higher of DWD ICON and UK Met Office'
       && /^under 85%\s+85–95%\s+from 95%: cloud can form$/.test(document.querySelector('[data-cloudh-grid="rh"]').previousElementSibling.innerText.trim()); }));
   ok('grids: 9 rows, highest first, a cell per hour of the window', await I(() => [...document.querySelectorAll('[data-cloudh-grid]')].map(g => g.dataset.cloudhGrid).join() === 'icon,ukmo,mf,rh' && [...document.querySelectorAll('[data-cloudh-grid]')].every(g => [...g.querySelectorAll('[data-cloudh-row]')].map(r => r.dataset.cloudhRow).join() === '1500,1000,800,600,500,400,300,200,100' && [...g.querySelectorAll('[data-cloudh-row]')].every(r => r.querySelectorAll('i').length === processed.times.length))));
   ok('no tooltip boxes over the grids', await page.locator('#cloudHGrids [title]').count() === 0);
@@ -289,7 +289,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   // ---- The ⓘ note
   await page.click('#btnCloudHInfo'); await page.waitForTimeout(200);
   const info = await page.locator('#cloudHInfo').innerText();
-  ok('ⓘ: low cloud and the ceiling, what each % is, sources, limits, information only', /up to about 3 km/.test(info) && /flying ceiling/.test(info) && /share of the sky covered at that height, not a probability and not a density/.test(info) && /moisture of the air/.test(info) && /near 100%/.test(info) && /from humidity/.test(info) && /model's own/.test(info) && /200–450 m/.test(info) && /thin layers can be missed/.test(info) && /verdict does not use it/.test(info) && !/likely/.test(info), info);
+  ok('ⓘ: low cloud and the ceiling, what each % is, sources, limits, information only', /up to about 3 km/.test(info) && /flying ceiling/.test(info) && /share of the sky covered at that height, not a probability and not a density/.test(info) && /moisture of the air/.test(info) && /near 100%/.test(info) && /from humidity/.test(info) && /model's own/.test(info) && /none between the ground and ~400 m, so low cloud there can be missed/.test(info) && /source: Deutscher Wetterdienst/.test(info) && /verdict does not use it/.test(info) && !/likely/.test(info), info);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   ok('Escape closes it', !(await page.locator('#cloudHInfo').isVisible()));
 
@@ -331,6 +331,45 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   ok('icing indicator off: nothing asked', reqs() === 1, reqs());
   await page.click('[data-cloudh-icing]'); await page.waitForTimeout(1500);
   ok('its button switches the indicator on: the grids are back, the saved answer reused', await I(() => state.flightProfile.icing && document.getElementById('icingToggle').checked) && await page.locator('[data-cloudh-grid]').count() === 4 && reqs() === 1, reqs());
+  await ctx.close();
+}
+
+// ---- DWD ICON's own layers: 14 of them for 52 hours from a run 2 h ago; Kyiv is the only point with data in its file
+{
+  const EDGES = [0, 20, 60, 120, 200, 300, 400, 520, 650, 790, 940, 1110, 1280, 1470, 1670], DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy';
+  const start = Math.floor(testNow() / 3600e3) * 3600e3 - 2 * 3600e3;
+  const at = { 1: { 3: 84, 4: 40 }, 2: { 0: 100 }, 4: { 8: 100, 1: 30 }, 5: { 6: 60 } };   // hour of the window: { layer: cover }
+  const chars = Array.from({ length: 52 * 14 }, (_, n) => { const h = at[Math.floor(n / 14) - 2]; return DIGITS[((h && h[n % 14]) || 0) / 2]; }).join('');
+  let tile = name => (name === '50_30' ? { run: new Date(start).toISOString().slice(0, 16) + 'Z', h: Array(100).fill(EDGES), c: Array.from({ length: 100 }, (_, i) => (i === 55 ? chars : '-'.repeat(52 * 14))) } : null);
+  const { ctx, page, log, I } = await open({ ...scenario(), dwdTile: name => tile(name) }, { store: OPEN });
+  const g = page.locator('[data-cloudh-grid="dwd"]');
+  ok('its own layers: one file asked, a fifth grid on top with the run\'s time', (log.dwdReq || []).join() === '50_30' && await page.locator('[data-cloudh-grid]').count() === 5
+    && await I(() => document.querySelector('[data-cloudh-grid]').dataset.cloudhGrid === 'dwd') && /^Cloud cover, % · DWD ICON, the model's own layers \(run of \w{3},? \d\d:00\)$/.test(await page.locator('[data-cloudh-grid="dwd"]').evaluate(e => e.previousElementSibling.innerText.trim())), log.dwdReq);
+  await select(page, 1);
+  let l = await summary(page), v = (await g.locator('.cloudh-values').innerText()).split(/\s+/).join();
+  ok('a row: the highest layer between it and the row below, not interpolated', v === '0%,0%,0%,0%,0%,0%,40%,84%,0%', v);
+  ok('the model line and the headline by its own layers, the ceiling at the layer\'s lower edge', l.icon === 'DWD ICON: ceiling ~120 m' && l.head[0] === 'all' && /~120 m/.test(l.head[1]), l);
+  await select(page, 2); l = await summary(page);
+  ok('cloud in the lowest layer is fog', l.icon === 'DWD ICON: ceiling ~0 m (fog)', l.icon);
+  await select(page, 4); l = await summary(page);
+  ok('a ceiling only above the altitude: at the layer\'s edge', l.icon === 'DWD ICON: partial, up to 30% at 100 m, ceiling ~650 m', l.icon);
+  await select(page, 5); l = await summary(page);
+  ok('a layer that starts at the altitude is above it', l.icon === 'DWD ICON: ceiling ~400 m, above your 400 m', l.icon);
+  await page.click('[data-window="72"]'); await page.waitForTimeout(700); await select(page, 49);
+  const last = await I(() => dwdLayers(processed.times[49]).length + ',' + dwdLayers(processed.times[50]).length);
+  await select(page, 60); l = await summary(page);
+  ok('past the run\'s end: no layers, the estimate in the summary', last === '14,0' && /^DWD ICON: /.test(l.icon) && !/no data$/.test(l.icon) && await g.locator('[data-cloudh-row="400"] [data-cloudh-hour="60"][data-none]').count() === 1, { last, l: l.icon });
+  await I(() => loadCloudHeights()); await page.waitForTimeout(300);
+  ok('not asked again within 30 min', log.dwdReq.length === 1, log.dwdReq);
+  tile = () => null;
+  await I(() => loadCloudHeights({ force: true })); await page.waitForTimeout(500);
+  ok('a failed Refresh keeps the layers read before', log.dwdReq.length === 2 && await g.count() === 1);
+  ok('outside the region: no file', await I(() => [dwdPlace({ latitude: 51.5, longitude: -0.1 }), dwdPlace({ latitude: 52.99, longitude: 30 }), dwdPlace({ latitude: 47.84, longitude: 35.14 }).name].map(x => x === null ? 'null' : x).join()) === 'null,null,47_35');
+  await ctx.close();
+}
+{
+  const { ctx, page, log } = await open(scenario(), { store: OPEN });
+  ok('no file: a note with the reason, the four other grids', /DWD's own cloud layers are not available \(HTTP 404\)/.test(await page.locator('[data-cloudh-dwd-note]').innerText()) && await page.locator('[data-cloudh-grid]').count() === 4 && log.dwdReq.length === 1);
   await ctx.close();
 }
 
