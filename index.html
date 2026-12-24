@@ -216,6 +216,20 @@
         /* Temperature chart in the icing section: its box and canvas have fixed sizes here (Tailwind differs in the tests). */
         #icingTempBox { height: 110px; }
         #icingTempBox canvas { width: 100% !important; height: 100% !important; display: block; cursor: crosshair; }
+        /* Cloud by height (under the Low clouds chart). The grids' left and right margins are the chart's (set by
+           alignCloudHeights()); a cell is centred on its hour's point, so the first and last are half as wide.
+           A row's hatch shows where a cell has no data. */
+        .cloudh-grid { position: relative; margin-left: var(--cloudh-left, 32px); margin-right: var(--cloudh-right, 0px); background: #020617; cursor: crosshair; }
+        .cloudh-row { position: relative; display: flex; height: 12px; padding-bottom: 1px; background: repeating-linear-gradient(135deg, #475569 0 1px, #020617 1px 4px) content-box; }
+        .cloudh-row > i { flex: 2 1 0; min-width: 0; }
+        .cloudh-row > i:first-of-type, .cloudh-row > i:last-of-type { flex-grow: 1; }
+        .cloudh-row > span { position: absolute; right: 100%; top: 0; padding-right: 4px; font-size: 9px; line-height: 11px; white-space: nowrap; color: #94a3b8; }
+        .cloudh-flight { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #22d3ee; margin-top: -1px; pointer-events: none; filter: drop-shadow(0 0 1px #020617); }
+        /* The chart's colour: it shows on dark and on light cells. */
+        .cloudh-mark { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: 0 0 0 1px #020617, inset 0 0 0 2px #a78bfa; }
+        /* The selected hour, a line and its values per source: room for the longest text, so nothing moves between hours. */
+        .cloudh-line { min-height: 32px; font-size: 11px; line-height: 16px; }
+        @media (max-width: 639px) { .cloudh-line { min-height: 48px; } }
         #nowStrip { touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
         #nowStrip:focus { outline: none; }
         #nowStrip:focus-visible #nowMarker { border-color: #22d3ee; }
@@ -1209,6 +1223,40 @@
                 forecastMetaCached: "Cached forecast from {time}",
                 chartNoData: "Selected models don't provide this parameter here.",
                 chartNotInMode: "Not available from ensemble models — switch to Models mode.",
+                cloudHTitle: "Cloud by height",
+                cloudHTest: "test",
+                cloudHInfoTitle: "About cloud by height",
+                cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not say whether there is cloud at your flight altitude. This test compares estimates by height above the ground. It is information only: the flight verdict does not use it.",
+                cloudHInfoSources: "“From humidity” is worked out here from the relative humidity of DWD ICON and UK Met Office. “Open-Meteo per level” for the same two models is also an estimate from humidity, by another formula. For Météo-France, Open-Meteo's documentation says it is the model's own cloud cover, so it is the independent one; it ends after about 4 days. Two models are averaged.",
+                cloudHInfoLimits: "All of it is an estimate. Real data exist only every 200–450 m; the rows between are interpolated, and a thin layer can be missed. The shade shows how likely cloud is, not how dense it is. “No likely cloud” does not mean the sky is clear.",
+                cloudHGrid_rh: "From humidity · DWD ICON + UK Met Office",
+                cloudHGrid_om: "Open-Meteo per level · DWD ICON + UK Met Office",
+                cloudHGrid_mf: "Open-Meteo per level · Météo-France",
+                cloudHLine_rh: "From humidity",
+                cloudHLine_om: "Open-Meteo, ICON + UK Met Office",
+                cloudHLine_mf: "Open-Meteo, Météo-France",
+                cloudHLegendCover: "Cloud cover:",
+                cloudHLegendCoverLikely: "(likely from {b}%)",
+                cloudHLegendRh: "Humidity:",
+                cloudHLegend_unlikely: "under {a}% unlikely",
+                cloudHLegend_possible: "{a}–{b}% possible",
+                cloudHLegend_likely: "from {b}% likely",
+                cloudHLegendNone: "no data",
+                cloudHLegendFlight: "your {h} m",
+                cloudHInside: "likely from ~{base} m, your {h}\u00a0m is inside it",
+                cloudHAbove: "likely from ~{base} m, above your {h}\u00a0m",
+                cloudHBelow: "likely from ~{base} m, but not at your {h}\u00a0m",
+                cloudHNoFlight: "likely from ~{base} m, no data at your {h}\u00a0m",
+                cloudHNone: "no likely cloud up to {top} m",
+                cloudHNoneFrom: "no likely cloud from {low} to {top} m, no data lower",
+                cloudHNoData: "no data for this hour",
+                cloudHAt: "At {h} m: {values}",
+                cloudHLoading: "reading…",
+                cloudHErr: "Cloud cover per level is not available ({reason}). It is asked again after 30 min or with Refresh.",
+                cloudHErrKept: "Not updated ({reason}); shown is the data read at {time}. It is asked again after 30 min or with Refresh.",
+                cloudHIcingOff: "The heights of the levels come from the icing indicator's data, and the indicator is off.",
+                cloudHIcingOn: "Switch the icing indicator on",
+                cloudHNoHeights: "The heights of the levels come from the icing indicator's data: {status}.",
                 loading: "Loading forecast…",
                 toastSelectModel: "Select at least one model",
                 toastClose: "Tap to close",
@@ -1547,6 +1595,40 @@
                 forecastMetaCached: "Збережений прогноз від {time}",
                 chartNoData: "Вибрані моделі не надають цей параметр для цього місця.",
                 chartNotInMode: "Недоступно для ансамблевих моделей — перейдіть у режим «Моделі».",
+                cloudHTitle: "Хмари за висотою",
+                cloudHTest: "тест",
+                cloudHInfoTitle: "Про хмари за висотою",
+                cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Цей тест порівнює оцінки за висотою над землею. Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoSources: "«За вологістю» обчислено тут із відносної вологості DWD ICON і UK Met Office. «Open-Meteo за рівнями» для тих самих двох моделей — теж оцінка за вологістю, але за іншою формулою. Для Météo-France, за документацією Open-Meteo, це власна хмарність моделі, тож ця оцінка незалежна; вона закінчується приблизно через 4 дні. Дві моделі усереднено.",
+                cloudHInfoLimits: "Усе це оцінка. Справжні дані є лише кожні 200–450 м; рядки між ними інтерпольовано, і тонкий шар можна пропустити. Відтінок показує, наскільки хмари ймовірні, а не наскільки вони щільні. «Імовірних хмар немає» не означає, що небо чисте.",
+                cloudHGrid_rh: "За вологістю · DWD ICON + UK Met Office",
+                cloudHGrid_om: "Open-Meteo за рівнями · DWD ICON + UK Met Office",
+                cloudHGrid_mf: "Open-Meteo за рівнями · Météo-France",
+                cloudHLine_rh: "За вологістю",
+                cloudHLine_om: "Open-Meteo, ICON + UK Met Office",
+                cloudHLine_mf: "Open-Meteo, Météo-France",
+                cloudHLegendCover: "Хмарність:",
+                cloudHLegendCoverLikely: "(імовірні від {b}%)",
+                cloudHLegendRh: "Вологість:",
+                cloudHLegend_unlikely: "до {a}% малоймовірні",
+                cloudHLegend_possible: "{a}–{b}% можливі",
+                cloudHLegend_likely: "від {b}% імовірні",
+                cloudHLegendNone: "немає даних",
+                cloudHLegendFlight: "ваші {h} м",
+                cloudHInside: "імовірні від ~{base} м, ваші {h}\u00a0м усередині",
+                cloudHAbove: "імовірні від ~{base} м, вище за ваші {h}\u00a0м",
+                cloudHBelow: "імовірні від ~{base} м, але не на ваших {h}\u00a0м",
+                cloudHNoFlight: "імовірні від ~{base} м, для ваших {h}\u00a0м даних немає",
+                cloudHNone: "імовірних хмар до {top} м немає",
+                cloudHNoneFrom: "імовірних хмар від {low} до {top} м немає, нижче даних немає",
+                cloudHNoData: "для цієї години даних немає",
+                cloudHAt: "На {h} м: {values}",
+                cloudHLoading: "читаю…",
+                cloudHErr: "Хмарність за рівнями недоступна ({reason}). Повторний запит — через 30 хв або кнопкою «Оновити».",
+                cloudHErrKept: "Не оновлено ({reason}); показано дані, прочитані о {time}. Повторний запит — через 30 хв або кнопкою «Оновити».",
+                cloudHIcingOff: "Висоти рівнів беруться з даних індикатора обледеніння, а його вимкнено.",
+                cloudHIcingOn: "Увімкнути індикатор обледеніння",
+                cloudHNoHeights: "Висоти рівнів беруться з даних індикатора обледеніння: {status}.",
                 loading: "Завантаження прогнозу…",
                 toastSelectModel: "Виберіть хоча б одну модель",
                 toastClose: "Торкніться, щоб закрити",
@@ -1885,6 +1967,40 @@
                 forecastMetaCached: "Previsão salva de {time}",
                 chartNoData: "Os modelos selecionados não fornecem este parâmetro aqui.",
                 chartNotInMode: "Indisponível nos modelos de conjunto — mude para o modo Modelos.",
+                cloudHTitle: "Nuvens por altura",
+                cloudHTest: "teste",
+                cloudHInfoTitle: "Sobre as nuvens por altura",
+                cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não diz se há nuvem na sua altitude de voo. Este teste compara estimativas por altura acima do solo. É só informação: o veredito de voo não a usa.",
+                cloudHInfoSources: "\"Pela umidade\" é calculado aqui a partir da umidade relativa do DWD ICON e do UK Met Office. \"Open-Meteo por nível\" para os mesmos dois modelos também é uma estimativa pela umidade, com outra fórmula. Para a Météo-France, a documentação do Open-Meteo diz que é a nebulosidade do próprio modelo, então é a fonte independente; ela termina após cerca de 4 dias. É feita a média dos dois modelos.",
+                cloudHInfoLimits: "Tudo aqui é estimativa. Há dados reais só a cada 200–450 m; as linhas entre eles são interpoladas, e uma camada fina pode passar despercebida. O tom mostra quão provável é haver nuvem, não quão densa ela é. \"Sem nuvem provável\" não significa céu limpo.",
+                cloudHGrid_rh: "Pela umidade · DWD ICON + UK Met Office",
+                cloudHGrid_om: "Open-Meteo por nível · DWD ICON + UK Met Office",
+                cloudHGrid_mf: "Open-Meteo por nível · Météo-France",
+                cloudHLine_rh: "Pela umidade",
+                cloudHLine_om: "Open-Meteo, ICON + UK Met Office",
+                cloudHLine_mf: "Open-Meteo, Météo-France",
+                cloudHLegendCover: "Nebulosidade:",
+                cloudHLegendCoverLikely: "(provável a partir de {b}%)",
+                cloudHLegendRh: "Umidade:",
+                cloudHLegend_unlikely: "abaixo de {a}% improvável",
+                cloudHLegend_possible: "{a}–{b}% possível",
+                cloudHLegend_likely: "a partir de {b}% provável",
+                cloudHLegendNone: "sem dados",
+                cloudHLegendFlight: "seus {h} m",
+                cloudHInside: "provável a partir de ~{base} m, seus {h}\u00a0m estão dentro",
+                cloudHAbove: "provável a partir de ~{base} m, acima dos seus {h}\u00a0m",
+                cloudHBelow: "provável a partir de ~{base} m, mas não nos seus {h}\u00a0m",
+                cloudHNoFlight: "provável a partir de ~{base} m, sem dados nos seus {h}\u00a0m",
+                cloudHNone: "sem nuvem provável até {top} m",
+                cloudHNoneFrom: "sem nuvem provável de {low} a {top} m, sem dados abaixo",
+                cloudHNoData: "sem dados para esta hora",
+                cloudHAt: "A {h} m: {values}",
+                cloudHLoading: "lendo…",
+                cloudHErr: "Nebulosidade por nível indisponível ({reason}). Novo pedido após 30 min ou com Atualizar.",
+                cloudHErrKept: "Não atualizado ({reason}); mostrados os dados lidos às {time}. Novo pedido após 30 min ou com Atualizar.",
+                cloudHIcingOff: "As alturas dos níveis vêm dos dados do indicador de gelo, e ele está desligado.",
+                cloudHIcingOn: "Ligar o indicador de gelo",
+                cloudHNoHeights: "As alturas dos níveis vêm dos dados do indicador de gelo: {status}.",
                 loading: "Carregando previsão…",
                 toastSelectModel: "Selecione pelo menos um modelo",
                 toastClose: "Toque para fechar",
@@ -2045,7 +2161,7 @@
 
         // fetch() for Open-Meteo, logging the cost (`cost` when sent, so
         // requests in parallel see each other; then the answer's header).
-        // `deferrable` (map requests): waits while the last minute is nearly
+        // `deferrable` (map requests, cloud by height): waits while the last minute is nearly
         // full, and is refused (with the reason) while the hour's or the day's
         // use is near its limit.
         async function omFetch(url, { cost = 1, deferrable = false, signal } = {}) {
@@ -2201,6 +2317,8 @@
             // The icing section (strip; open: profile and hour details). The key is
             // the earlier Icing profile's, so its open state carries over.
             icingOpen: loadFromStorage('flysky_icing_profile_open', false) === true,
+            // "Cloud by height" under the Low clouds chart.
+            cloudHOpen: loadFromStorage('flysky_cloud_heights_open', false) === true,
             // Main flight bar split by the share of members / models per verdict.
             flightSplit: loadFromStorage('flysky_flight_split', false) === true,
             flightRules: sanitizeFlightRules(loadFromStorage('flysky_flight_rules', null)),
@@ -2351,6 +2469,7 @@
             if (!processed && !state.forecast) return;
             processForecast();
             renderFlight();
+            renderCloudHeights();   // its level heights and humidity are the icing data's
         }
 
         // Reads the icing data when there is none for this location / altitude
@@ -2408,6 +2527,7 @@
         function icingProfileChanged() {
             icingChanged();
             if (icingOn()) loadIcing();
+            loadCloudHeights();   // switched on again: it needs the icing data
         }
 
         // The evaluated hour (Mode A) for a forecast hour, by local time.
@@ -3448,6 +3568,7 @@
         async function loadForecast({ force = false } = {}) {
             if (!state.location) return;
             if (icingOn()) loadIcing({ force });
+            loadCloudHeights({ force });
             const key = forecastKey(), base = forecastBase();
             const mode = state.mode, loc = state.location, models = selectedModels().slice(), days = daysNeeded();
             const recs = await Promise.all(models.map(m => modelRecordGet(modelRecordKey(mode, loc, m)).catch(() => null)));
@@ -5536,6 +5657,7 @@
                     <canvas id="chart-${param.key}"></canvas>
                     <div id="chartOverlay-${param.key}" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 bg-slate-900/70 rounded-xl"></div>
                 </div>
+                ${param.key === CLOUDH_CHART ? cloudHeightsHtml() : ''}
             </div>`;
         }
 
@@ -5655,6 +5777,7 @@
         function applyChartHour(key) {
             const param = PARAMS.find(p => p.key === key);
             if (param) renderChartValues(param);
+            if (key === CLOUDH_CHART) renderCloudHour();
             const chart = chartInstances[key];
             if (!chart) return;
             const idx = chartSelected(key);
@@ -5701,6 +5824,351 @@
                 ctx.restore();
             }
         };
+
+        // ================= Cloud by height (a test) =================
+        // A folding block under the Low clouds chart: estimates of cloud at
+        // fixed heights above the ground, from three sources side by side
+        // (docs/plan-2026-11.md §17). Information only: the verdict does not
+        // use it. The humidity and the heights of the pressure levels are the
+        // icing data's; the cloud cover per level is a request of its own
+        // (24 series, 2.4 calls), sent only while the block is open.
+        const CLOUDH_CHART = 'cloud_cover_low';   // the chart it sits under and shares the selected hour with
+        const CLOUDH_ROWS = [100, 200, 300, 400, 500, 600, 800, 1000, 1500];   // m above the ground
+        const CLOUDH_LEVELS = [1000, 975, 950, 925, 900, 850, 800, 700];       // hPa
+        // Experimental limits: humidity (over water) and cloud cover, in %.
+        const CLOUDH_RH = { possible: 85, likely: 95 };
+        const CLOUDH_COVER_LIKELY = 50;
+        const CLOUDH_ICING_MODELS = ['icon_seamless', 'ukmo_seamless'];
+        const CLOUDH_SOURCES = [
+            { key: 'rh', likely: CLOUDH_RH.likely, models: CLOUDH_ICING_MODELS },
+            { key: 'om', likely: CLOUDH_COVER_LIKELY, models: CLOUDH_ICING_MODELS },
+            { key: 'mf', likely: CLOUDH_COVER_LIKELY, models: ['meteofrance_seamless'] }
+        ];
+        const CLOUDH_MODELS = [...new Set(CLOUDH_SOURCES.flatMap(s => s.models))];
+        const CLOUDH_MAX_AGE_MS = 3 * 3600e3;
+        // byKey: the last few places' answers ({ fetchedAt, hourly, index: local
+        // time → column }); fails: place → { at, error }; both in memory only.
+        // times / cols: what the grids show (one cloudColumn() per hour).
+        const CLOUDH = { byKey: new Map(), fails: new Map(), pending: null, times: null, cols: [] };
+
+        // ---- Maths (small and pure)
+        // The usable points of a profile, from [{ agl, v }]: levels inside the
+        // terrain are left out; `ground`: the value at 2 m, when there is one
+        // (never on its own: it says nothing about the air above).
+        function cloudPoints(levels, ground) {
+            const pts = levels.filter(l => Number.isFinite(l.agl) && Number.isFinite(l.v) && l.agl >= MIN_AGL);
+            if (pts.length && Number.isFinite(ground)) pts.push({ agl: 2, v: ground });
+            return pts.map(l => ({ agl: l.agl, v: l.v })).sort((a, b) => a.agl - b.agl);
+        }
+
+        // The value at a height (points from the ground up): interpolated between
+        // the ones below and above it; with points on one side only, the nearest if within LEVEL_REACH.
+        function valueAtHeight(points, h) {
+            const above = points.find(p => p.agl >= h);
+            const below = points.filter(p => p.agl <= h).pop();
+            if (above && below) return above.agl === below.agl ? above.v : below.v + (above.v - below.v) * (h - below.agl) / (above.agl - below.agl);
+            const one = above || below;
+            return one && Math.abs(one.agl - h) <= LEVEL_REACH ? one.v : null;
+        }
+
+        // A pressure level's height above the ground in an icing profile. A level
+        // the icing data lacks (it asks only what the flight altitude needs) is
+        // placed between its neighbours, linear in the logarithm of the pressure.
+        function levelAgl(levels, p) {
+            const known = levels.filter(l => Number.isFinite(l.agl)).sort((a, b) => b.p - a.p);
+            const lo = known.filter(l => l.p >= p).pop(), hi = known.find(l => l.p <= p);
+            if (!lo || !hi) return null;
+            return lo.p === hi.p ? lo.agl : lo.agl + (hi.agl - lo.agl) * Math.log(lo.p / p) / Math.log(lo.p / hi.p);
+        }
+
+        function meanOf(values) {
+            const v = values.filter(x => Number.isFinite(x));
+            return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        }
+
+        // The mean of the models, each at the height first (their levels stand
+        // at different heights). series: [{ model, points }].
+        function cloudValue(series, h) {
+            return meanOf(series.map(s => valueAtHeight(s.points, h)));
+        }
+
+        // Compared as shown, in whole percent.
+        function reaches(v, limit) {
+            return Number.isFinite(v) && Math.round(v) >= limit;
+        }
+
+        // Humidity in three steps: 'unlikely' | 'possible' | 'likely'.
+        function humidityClass(v) {
+            return reaches(v, CLOUDH_RH.likely) ? 'likely' : reaches(v, CLOUDH_RH.possible) ? 'possible' : 'unlikely';
+        }
+
+        // One scale for the three grids, 0–100 %: dark (no cloud) to light.
+        const CLOUDH_STEP_SHADE = { unlikely: 0, possible: 40, likely: 100 };
+        function cloudShade(pct) {
+            const f = Math.max(0, Math.min(100, pct)) / 100;
+            return `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, b]) => Math.round(a + (b - a) * f)).join(', ')})`;
+        }
+
+        function cloudColor(source, v) {
+            return cloudShade(source === 'rh' ? CLOUDH_STEP_SHADE[humidityClass(v)] : v);
+        }
+
+        // One source in one hour. base: the lowest row where cloud is likely (or
+        // the flight altitude itself, when it is likely there and in no row
+        // below); inside: likely at the flight altitude; low / top: the lowest
+        // and the highest row with data.
+        function cloudReading(series, limit, h) {
+            const at = cloudValue(series, h), inside = reaches(at, limit);
+            const rows = CLOUDH_ROWS.filter(r => cloudValue(series, r) !== null);
+            const likely = CLOUDH_ROWS.filter(r => reaches(cloudValue(series, r), limit)).concat(inside ? h : []);
+            return { at, inside, base: likely.length ? Math.min(...likely) : null, low: rows.length ? rows[0] : null, top: rows.length ? rows[rows.length - 1] : null };
+        }
+
+        // ---- Data
+        // The three sources in one hour: { rh, om, mf }, each [{ model, points }];
+        // null without icing data (no level heights) for that hour.
+        function cloudColumn(time) {
+            const j = ICING.result ? ICING.index.get(time) : undefined;
+            if (j === undefined) return null;
+            const profs = CLOUDH_ICING_MODELS.map(m => ICING.result.profiles[m] && ICING.result.profiles[m][j]);
+            const agl = {};
+            CLOUDH_LEVELS.forEach(p => {
+                const own = profs.map(pr => (pr ? levelAgl(pr.levels, p) : null)), mean = meanOf(own);
+                CLOUDH_ICING_MODELS.forEach((m, i) => { agl[`${m}|${p}`] = own[i] ?? mean; });
+                agl[p] = mean;
+            });
+            const data = CLOUDH.byKey.get(locationKey(state.location));
+            const k = data ? data.index.get(time) : undefined;
+            const cover = m => cloudPoints(k === undefined ? [] : CLOUDH_LEVELS.map(p => {
+                const col = data.hourly[`cloud_cover_${p}hPa_${m}`];
+                return { agl: agl[`${m}|${p}`] ?? agl[p], v: col ? col[k] : null };
+            }));
+            return {
+                rh: CLOUDH_ICING_MODELS.map((m, i) => ({ model: m, points: profs[i] ? cloudPoints(profs[i].levels.map(l => ({ agl: l.agl, v: l.rhw })), profs[i].sfc.rh2) : [] })),
+                om: CLOUDH_ICING_MODELS.map(m => ({ model: m, points: cover(m) })),
+                mf: [{ model: 'meteofrance_seamless', points: cover('meteofrance_seamless') }]
+            };
+        }
+
+        // Reads the cloud cover per level for the location, unless there is an
+        // answer under 3 h old. After an error or a limit it is asked again only
+        // after MODEL_RETRY_MS or on Refresh (force); a network failure is tried
+        // on the next trigger, like the forecast.
+        async function loadCloudHeights({ force = false } = {}) {
+            if (!state.cloudHOpen || !icingOn()) return;
+            const loc = state.location, key = locationKey(loc);
+            if (CLOUDH.pending) {
+                if (CLOUDH.pending.key === key) return CLOUDH.pending.promise;
+                CLOUDH.pending.controller.abort();   // another place: outdated
+            }
+            if (!force) {
+                const have = CLOUDH.byKey.get(key), fail = CLOUDH.fails.get(key);
+                if (have && Date.now() - have.fetchedAt < CLOUDH_MAX_AGE_MS) return;
+                if (fail && !fail.network && Date.now() - fail.at < MODEL_RETRY_MS) return;
+            }
+            const controller = new AbortController();
+            const promise = (async () => {
+                try {
+                    const params = new URLSearchParams({
+                        latitude: loc.latitude, longitude: loc.longitude, hourly: CLOUDH_LEVELS.map(p => `cloud_cover_${p}hPa`).join(','),
+                        models: CLOUDH_MODELS.join(','), forecast_days: FETCH_DAYS, timezone: 'auto'
+                    });
+                    const res = await omFetch(`${MODES.deterministic.url}?${params}`, { cost: CLOUDH_LEVELS.length * CLOUDH_MODELS.length / 10, deferrable: true, signal: controller.signal });
+                    const body = await res.json().catch(() => null);
+                    if (!res.ok || !body || body.error || !body.hourly || !Array.isArray(body.hourly.time)) throw new Error((body && body.reason) || `HTTP ${res.status}`);
+                    CLOUDH.byKey.delete(key);
+                    CLOUDH.byKey.set(key, { fetchedAt: Date.now(), utcOffsetSeconds: body.utc_offset_seconds || 0, hourly: body.hourly, index: new Map(body.hourly.time.map((tm, i) => [tm, i])) });
+                    while (CLOUDH.byKey.size > 4) CLOUDH.byKey.delete(CLOUDH.byKey.keys().next().value);
+                    CLOUDH.fails.delete(key);
+                } catch (err) {
+                    if (controller.signal.aborted) return;
+                    const network = err instanceof TypeError;
+                    CLOUDH.fails.set(key, { at: Date.now(), network, error: network ? t('icingErrNetwork') : err.message });
+                } finally {
+                    if (CLOUDH.pending && CLOUDH.pending.controller === controller) CLOUDH.pending = null;
+                }
+                renderCloudHeights();
+            })();
+            CLOUDH.pending = { key, controller, promise };
+            renderCloudHeights();
+            return promise;
+        }
+
+        // ---- Drawing
+        function cloudHeightsHtml() {
+            return `<div id="cloudH" class="pt-2 border-t border-slate-800/80">
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btnCloudH" class="flex-1 min-w-0 flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="false" aria-controls="cloudHBody">
+                            <i id="cloudHChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                            <i class="fa-solid fa-layer-group text-violet-300"></i><span data-i18n="cloudHTitle">${escapeHtml(t('cloudHTitle'))}</span>
+                            <span class="text-[9px] uppercase tracking-wider text-slate-500 border border-slate-700 rounded px-1" data-i18n="cloudHTest">${escapeHtml(t('cloudHTest'))}</span>
+                        </button>
+                        <button type="button" id="btnCloudHInfo" class="info-btn" data-info-btn aria-expanded="false" aria-controls="cloudHInfo" data-i18n-title="cloudHInfoTitle" data-i18n-aria-label="cloudHInfoTitle" title="${escapeHtml(t('cloudHInfoTitle'))}" aria-label="${escapeHtml(t('cloudHInfoTitle'))}"><i class="fa-solid fa-circle-info"></i></button>
+                    </div>
+                    <div id="cloudHInfo" data-info-panel class="hidden mt-1 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2 text-[11px] text-slate-400 space-y-1">
+                        ${['What', 'Sources', 'Limits'].map(k => `<p data-i18n="cloudHInfo${k}">${escapeHtml(t('cloudHInfo' + k))}</p>`).join('')}
+                    </div>
+                    <div id="cloudHBody" class="hidden pt-2 text-[11px] text-slate-400">
+                        <div id="cloudHNote"></div>
+                        <div id="cloudHGrids"></div>
+                        <div id="cloudHHour"></div>
+                    </div>
+                </div>`;
+        }
+
+        // Its place in the chart's width: hour i's point is at i / (n − 1), and
+        // its cell reaches halfway to its neighbours (half a cell at the ends).
+        function cloudCellSpan(i, n) {
+            return n < 2 ? [0, 1] : [Math.max(0, i - 0.5) / (n - 1), Math.min(n - 1, i + 0.5) / (n - 1)];
+        }
+
+        // A height's place in a grid, from the top: each row is centred on its
+        // height; below the lowest row, down to the ground at the grid's edge.
+        function cloudRowPosition(h) {
+            const n = CLOUDH_ROWS.length, k = CLOUDH_ROWS.findIndex(r => r >= h);
+            if (k < 0) return 0;
+            const from = k ? CLOUDH_ROWS[k - 1] : 0, y0 = k ? k - 0.5 : 0;
+            return 1 - (y0 + (h - from) / (CLOUDH_ROWS[k] - from) * (k + 0.5 - y0)) / n;
+        }
+
+        function cloudLegendHtml() {
+            const swatch = bg => `<span style="display: inline-block; width: 12px; height: 9px; border-radius: 2px; border: 1px solid #475569; vertical-align: -1px; background: ${bg}"></span>`;
+            const item = (mark, text) => `<span class="whitespace-nowrap">${mark} ${escapeHtml(text)}</span>`;
+            const lim = { a: CLOUDH_RH.possible, b: CLOUDH_RH.likely };
+            return `<div class="flex flex-wrap" style="column-gap: 10px; row-gap: 2px; font-size: 10px">
+                    <span>${escapeHtml(t('cloudHLegendRh'))}</span>${['unlikely', 'possible', 'likely'].map(c => item(swatch(cloudShade(CLOUDH_STEP_SHADE[c])), t('cloudHLegend_' + c, lim))).join('')}
+                </div>
+                <div class="flex flex-wrap" style="column-gap: 10px; row-gap: 2px; font-size: 10px; margin-top: 2px">
+                    <span>${escapeHtml(t('cloudHLegendCover'))}</span>
+                    <span class="whitespace-nowrap">0% <span style="display: inline-block; width: 56px; height: 9px; border-radius: 2px; border: 1px solid #475569; vertical-align: -1px; background: linear-gradient(to right, ${cloudShade(0)}, ${cloudShade(100)})"></span> 100% ${escapeHtml(t('cloudHLegendCoverLikely', { b: CLOUDH_COVER_LIKELY }))}</span>
+                    ${item(swatch('repeating-linear-gradient(135deg, #475569 0 1px, #020617 1px 4px)'), t('cloudHLegendNone'))}
+                    ${item('<span style="display: inline-block; width: 16px; border-top: 2px dashed #22d3ee; vertical-align: 3px"></span>', t('cloudHLegendFlight', { h: state.flightProfile.heightM }))}
+                </div>`;
+        }
+
+        // One source's grid: a row per height (highest on top), a cell per hour.
+        function cloudGridHtml(src, cols) {
+            const rows = CLOUDH_ROWS.slice().reverse().map(r => {
+                const cells = cols.map((c, i) => {
+                    const v = c ? cloudValue(c[src.key], r) : null;
+                    return `<i data-cloudh-hour="${i}"${v === null ? ' data-none' : ` style="background: ${cloudColor(src.key, v)}"`}></i>`;
+                }).join('');
+                return `<div class="cloudh-row" data-cloudh-row="${r}"><span>${escapeHtml(t('flightHeightOption', { m: r }))}</span>${cells}</div>`;
+            }).join('');
+            const line = `<div class="cloudh-flight" style="top: ${(cloudRowPosition(state.flightProfile.heightM) * 100).toFixed(3)}%"></div>`;
+            return `<div class="cloudh-grid" data-cloudh-grid="${src.key}" role="img" aria-label="${escapeHtml(`${t('cloudHTitle')}: ${t('cloudHGrid_' + src.key)}`)}">${rows}${line}<div class="cloudh-mark"></div></div>`;
+        }
+
+        // Why the cloud cover per level is missing or old ('' when it is not).
+        function cloudFailText() {
+            const key = locationKey(state.location), fail = CLOUDH.fails.get(key), have = CLOUDH.byKey.get(key);
+            if (!fail) return '';
+            if (!have) return t('cloudHErr', { reason: fail.error });
+            return t('cloudHErrKept', { reason: fail.error, time: formatDayHour(new Date(have.fetchedAt + have.utcOffsetSeconds * 1000).toISOString().slice(0, 16)) });
+        }
+
+        function renderCloudHeights() {
+            const el = document.getElementById('cloudH');
+            if (!el || currentView === 'map') return;   // drawn with the charts on the way back
+            const open = state.cloudHOpen;
+            document.getElementById('cloudHBody').classList.toggle('hidden', !open);
+            document.getElementById('btnCloudH').setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.getElementById('cloudHChevron').style.transform = open ? 'rotate(180deg)' : '';
+            const note = document.getElementById('cloudHNote'), grids = document.getElementById('cloudHGrids');
+            const times = processed ? processed.times : [];
+            const show = open && icingOn() && !!ICING.result && times.length > 0;
+            CLOUDH.times = show ? times : null;
+            CLOUDH.cols = show ? times.map(cloudColumn) : [];
+            if (!show) {
+                grids.innerHTML = '';
+                document.getElementById('cloudHHour').innerHTML = '';
+                note.innerHTML = !open || !state.location ? ''
+                    : !icingOn() ? `<p>${escapeHtml(t('cloudHIcingOff'))}</p><button type="button" data-cloudh-icing class="mt-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs font-medium hover:bg-slate-700 transition"><i class="fa-solid fa-snowflake text-sky-300 mr-1"></i>${escapeHtml(t('cloudHIcingOn'))}</button>`
+                    : !ICING.result ? `<p>${escapeHtml(t('cloudHNoHeights', { status: icingStatusText() }))}</p>`
+                    : state.loading ? `<p>${escapeHtml(t('loading'))}</p>` : '';
+                return;
+            }
+            note.innerHTML = cloudLegendHtml();
+            const loading = !!CLOUDH.pending, fail = loading ? '' : cloudFailText();
+            grids.innerHTML = CLOUDH_SOURCES.map(src => {
+                const own = src.key === 'rh';   // no request of its own
+                return `<div style="margin-top: 10px"><div class="font-medium text-slate-300" style="margin-bottom: 3px">${escapeHtml(t('cloudHGrid_' + src.key))}${loading && !own ? ` <span data-cloudh-loading class="font-normal text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-cyan-400"></i> ${escapeHtml(t('cloudHLoading'))}</span>` : ''}</div>
+                    ${fail && src.key === 'om' ? `<p data-cloudh-error class="text-amber-300" style="margin-bottom: 3px">${escapeHtml(fail)}</p>` : ''}${cloudGridHtml(src, CLOUDH.cols)}</div>`;
+            }).join('');
+            alignCloudHeights();
+            renderCloudHour();
+        }
+
+        // The grids take the plot area of the chart above them.
+        function alignCloudHeights(chart = chartInstances[CLOUDH_CHART]) {
+            const el = document.getElementById('cloudHGrids');
+            if (!el || !chart || !chart.chartArea || !(chart.chartArea.right > chart.chartArea.left)) return;
+            el.style.setProperty('--cloudh-left', `${chart.chartArea.left}px`);
+            el.style.setProperty('--cloudh-right', `${chart.width - chart.chartArea.right}px`);
+        }
+
+        // Runs whenever the chart is laid out: built, new data, resized.
+        const cloudAlignPlugin = { id: 'cloudAlign', afterLayout: chart => alignCloudHeights(chart) };
+
+        // These are forecast-API models, also in Ensemble mode.
+        function cloudModelName(id) {
+            const m = MODES.deterministic.models.find(x => x.id === id);
+            return m ? m.name : id;
+        }
+
+        function cloudLineText(src, r) {
+            const h = state.flightProfile.heightM;
+            const v = { h, base: r.base, low: r.low, top: r.top };
+            if (r.inside) return t('cloudHInside', v);
+            if (r.base !== null) return t(r.at === null ? 'cloudHNoFlight' : r.base > h ? 'cloudHAbove' : 'cloudHBelow', v);
+            if (r.top === null) return t('cloudHNoData');
+            return t(r.low > CLOUDH_ROWS[0] ? 'cloudHNoneFrom' : 'cloudHNone', v);
+        }
+
+        // The selected hour (the chart's): marked in the grids, a line per
+        // source and each model's value at the flight altitude.
+        function renderCloudHour() {
+            const el = document.getElementById('cloudHHour');
+            if (!el || !CLOUDH.times || !processed || CLOUDH.times !== processed.times) return;   // about to be drawn again
+            const i = chartSelected(CLOUDH_CHART), col = CLOUDH.cols[i], h = state.flightProfile.heightM;
+            const [from, to] = cloudCellSpan(i, CLOUDH.cols.length);
+            document.querySelectorAll('#cloudHGrids .cloudh-mark').forEach(m => { m.style.left = `${(from * 100).toFixed(3)}%`; m.style.width = `${((to - from) * 100).toFixed(3)}%`; });
+            el.innerHTML = `<div class="font-semibold text-slate-100" style="margin-top: 10px">${escapeHtml(formatDateHour(CLOUDH.times[i]))}</div>` + CLOUDH_SOURCES.map(src => {
+                const series = col ? col[src.key] : [];
+                const r = cloudReading(series, src.likely, h);
+                const values = series.map(s => {
+                    const v = valueAtHeight(s.points, h);
+                    return `${cloudModelName(s.model)} ${v === null ? '–' : `${Math.round(v)}%`}`;
+                }).join(', ');
+                return `<div class="cloudh-line" data-cloudh-line="${src.key}" style="margin-top: 4px"><div><span class="text-slate-400">${escapeHtml(t('cloudHLine_' + src.key))}:</span> <span class="${r.inside ? 'font-semibold text-slate-100' : 'text-slate-200'}">${escapeHtml(cloudLineText(src, r))}</span></div>${values ? `<div class="text-slate-500">${escapeHtml(t('cloudHAt', { h, values }))}</div>` : ''}</div>`;
+            }).join('');
+        }
+
+        function setCloudHeightsOpen(open) {
+            state.cloudHOpen = open;
+            saveToStorage('flysky_cloud_heights_open', open);
+            renderCloudHeights();
+            loadCloudHeights();
+        }
+
+        // Its listeners, once its card is in the page.
+        function setupCloudHeights() {
+            const el = document.getElementById('cloudH');
+            document.getElementById('btnCloudH').addEventListener('click', () => setCloudHeightsOpen(!state.cloudHOpen));
+            const info = document.getElementById('btnCloudHInfo');
+            info.addEventListener('click', () => setInfoPanel(info, info.getAttribute('aria-expanded') !== 'true'));
+            // A cell under the pointer (hover or tap) selects its hour, like the chart.
+            const pick = e => {
+                const cell = e.target.closest('[data-cloudh-hour]');
+                const i = cell ? Number(cell.dataset.cloudhHour) : -1;
+                if (cell && i !== chartSelected(CLOUDH_CHART)) selectChartHour(CLOUDH_CHART, i);
+            };
+            el.addEventListener('mouseover', pick);
+            el.addEventListener('click', e => {
+                if (e.target.closest('[data-cloudh-icing]')) setFlightProfile({ icing: true });
+                else pick(e);
+            });
+        }
 
         // ================= Chart panel order & sizing =================
         function orderedParamKeys() {
@@ -5856,6 +6324,7 @@
             PARAMS.forEach(param => {
                 if (!document.getElementById(`chartWrap-${param.key}`)) {
                     container.insertAdjacentHTML('beforeend', chartCardHtml(param));
+                    if (param.key === CLOUDH_CHART) setupCloudHeights();
                 }
                 const data = processed ? processed.params[param.key] : null;
                 const hasData = !!(data && data.members.length);
@@ -5901,7 +6370,7 @@
                     chart = new Chart(ctx, {
                         type: 'line',
                         data: { labels, datasets },
-                        plugins: [dayDividerPlugin, selectedHourPlugin],
+                        plugins: param.key === CLOUDH_CHART ? [dayDividerPlugin, selectedHourPlugin, cloudAlignPlugin] : [dayDividerPlugin, selectedHourPlugin],
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
@@ -5948,6 +6417,7 @@
                     console.error('FlySky: chart initialization failed.', err);
                 }
             });
+            renderCloudHeights();
             applyChartOrder();
         }
 

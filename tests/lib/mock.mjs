@@ -95,6 +95,14 @@ export function icingSfcScenario(m, k) {
   return {};
 }
 
+// Default cloud cover per level (cloud by height): cloud at 950 + 925 hPa (~380–590 m) for k 0–5, none otherwise;
+// Météo-France has no 975 hPa and ends at k 90, UKMO at k 100 (like its icing data).
+export function cloudLevelScenario(m, k, p) {
+  if (m === 'meteofrance_seamless' && (p === 975 || k >= 90)) return null;
+  if (m === 'ukmo_seamless' && k >= 100) return null;
+  return k >= 0 && k < 6 && (p === 950 || p === 925) ? 90 : 0;
+}
+
 export async function routeAll(page, opts = {}) {
   const wms = makeWms(opts);
   const log = { caps: 0, layerCaps: [], getmap: [], tiles: 0, legend: 0 };
@@ -185,6 +193,31 @@ export async function routeAll(page, opts = {}) {
       };
       const list = lats.map((la, i) => one(la, lons[i]));
       return route.fulfill({ json: list.length === 1 ? list[0] : list });
+    }
+    if (url.includes('api.open-meteo.com/v1/forecast') && url.includes('cloud_cover_950hPa')) {
+      // Cloud by height (forecast view): cloud cover per pressure level and model, 8 days.
+      // opts.cloudLevels(model, k, p) → the cover in % (null: no data; undefined: the default), k = hours from
+      // the current hour; default cloudLevelScenario(). opts.cloudMissing(model, p) → true: the answer has no such
+      // column. opts.cloudFail = { status, reason } (429 for a limit; 'network': the connection fails), read at
+      // each request; opts.cloudDelay (ms). Logged in log.cloudReq.
+      log.cloudReq = (log.cloudReq || []).concat(url);
+      const fail = opts.cloudFail;
+      if (opts.cloudDelay) await new Promise(r => setTimeout(r, opts.cloudDelay));
+      if (fail === 'network') return route.abort('failed');
+      if (fail) return route.fulfill({ status: fail.status || 500, json: { error: true, reason: fail.reason } });
+      const u = new URL(url), models = u.searchParams.get('models').split(','), vars = u.searchParams.get('hourly').split(',');
+      const start = Math.floor(testNow() / 86400e3) * 86400e3, now = Math.floor((testNow() + 7200e3 - start) / 3600e3);
+      const time = []; for (let i = 0; i < +(u.searchParams.get('forecast_days') || 7) * 24; i++) time.push(new Date(start + i * 3600e3).toISOString().slice(0, 16));
+      const hourly = { time };
+      models.forEach(m => vars.forEach(v => {
+        const p = +v.match(/^cloud_cover_(\d+)hPa$/)[1];
+        if (opts.cloudMissing && opts.cloudMissing(m, p)) return;
+        hourly[models.length > 1 ? `${v}_${m}` : v] = time.map((_, i) => {
+          const o = opts.cloudLevels ? opts.cloudLevels(m, i - now, p) : undefined;
+          return o === undefined ? cloudLevelScenario(m, i - now, p) : o;
+        });
+      }));
+      return route.fulfill({ json: { latitude: +u.searchParams.get('latitude'), longitude: +u.searchParams.get('longitude'), elevation: 179, utc_offset_seconds: 7200, timezone: 'Europe/Kyiv', hourly } });
     }
     if ((url.includes('ensemble-api.open-meteo.com') || url.includes('api.open-meteo.com/v1/forecast')) && url.includes('models=')) {
       // Forecast mock: every requested model / variable, ensemble members for the ensemble API.
