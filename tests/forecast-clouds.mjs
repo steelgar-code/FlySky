@@ -262,7 +262,21 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   }, KEY);
   let a = await align();
   ok('grids aligned with the chart: edges, each cell centred on its hour, the mark on the selected cell', a.length === 4 && a.every(d => d < 1), a);
+  // Under each grid: the chart's hour labels at the chart's places, the day / night band, midnight in the grid.
+  const axis = () => I(k => {
+    const c = chartInstances[k], r = c.canvas.getBoundingClientRect(), x = c.scales.x, mid = processed.times.findIndex((tm, i) => i > 0 && tm.slice(11, 13) === '00');
+    const labels = x.ticks.map(q => q.label).join(), px = x.ticks.map((q, i) => r.left + x.getPixelForTick(i));
+    return [...document.querySelectorAll('.cloudh-axis')].map((ax, g) => {
+      const s = [...ax.querySelectorAll('span')], band = ax.firstElementChild, line = document.querySelectorAll('[data-cloudh-grid]')[g].querySelector('.cloudh-midnight').getBoundingClientRect();
+      return s.length > 2 && s.map(e => e.innerText).join() === labels && s.every((e, i) => { const q = e.getBoundingClientRect(); return Math.abs((q.left + q.right) / 2 - px[i]) < 1; })
+        && band.style.background.startsWith('linear-gradient') && Math.abs(band.getBoundingClientRect().left - r.left - c.chartArea.left) < 1 && Math.abs((line.left + line.right) / 2 - r.left - x.getPixelForValue(mid)) < 1.5;
+    });
+  }, KEY);
+  let ax = await axis();
+  ok('under each grid: the chart\'s hour labels and a day / night band; midnight in the grid', ax.length === 4 && ax.every(Boolean), ax);
   await page.setViewportSize({ width: 900, height: 900 }); await page.waitForTimeout(900);
+  ax = await axis();
+  ok('the hour labels follow a resize', ax.length === 4 && ax.every(Boolean), ax);
   a = await align();
   ok('still aligned after a resize', a.every(d => d < 1), a);
   await I(() => rebuildAllCharts()); await page.waitForTimeout(500);

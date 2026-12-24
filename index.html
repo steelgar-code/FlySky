@@ -225,6 +225,11 @@
         .cloudh-row > i:first-of-type, .cloudh-row > i:last-of-type { flex-grow: 1; }
         .cloudh-row > span { position: absolute; right: 100%; top: 0; padding-right: 4px; font-size: 9px; line-height: 11px; white-space: nowrap; color: #94a3b8; }
         .cloudh-flight { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #22d3ee; margin-top: -1px; pointer-events: none; filter: drop-shadow(0 0 1px #020617); }
+        .cloudh-midnight { position: absolute; top: 0; bottom: 0; margin-left: -1px; border-left: 2px dotted rgba(203, 213, 225, 0.8); pointer-events: none; filter: drop-shadow(0 0 1px #020617); }
+        /* Under a grid: the day / night band and the chart's hour labels. */
+        .cloudh-axis { position: relative; height: 19px; margin-left: var(--cloudh-left, 32px); margin-right: var(--cloudh-right, 0px); }
+        .cloudh-axis > div { height: 4px; border-radius: 2px; transform: translateY(2px); }
+        .cloudh-axis > span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 9px; line-height: 11px; white-space: nowrap; color: #94a3b8; }
         /* The chart's colour: it shows on dark and on light cells. */
         .cloudh-mark { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: 0 0 0 1px #020617, inset 0 0 0 2px #a78bfa; }
         /* The selected hour's values, a narrow column beside the mark, one per row (placed by placeCloudValues()). */
@@ -6117,6 +6122,7 @@
 
         // One grid: a row per height (highest on top), a cell per hour.
         function cloudGridHtml(src, cols) {
+            const times = CLOUDH.times, end = times.length - 1;
             const rows = CLOUDH_ROWS.slice().reverse().map(r => {
                 const cells = cols.map((c, i) => {
                     const v = c ? cloudValue(c[src.key], r) : null;
@@ -6124,8 +6130,10 @@
                 }).join('');
                 return `<div class="cloudh-row" data-cloudh-row="${r}"><span>${escapeHtml(t('flightHeightOption', { m: r }))}</span>${cells}</div>`;
             }).join('');
+            const midnights = times.map((tm, i) => (i > 0 && tm.slice(11, 13) === '00' ? `<div class="cloudh-midnight" style="left: ${(i / end * 100).toFixed(3)}%"></div>` : '')).join('');
             const line = `<div class="cloudh-flight" style="top: ${(cloudRowPosition(state.flightProfile.heightM) * 100).toFixed(3)}%"></div>`;
-            return `<div class="cloudh-grid" data-cloudh-grid="${src.key}" role="img" aria-label="${escapeHtml(`${t('cloudHTitle')}: ${cloudGridName(src)}`)}">${rows}${line}<div class="cloudh-mark"></div><div class="cloudh-values" aria-hidden="true"></div></div>`;
+            return `<div class="cloudh-grid" data-cloudh-grid="${src.key}" role="img" aria-label="${escapeHtml(`${t('cloudHTitle')}: ${cloudGridName(src)}`)}">${rows}${midnights}${line}<div class="cloudh-mark"></div><div class="cloudh-values" aria-hidden="true"></div></div>`
+                + `<div class="cloudh-axis" aria-hidden="true"><div style="background: ${dayNightGradient(times[0], times[end])}"></div></div>`;
         }
 
         // Why the cloud cover per level is missing or old ('' when it is not).
@@ -6174,7 +6182,18 @@
             if (!el || !chart || !chart.chartArea || !(chart.chartArea.right > chart.chartArea.left)) return;
             el.style.setProperty('--cloudh-left', `${chart.chartArea.left}px`);
             el.style.setProperty('--cloudh-right', `${chart.width - chart.chartArea.right}px`);
+            placeCloudTicks(chart);
             placeCloudValues();
+        }
+
+        // The chart's own hour labels, at the same places under each grid.
+        function placeCloudTicks(chart) {
+            const { left, right } = chart.chartArea, x = chart.scales.x;
+            const labels = x.ticks.map((k, i) => `<span style="left: ${((x.getPixelForTick(i) - left) / (right - left) * 100).toFixed(3)}%">${escapeHtml(k.label)}</span>`).join('');
+            document.querySelectorAll('#cloudHGrids .cloudh-axis').forEach(a => {
+                a.querySelectorAll('span').forEach(s => s.remove());
+                a.insertAdjacentHTML('beforeend', labels);
+            });
         }
 
         // Beside the mark, by the grid's width in px (again after a resize).
