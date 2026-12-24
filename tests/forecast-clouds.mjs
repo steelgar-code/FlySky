@@ -1,7 +1,8 @@
 // Cloud by height (a test) under the Low clouds chart: folded by default and nothing asked until it is opened;
 // one request for the three models and eight levels, reused; three grids (from humidity, Open-Meteo per level for
 // ICON + UKMO, Météo-France) with values interpolated to the rows and the flight altitude (worked out again here),
-// levels under the ground and missing data left out; the selected hour's lines and the shared hour with the chart;
+// levels under the ground and missing data left out; the values beside the selected hour (cells' values, side, red);
+// the selected hour's lines (ceiling, each model's highest value) and the shared hour with the chart;
 // alignment with the chart; Ensemble mode; the icing indicator off / on; failures and limits; Ukrainian, Portuguese;
 // a 390 px phone; the flight verdict untouched.
 import { routeAll } from './lib/mock.mjs';
@@ -45,6 +46,14 @@ const interp = (pts, h) => {
   return near && Math.abs(near[0] - h) <= 250 ? near[1] : null;
 };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+// Per grid: the value column's texts and classes (highest row first), and where it stands against the mark and grid.
+const columns = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-cloudh-grid]')].map(g => {
+  const col = g.querySelector('.cloudh-values'), c = col.getBoundingClientRect(), m = g.querySelector('.cloudh-mark').getBoundingClientRect(), r = g.getBoundingClientRect();
+  const rows = [...g.querySelectorAll('[data-cloudh-row]')].map(e => e.getBoundingClientRect());
+  return [g.dataset.cloudhGrid, { text: [...col.children].map(e => e.textContent), cls: [...col.children].map(e => e.className), color: [...col.children].map(e => getComputedStyle(e).color),
+    side: c.left >= m.right ? 'right' : c.right <= m.left ? 'left' : 'over', gap: Math.min(Math.abs(c.left - m.right), Math.abs(m.left - c.right)), inside: c.left >= r.left - 0.5 && c.right <= r.right + 0.5, width: c.width,
+    lined: [...col.children].every((e, i) => Math.abs(e.getBoundingClientRect().top - rows[i].top) < 0.5), fits: [...col.children].every(e => e.scrollWidth <= e.clientWidth), pe: getComputedStyle(col).pointerEvents, aria: col.getAttribute('aria-hidden') }];
+})));
 const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math.round(a + (c - a) * v / 100)).join(', ')})`;
 
 // ---- The pure functions
@@ -56,6 +65,10 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
       ground: cloudPoints([{ agl: 202, v: 90 }], 70), groundAlone: cloudPoints([], 90), at100: valueAtHeight(cloudPoints([{ agl: 202, v: 90 }], 70), 102),
       cls: [84.4, 84.6, 94.4, 94.6].map(humidityClass),
       mean: cloudValue([{ points: [{ agl: 100, v: 0 }, { agl: 300, v: 100 }] }, { points: [{ agl: 150, v: 0 }, { agl: 250, v: 100 }] }, { points: [] }], 175), none: cloudValue([{ points: [] }], 200),
+      read: (() => { const prof = (...p) => [{ points: p.map(([agl, v]) => ({ agl, v })) }]; const f = (s, h) => { const r = cloudReading(s, 50, h); return [r.base, r.blocked, r.orLower]; };
+        return [f(prof([100, 0], [600, 100]), 600), f(prof([100, 0], [600, 100]), 200), f(prof([460, 100], [900, 100]), 100), f(prof([460, 100], [900, 100]), 600), f(prof([20, 100], [900, 100]), 400), f(prof([100, 0], [900, 0]), 400)]; })(),
+      high: [cloudHighest([{ agl: 100, v: 30 }, { agl: 200, v: 88 }, { agl: 300, v: 88.4 }, { agl: 400, v: 20 }], 400), cloudHighest([{ agl: 100, v: 10 }, { agl: 200, v: 10 }, { agl: 260, v: 70 }], 260), cloudHighest([{ agl: 900, v: 70 }], 400), cloudHighest([], 400)],
+      left: [cloudValuesLeft(0.1, 0.2, 300, 26), cloudValuesLeft(0.9, 1, 300, 26), cloudValuesLeft(0, 1, 20, 26)],
       lvl: [levelAgl([{ p: 850, agl: 1300 }, { p: 700, agl: 2800 }, { p: 1000, agl: -20 }], 800), levelAgl([{ p: 850, agl: 1300 }], 800), levelAgl([{ p: 850, agl: 1300 }], 850)] };
   });
   ok('points: levels under 20 m above the ground and empty ones left out', JSON.stringify(m.pts) === '[{"agl":200,"v":40},{"agl":400,"v":80}]', m.pts);
@@ -64,6 +77,10 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   ok('humidity steps at 85 and 95 % (whole percent)', m.cls.join() === 'unlikely,possible,possible,likely', m.cls);
   ok('two models: each at the height first, then the mean (37.5 and 25 → 31.25)', m.mean === 31.25 && m.none === null, m.mean);
   ok('a level the icing data lacks: placed between its neighbours, none outside', Math.abs(m.lvl[0] - (1300 + 1500 * Math.log(850 / 800) / Math.log(850 / 700))) < 1e-6 && m.lvl[1] === null && m.lvl[2] === 1300, m.lvl);
+
+  ok('reading: the ceiling, blocked at or below the altitude, "or lower" with no data under it above 100 m', JSON.stringify(m.read) === '[[400,true,false],[400,false,false],[300,false,true],[300,true,true],[100,true,false],[null,false,false]]', m.read);
+  ok('highest at or below the altitude: the rows under it and itself, the lowest height on a tie, none without data', JSON.stringify(m.high) === '[{"v":88,"h":200},{"v":70,"h":260},null,null]', m.high);
+  ok('value column: right of the mark, left where there is no room, never before the grid', JSON.stringify(m.left) === '[61,243,0]', m.left);
 
   // ---- Folded for a new user; opened: one request
   const fold = await I(() => ({ body: document.getElementById('cloudHBody').offsetHeight, exp: document.getElementById('btnCloudH').getAttribute('aria-expanded'), head: document.getElementById('btnCloudH').innerText.replace(/\s+/g, ' ').trim(), after: document.querySelector('#chartWrap-cloud_cover_low .chart-box').compareDocumentPosition(document.getElementById('cloudH')) & Node.DOCUMENT_POSITION_FOLLOWING, saved: localStorage.getItem('flysky_cloud_heights_open'), cards: document.querySelectorAll('#cloudH').length }));
@@ -85,12 +102,16 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   ok('no tooltip boxes over the grids', await page.locator('#cloudHGrids [title]').count() === 0);
 
   // ---- The values, against the same maths written here
-  const prof = await I(ms => { const j = ICING.index.get(processed.times[1]); return ms.map(m => ICING.result.profiles[m][j].levels.map(l => [l.p, l.agl])); }, [ICON, UKMO]);
-  const agl = prof.map(l => Object.fromEntries(l));
-  agl.forEach(a => { a[800] ??= a[850] + (a[700] - a[850]) * Math.log(850 / 800) / Math.log(850 / 700); });   // not in the icing request for 400 m
+  let agl;   // the level heights of one hour (they differ a little between hours)
+  const heightsAt = async i => {
+    const prof = await I(([ms, i]) => { const j = ICING.index.get(processed.times[i]); return ms.map(m => ICING.result.profiles[m][j].levels.map(l => [l.p, l.agl])); }, [[ICON, UKMO], i]);
+    agl = prof.map(l => Object.fromEntries(l));
+    agl.forEach(a => { a[800] ??= a[850] + (a[700] - a[850]) * Math.log(850 / 800) / Math.log(850 / 700); });   // not in the icing request for 400 m
+  };
+  await heightsAt(1);
   ok('level heights as the mock has them, 1000 hPa under the ground', agl.every(a => a[1000] < 0 && Math.abs(a[975] - 180) < 15 && Math.abs(a[950] - 380) < 20 && Math.abs(a[925] - 590) < 25), agl);
   const LV = [975, 950, 925, 900, 850], ALL = [...LV, 800, 700];
-  const rhAt = (h, k = 1) => mean([0, 1].map(i => interp([[2, 80], ...LV.map(p => [agl[i][p], wetAt(k, p) ? [99, 97][i] : [60, 70][i]])], h)));
+  const rhAt = (h, k = 1) => mean([0, 1].map(i => interp([[2, k === 8 ? 100 : 80], ...LV.map(p => [agl[i][p], wetAt(k, p) ? [99, 97][i] : [60, 70][i]])], h)));
   const omAt = (h, k = 1) => mean([0, 1].map(i => interp(ALL.map(p => [agl[i][p], wetAt(k, p) ? [90, 60][i] : 0]), h)));
   const mfAt = (h, k = 1) => interp(ALL.filter(p => p !== 975).map(p => [mean([agl[0][p], agl[1][p]]), wetAt(k, p) ? 100 : 0]), h);
   const rows = [100, 200, 300, 400, 500, 600, 800, 1000];
@@ -105,18 +126,51 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   ok('100 m: the saturated 1000 hPa level under the ground is not used', await color(page, 'om', 100, 20) === shade(0) && await color(page, 'rh', 100, 20) === shade(0));
   ok('a level a model lacks: Météo-France without 975 hPa has no data at 100 m, and at 200 m the 950 hPa value', await color(page, 'mf', 100, 1) === null && await color(page, 'mf', 200, 1) === shade(100));
 
+  // ---- The values beside the selected hour
+  const all = [...rows, 1500].reverse(), pct = v => (v === null ? '–' : `${Math.round(v)}%`);
+  const beside = async (i, h = 400) => {
+    await select(page, i); await heightsAt(i);
+    const c = await columns(page), wrong = [];
+    for (const [key, f, lim] of [['rh', rhAt, 95], ['om', omAt, 50], ['mf', mfAt, 50]]) {
+      for (const [n, r] of all.entries()) {
+        if (r === 1500) continue;   // above the icing request's levels here: checked through the cells below
+        const v = f(r, i), cls = v !== null && Math.round(v) >= lim ? (r <= h ? 'cloudh-red' : 'cloudh-likely') : '';
+        if (c[key].text[n] !== pct(v) || c[key].cls[n] !== cls) wrong.push({ key, r, got: [c[key].text[n], c[key].cls[n]], want: [pct(v), cls] });
+      }
+      const cells = await Promise.all(all.map(r => color(page, key, r, i)));
+      const shown = c[key].text.map(t => (t === '–' ? null : key === 'rh' ? step(parseInt(t, 10)) : shade(parseInt(t, 10))));
+      // a whole-percent label may differ from the unrounded mean's shade by one step of grey
+      const off = cells.some((x, n) => (x === null) !== (shown[n] === null) || (x && x.match(/\d+/g).some((q, z) => Math.abs(q - shown[n].match(/\d+/g)[z]) > 2)));
+      if (off) wrong.push({ key, cells, shown });
+    }
+    return { c, wrong };
+  };
+  let col = await beside(1);
+  ok('beside the mark: each row\'s value, the same as the cell\'s; red at or below 400 m, white above it', !col.wrong.length && col.c.om.cls.includes('cloudh-likely') && col.c.om.cls.includes('cloudh-red') && col.c.mf.text.at(-1) === '–', col.wrong);
+  ok('red and white as drawn, the rest muted', col.c.om.cls.every((k, n) => col.c.om.color[n] === { 'cloudh-red': 'rgb(252, 165, 165)', 'cloudh-likely': 'rgb(255, 255, 255)', '': 'rgb(148, 163, 184)' }[k]), col.c.om.color);
+  ok('a narrow column right of the mark, lined up with the rows, inside the grid, no taps, hidden from readers', Object.values(col.c).every(g => g.side === 'right' && g.gap <= 1.5 && g.inside && g.lined && g.fits && g.width === 28 && g.pe === 'none' && g.aria === 'true'), col.c);
+  col = await beside(4);
+  ok('it follows the selection', !col.wrong.length && col.c.om.cls.includes('cloudh-likely') && !col.c.om.cls.includes('cloudh-red'), col.wrong);
+  col = await beside(8);
+  ok('cloud only under the altitude: red there', !col.wrong.length && col.c.om.cls.at(-1) === 'cloudh-red', col.c.om);
+
   // ---- The selected hour's lines
-  await select(page, 1);
+  await select(page, 1); await heightsAt(1);
   let l = await lines(page);
-  const at = (h, k) => `At ${h} m: DWD ICON ${Math.round(interp([[2, 80], ...LV.map(p => [agl[0][p], wetAt(k, p) ? 99 : 60])], h))}%, UK Met Office ${Math.round(interp([[2, 80], ...LV.map(p => [agl[1][p], wetAt(k, p) ? 97 : 70])], h))}%`;
+  const highest = (pts, h) => [...rows.filter(r => r < h), h].reduce((b, r) => { const x = interp(pts, r); return x !== null && (!b || Math.round(x) > b.v) ? { v: Math.round(x), r } : b; }, null);
+  const rhPts = (i, k) => [[2, k === 8 ? 100 : 80], ...LV.map(p => [agl[i][p], wetAt(k, p) ? [99, 97][i] : [60, 70][i]])];
+  const omPts = (i, k) => ALL.map(p => [agl[i][p], wetAt(k, p) ? [90, 60][i] : 0]);
+  const most = (h, k, pts) => `Highest up to ${h} m: ` + ['DWD ICON', 'UK Met Office'].map((n, i) => { const m = highest(pts(i, k), h); return `${n} ${m.v}% (${m.r} m)`; }).join(', ');
   const lowest = (f, lim, k) => [...rows, 1500].find(r => Math.round(f(r, k)) >= lim);
-  ok('inside: "likely from … your 400 m is inside it" per source, from the lowest likely row', l.rh[0] === `From humidity: likely from ~${lowest(rhAt, 95, 1)} m, your 400 m is inside it` && l.om[0] === `Open-Meteo, ICON + UK Met Office: likely from ~${lowest(omAt, 50, 1)} m, your 400 m is inside it` && l.mf[0] === 'Open-Meteo, Météo-France: likely from ~200 m, your 400 m is inside it', l);
-  ok('under it each model\'s value at the flight altitude', l.rh[1] === at(400, 1) && /^At 400 m: DWD ICON 90%, UK Met Office 60%$/.test(l.om[1]) && l.mf[1] === 'At 400 m: Météo-France 100%', { l, want: at(400, 1) });
+  const blocked = (base, h = 400) => `ceiling ~${base} m: cloud at or below your ${h} m, no view of the ground`;
+  ok('cloud at or below the altitude: the ceiling, no view of the ground; "or less" with no data under it', l.rh[0] === `From humidity: ${blocked(lowest(rhAt, 95, 1))}` && l.om[0] === `Open-Meteo, ICON + UK Met Office: ${blocked(lowest(omAt, 50, 1))}` && l.mf[0] === `Open-Meteo, Météo-France: ${blocked(200).replace('~200 m', '~200 m or less')}`, l);
+  ok('in red', await page.locator('[data-cloudh-line="om"] .cloudh-red').evaluate(e => getComputedStyle(e).color) === 'rgb(252, 165, 165)');
+  ok('under it each model\'s highest value up to the altitude and its height', l.rh[1] === most(400, 1, rhPts) && l.om[1] === most(400, 1, omPts) && /DWD ICON 90% \(\d00 m\), UK Met Office 60% \(\d00 m\)$/.test(l.om[1]) && /^Highest up to 400 m: Météo-France 100% \(\d00 m\)$/.test(l.mf[1]), { l, want: most(400, 1, rhPts) });
   const h1 = await page.locator('#cloudHHour').evaluate(e => e.offsetHeight);
-  await select(page, 4); l = await lines(page);
-  ok('above: "likely from ~800 m, above your 400 m"', l.om[0].endsWith(': likely from ~800 m, above your 400 m') && l.rh[0].endsWith(`: likely from ~${lowest(rhAt, 95, 4)} m, above your 400 m`), l);
-  await select(page, 8); l = await lines(page);
-  ok('lower than the flight altitude: said so', l.rh[0].endsWith(': likely from ~100 m, but not at your 400 m') && l.om[0].endsWith(': likely from ~100 m, but not at your 400 m'), l);
+  await select(page, 4); l = await lines(page); await heightsAt(4);
+  ok('above: "ceiling ~800 m, above your 400 m", not red', l.om[0].endsWith(': ceiling ~800 m, above your 400 m') && l.rh[0].endsWith(`: ceiling ~${lowest(rhAt, 95, 4)} m, above your 400 m`) && await page.locator('[data-cloudh-line] .cloudh-red').count() === 0, l);
+  await select(page, 8); l = await lines(page); await heightsAt(8);
+  ok('cloud only under the altitude: blocked too', l.rh[0] === `From humidity: ${blocked(100)}` && l.om[0].endsWith(`: ${blocked(100)}`) && l.om[1] === most(400, 8, omPts), l);
   await select(page, 20); l = await lines(page);
   ok('none: "no likely cloud up to …"; without data at the lowest row, from where', /: no likely cloud up to 1[05]00 m$/.test(l.rh[0]) && l.om[0].endsWith(': no likely cloud up to 1500 m') && l.mf[0].endsWith(': no likely cloud from 200 to 1500 m, no data lower') && !/clear|safe/i.test(JSON.stringify(l)), l);
   ok('the lines keep their height from hour to hour', await page.locator('#cloudHHour').evaluate(e => e.offsetHeight) === h1);
@@ -126,19 +180,43 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   for (const h of [120, 10]) {
     await I(h => setFlightHeight(h), h); await page.waitForTimeout(900);
     await select(page, 8); l = await lines(page);
-    const pct = i => Math.round(interp([[2, 100], [agl[i][975], [99, 97][i]], [agl[i][950], [60, 70][i]]], h));
-    ok(`flight altitude ${h} m: interpolated for it, cloud there`, l.rh[1] === `At ${h} m: DWD ICON ${pct(0)}%, UK Met Office ${pct(1)}%` && l.rh[0] === `From humidity: likely from ~${Math.min(100, h)} m, your ${h} m is inside it` && l.mf[1] === `At ${h} m: Météo-France –`, l);
+    ok(`flight altitude ${h} m: cloud at it`, l.rh[1] === most(h, 8, rhPts) && l.rh[0] === `From humidity: ${blocked(Math.min(100, h), h)}` && l.mf[1] === `Highest up to ${h} m: Météo-France –`, { l, want: most(h, 8, rhPts) });
   }
+  await I(() => setFlightHeight(120)); await page.waitForTimeout(700);
+  await select(page, 1); l = await lines(page);
+  ok('no data at the altitude, under the lowest likely row: "cloud from ~200 m or less"', l.mf[0].endsWith(': cloud from ~200 m or less, no data at your 120 m') && l.mf[1] === 'Highest up to 120 m: Météo-France –' && await page.locator('[data-cloudh-line="mf"] .cloudh-red').count() === 0, l);
   ok('no cloud request for another flight altitude', reqs() === 1, reqs());
   await I(() => setFlightHeight(120)); await page.waitForTimeout(700);
   const dash = await I(() => { const g = document.querySelector('[data-cloudh-grid="om"]').getBoundingClientRect(), y = document.querySelector('[data-cloudh-grid="om"] .cloudh-flight').getBoundingClientRect(), c = r => { const x = document.querySelector(`[data-cloudh-grid="om"] [data-cloudh-row="${r}"]`).getBoundingClientRect(); return (x.top + x.bottom) / 2; }; return { y: (y.top + y.bottom) / 2, want: c(100) + (c(200) - c(100)) * 0.2 }; });
   ok('the dashed line at 120 m: a fifth of the way from the 100 m row to the 200 m row', Math.abs(dash.y - dash.want) < 1, dash);
   await I(() => setFlightHeight(400)); await page.waitForTimeout(700);
 
+  // ---- The value column in the narrowest and widest cells, and at both edges
+  for (const w of [3, 48, 168]) {
+    await page.click(`[data-window="${w}"]`); await page.waitForTimeout(900);
+    const n = await I(() => processed.times.length), sides = [], bad = [];
+    for (const i of [0, Math.floor(n / 2), n - 2, n - 1]) {
+      await select(page, i);
+      const c = Object.values(await columns(page));
+      sides.push(c[0].side);
+      if (!c.every(g => g.inside && g.side !== 'over' && g.gap <= 1.5 && g.lined && g.fits)) bad.push({ i, c });
+    }
+    ok(`${w} h window: the column beside the mark inside the grid, left of it at the right edge`, !bad.length && sides[0] === 'right' && sides.at(-1) === 'left', { sides, bad });
+  }
+  await page.click('[data-window="24"]'); await page.waitForTimeout(700);
+  await select(page, 23);
+  await page.setViewportSize({ width: 700, height: 900 }); await page.waitForTimeout(900);
+  let c = Object.values(await columns(page));
+  ok('after a resize the column is placed again', c.every(g => g.side === 'left' && g.gap <= 1.5 && g.inside), c);
+  await select(page, 5);
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(900);
+  c = Object.values(await columns(page));
+  ok('and back', c.every(g => g.side === 'right' && g.gap <= 1.5 && g.inside), c);
+
   // ---- Models ending: UKMO (the other model alone), then Météo-France (no data)
   await page.click('[data-window="168"]'); await page.waitForTimeout(900);
   await select(page, 120); l = await lines(page);
-  ok('past the end of a model: the other alone; Météo-France "no data for this hour"', /DWD ICON \d+%, UK Met Office –$/.test(l.rh[1]) && /DWD ICON 0%, UK Met Office –$/.test(l.om[1]) && l.mf[0].endsWith(': no data for this hour') && await color(page, 'mf', 400, 120) === null && await color(page, 'om', 400, 120) === shade(0), l);
+  ok('past the end of a model: the other alone; Météo-France "no data for this hour"', /DWD ICON \d+% \(\d+ m\), UK Met Office –$/.test(l.rh[1]) && /DWD ICON 0% \(100 m\), UK Met Office –$/.test(l.om[1]) && l.mf[0].endsWith(': no data for this hour') && await color(page, 'mf', 400, 120) === null && await color(page, 'om', 400, 120) === shade(0), l);
   await page.click('[data-window="24"]'); await page.waitForTimeout(700);
 
   // ---- The shared hour, and the alignment with the chart
@@ -200,8 +278,10 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   const { ctx, page, reqs, I } = await open({ ...scenario(), cloudMissing: (m, p) => m === UKMO && p === 925 }, { store: { ...OPEN, flysky_mode: '"ensemble"' } });
   await select(page, 1);
   const l = await lines(page);
-  ok('Ensemble mode: the overlay on the chart, the three grids and the lines under it', reqs() === 1 && await page.locator(`#chartOverlay-${KEY}`).isVisible() && await page.locator('[data-cloudh-grid]').count() === 3 && /your 400 m is inside it$/.test(l.rh[0]) && /^At 400 m: DWD ICON 90%, UK Met Office \d+%$/.test(l.om[1]), l);
-  ok('a column missing from the answer: that model without the level (its value from the levels around it)', Number(l.om[1].match(/UK Met Office (\d+)/)[1]) < 60, l.om[1]);
+  ok('Ensemble mode: the overlay on the chart, the three grids and the lines under it', reqs() === 1 && await page.locator(`#chartOverlay-${KEY}`).isVisible() && await page.locator('[data-cloudh-grid]').count() === 3 && /your 400 m, no view of the ground$/.test(l.rh[0]) && /^Highest up to 400 m: DWD ICON 90% \(\d+ m\), UK Met Office \d+% \(\d+ m\)$/.test(l.om[1]), l);
+  // 925 hPa (~590 m) is above the altitude: read at the 600 m row, where ICON has it and UKMO only the levels around it.
+  const at600 = await I(() => { const c = CLOUDH.cols[1].om; return [valueAtHeight(c[0].points, 600), valueAtHeight(c[1].points, 600)]; });
+  ok('a column missing from the answer: that model without the level (its value from the levels around it)', at600[0] > 80 && at600[1] < 55, at600);
   await page.locator('[data-cloudh-grid="mf"] [data-cloudh-row="300"] [data-cloudh-hour="7"]').click(); await page.waitForTimeout(200);
   ok('Ensemble mode: a tap on a cell selects the hour', await I(k => chartSelected(k) === 7 && document.getElementById('cloudHHour').firstElementChild.innerText === formatDateHour(processed.times[7]), KEY));
   const d = await I(k => { const c = chartInstances[k], r = c.canvas.getBoundingClientRect(), g = document.querySelector('[data-cloudh-grid]').getBoundingClientRect(); return [g.left - r.left - c.chartArea.left, g.right - r.left - c.chartArea.right]; }, KEY);
@@ -264,15 +344,36 @@ for (const [name, fail] of [['an error', { status: 500, reason: 'cloud boom <b>x
   await page.locator('[data-cloudh-grid="rh"] [data-cloudh-row="500"] [data-cloudh-hour="4"]').scrollIntoViewIfNeeded();
   await page.locator('[data-cloudh-grid="rh"] [data-cloudh-row="500"] [data-cloudh-hour="4"]').tap(); await page.waitForTimeout(300);
   ok('phone: a tap on a cell selects the hour', await I(k => chartInstances[k].$hour === 4, KEY));
-  const words = { en: [/^From humidity: likely from ~\d+ m, your 400 m is inside it$/, /no likely cloud/], uk: [/^За вологістю: імовірні від ~\d+ м, ваші 400 м усередині$/, /імовірних хмар .* немає/], 'pt-BR': [/^Pela umidade: provável a partir de ~\d+ m, seus 400 m estão dentro$/, /sem nuvem provável/] };
+  const words = { en: [/^From humidity: ceiling ~\d+ m: cloud at or below your 400 m, no view of the ground$/, /no likely cloud/], uk: [/^За вологістю: нижня межа хмар ~\d+ м: хмари на ваших 400 м або нижче, землю не видно$/, /імовірних хмар .* немає/], 'pt-BR': [/^Pela umidade: teto ~\d+ m: nuvem na altura do seu voo \(400 m\) ou abaixo, sem visão do solo$/, /sem nuvem provável/] };
   for (const [lang, [inside, none]] of Object.entries(words)) {
     await page.selectOption('#langSelect', lang); await page.waitForTimeout(700);
     const heights = [], texts = {};
     for (const i of [1, 4, 8, 20]) { await select(page, i); await page.waitForTimeout(60); heights.push(await page.locator('#cloudHHour').evaluate(e => e.offsetHeight)); texts[i] = await lines(page); }
     ok(`phone, ${lang}: the lines in the language, the same height at every hour`, inside.test(texts[1].rh[0]) && none.test(texts[20].om[0]) && new Set(heights).size === 1, { heights, t: texts[1].rh[0], n: texts[20] });
+    // The longest texts a line can have, at the highest flight altitude (nothing may grow or be cut).
+    const worst = await I(() => {
+      const min = [], grow = [];
+      for (const src of CLOUDH_SOURCES) {
+        const el = document.querySelector(`[data-cloudh-line="${src.key}"]`), was = el.innerHTML, names = src.models.map(cloudModelName);
+        const ceil = t('cloudHBaseLower', { base: 1500 });
+        el.children[1].textContent = t('cloudHMax', { h: 1500, values: names.map(n => `${n} 100% (${t('flightHeightOption', { m: 1500 })})`).join(', ') });
+        for (const key of ['cloudHBlocked', 'cloudHAbove', 'cloudHNoFlight']) {
+          el.children[0].lastElementChild.textContent = t(key, { h: 1500, ceil });
+          if (el.offsetHeight > parseFloat(getComputedStyle(el).minHeight)) grow.push([src.key, key, el.offsetHeight]);
+        }
+        el.innerHTML = was;
+      }
+      return grow;
+    });
+    ok(`phone, ${lang}: room for the longest lines`, !worst.length, worst);
+    for (const i of [0, 23]) {
+      await select(page, i);
+      const c = Object.values(await columns(page));
+      ok(`phone, ${lang}: values beside hour ${i} inside the grids`, c.every(g => g.inside && g.side === (i ? 'left' : 'right') && g.fits), c);
+    }
     const w = await I(() => { const c = document.getElementById('chartWrap-cloud_cover_low').getBoundingClientRect(); return { doc: document.documentElement.scrollWidth, view: document.getElementById('forecastView').scrollWidth, win: window.innerWidth, inside: [...document.querySelectorAll('#cloudH *')].filter(e => e.offsetWidth).every(e => { const r = e.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right + 1; }) }; });
     ok(`phone, ${lang}: no horizontal scroll, everything inside the card`, w.doc <= w.win && w.view <= w.win && w.inside, w);
-    const miss = await I(l => Object.keys(translations.en).filter(k => k.startsWith('cloudH') && (!translations[l][k] || (l !== 'en' && translations[l][k] === translations.en[k] && !/^cloudHLine_(om|mf)$/.test(k)))), lang);
+    const miss = await I(l => Object.keys(translations.en).filter(k => k.startsWith('cloudH') && (!translations[l][k] || (l !== 'en' && translations[l][k] === translations.en[k] && !/^cloudH(Base|Line_om|Line_mf)$/.test(k)))), lang);
     ok(`${lang}: every string of the block translated, the header too`, !miss.length && await I(() => document.getElementById('btnCloudH').innerText.includes(t('cloudHTitle')) && document.getElementById('cloudHInfo').textContent.includes(t('cloudHInfoLimits'))), miss);
   }
   ok('changing the language asks nothing', reqs() === 1, reqs());

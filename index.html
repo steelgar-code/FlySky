@@ -227,9 +227,20 @@
         .cloudh-flight { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #22d3ee; margin-top: -1px; pointer-events: none; filter: drop-shadow(0 0 1px #020617); }
         /* The chart's colour: it shows on dark and on light cells. */
         .cloudh-mark { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: 0 0 0 1px #020617, inset 0 0 0 2px #a78bfa; }
+        /* The selected hour's values, a narrow column beside the mark, one per row (placed by placeCloudValues()). */
+        .cloudh-values { position: absolute; top: 0; bottom: 0; width: 28px; overflow: hidden; pointer-events: none; background: rgba(2, 6, 23, 0.94); font-size: 9px; font-variant-numeric: tabular-nums; text-align: center; color: #94a3b8; }
+        .cloudh-values > span { display: block; height: 12px; line-height: 11px; }
+        .cloudh-values > .cloudh-likely { font-weight: 700; color: #fff; }
+        .cloudh-red { font-weight: 700; color: #fca5a5; }
+        .cloudh-values > .cloudh-red { color: #fca5a5; }
         /* The selected hour, a line and its values per source: room for the longest text, so nothing moves between hours. */
         .cloudh-line { min-height: 32px; font-size: 11px; line-height: 16px; }
-        @media (max-width: 639px) { .cloudh-line { min-height: 48px; } }
+        @media (max-width: 1023px) { .cloudh-line { min-height: 48px; } }
+        @media (max-width: 639px) {
+            .cloudh-line { min-height: 64px; }
+            .cloudh-line[data-cloudh-line="om"] { min-height: 80px; }   /* the longest name: one line more */
+        }
+        @media (max-width: 374px) { .cloudh-line { min-height: 80px; } }
         #nowStrip { touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
         #nowStrip:focus { outline: none; }
         #nowStrip:focus-visible #nowMarker { border-color: #22d3ee; }
@@ -1226,7 +1237,7 @@
                 cloudHTitle: "Cloud by height",
                 cloudHTest: "test",
                 cloudHInfoTitle: "About cloud by height",
-                cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not say whether there is cloud at your flight altitude. This test compares estimates by height above the ground. It is information only: the flight verdict does not use it.",
+                cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not say whether there is cloud at your flight altitude. This test compares estimates by height above the ground. Cloud at or below your flight altitude hides the ground, so the lowest likely cloud is your flying ceiling. It is information only: the flight verdict does not use it.",
                 cloudHInfoSources: "“From humidity” is worked out here from the relative humidity of DWD ICON and UK Met Office. “Open-Meteo per level” for the same two models is also an estimate from humidity, by another formula. For Météo-France, Open-Meteo's documentation says it is the model's own cloud cover, so it is the independent one; it ends after about 4 days. Two models are averaged.",
                 cloudHInfoLimits: "All of it is an estimate. Real data exist only every 200–450 m; the rows between are interpolated, and a thin layer can be missed. The shade shows how likely cloud is, not how dense it is. “No likely cloud” does not mean the sky is clear.",
                 cloudHGrid_rh: "From humidity · DWD ICON + UK Met Office",
@@ -1243,14 +1254,15 @@
                 cloudHLegend_likely: "from {b}% likely",
                 cloudHLegendNone: "no data",
                 cloudHLegendFlight: "your {h} m",
-                cloudHInside: "likely from ~{base} m, your {h}\u00a0m is inside it",
-                cloudHAbove: "likely from ~{base} m, above your {h}\u00a0m",
-                cloudHBelow: "likely from ~{base} m, but not at your {h}\u00a0m",
-                cloudHNoFlight: "likely from ~{base} m, no data at your {h}\u00a0m",
+                cloudHBase: "~{base} m",
+                cloudHBaseLower: "~{base} m or less",
+                cloudHBlocked: "ceiling {ceil}: cloud at or below your {h}\u00a0m, no view of the ground",
+                cloudHAbove: "ceiling {ceil}, above your {h}\u00a0m",
+                cloudHNoFlight: "cloud from {ceil}, no data at your {h}\u00a0m",
                 cloudHNone: "no likely cloud up to {top} m",
                 cloudHNoneFrom: "no likely cloud from {low} to {top} m, no data lower",
                 cloudHNoData: "no data for this hour",
-                cloudHAt: "At {h} m: {values}",
+                cloudHMax: "Highest up to {h} m: {values}",
                 cloudHLoading: "reading…",
                 cloudHErr: "Cloud cover per level is not available ({reason}). It is asked again after 30 min or with Refresh.",
                 cloudHErrKept: "Not updated ({reason}); shown is the data read at {time}. It is asked again after 30 min or with Refresh.",
@@ -1598,7 +1610,7 @@
                 cloudHTitle: "Хмари за висотою",
                 cloudHTest: "тест",
                 cloudHInfoTitle: "Про хмари за висотою",
-                cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Цей тест порівнює оцінки за висотою над землею. Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Цей тест порівнює оцінки за висотою над землею. Хмари на висоті польоту або нижче закривають землю, тож найнижчі ймовірні хмари — це ваша стеля польоту. Це лише інформація: вердикт щодо польоту її не враховує.",
                 cloudHInfoSources: "«За вологістю» обчислено тут із відносної вологості DWD ICON і UK Met Office. «Open-Meteo за рівнями» для тих самих двох моделей — теж оцінка за вологістю, але за іншою формулою. Для Météo-France, за документацією Open-Meteo, це власна хмарність моделі, тож ця оцінка незалежна; вона закінчується приблизно через 4 дні. Дві моделі усереднено.",
                 cloudHInfoLimits: "Усе це оцінка. Справжні дані є лише кожні 200–450 м; рядки між ними інтерпольовано, і тонкий шар можна пропустити. Відтінок показує, наскільки хмари ймовірні, а не наскільки вони щільні. «Імовірних хмар немає» не означає, що небо чисте.",
                 cloudHGrid_rh: "За вологістю · DWD ICON + UK Met Office",
@@ -1615,14 +1627,15 @@
                 cloudHLegend_likely: "від {b}% імовірні",
                 cloudHLegendNone: "немає даних",
                 cloudHLegendFlight: "ваші {h} м",
-                cloudHInside: "імовірні від ~{base} м, ваші {h}\u00a0м усередині",
-                cloudHAbove: "імовірні від ~{base} м, вище за ваші {h}\u00a0м",
-                cloudHBelow: "імовірні від ~{base} м, але не на ваших {h}\u00a0м",
-                cloudHNoFlight: "імовірні від ~{base} м, для ваших {h}\u00a0м даних немає",
+                cloudHBase: "~{base} м",
+                cloudHBaseLower: "~{base} м чи менше",
+                cloudHBlocked: "нижня межа хмар {ceil}: хмари на ваших {h}\u00a0м або нижче, землю не видно",
+                cloudHAbove: "нижня межа хмар {ceil}, вище за ваші {h}\u00a0м",
+                cloudHNoFlight: "хмари від {ceil}, для ваших {h}\u00a0м даних немає",
                 cloudHNone: "імовірних хмар до {top} м немає",
                 cloudHNoneFrom: "імовірних хмар від {low} до {top} м немає, нижче даних немає",
                 cloudHNoData: "для цієї години даних немає",
-                cloudHAt: "На {h} м: {values}",
+                cloudHMax: "Найбільше до {h} м: {values}",
                 cloudHLoading: "читаю…",
                 cloudHErr: "Хмарність за рівнями недоступна ({reason}). Повторний запит — через 30 хв або кнопкою «Оновити».",
                 cloudHErrKept: "Не оновлено ({reason}); показано дані, прочитані о {time}. Повторний запит — через 30 хв або кнопкою «Оновити».",
@@ -1970,7 +1983,7 @@
                 cloudHTitle: "Nuvens por altura",
                 cloudHTest: "teste",
                 cloudHInfoTitle: "Sobre as nuvens por altura",
-                cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não diz se há nuvem na sua altitude de voo. Este teste compara estimativas por altura acima do solo. É só informação: o veredito de voo não a usa.",
+                cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não diz se há nuvem na sua altitude de voo. Este teste compara estimativas por altura acima do solo. Nuvem na altitude de voo ou abaixo esconde o solo, então a nuvem provável mais baixa é o seu teto de voo. É só informação: o veredito de voo não a usa.",
                 cloudHInfoSources: "\"Pela umidade\" é calculado aqui a partir da umidade relativa do DWD ICON e do UK Met Office. \"Open-Meteo por nível\" para os mesmos dois modelos também é uma estimativa pela umidade, com outra fórmula. Para a Météo-France, a documentação do Open-Meteo diz que é a nebulosidade do próprio modelo, então é a fonte independente; ela termina após cerca de 4 dias. É feita a média dos dois modelos.",
                 cloudHInfoLimits: "Tudo aqui é estimativa. Há dados reais só a cada 200–450 m; as linhas entre eles são interpoladas, e uma camada fina pode passar despercebida. O tom mostra quão provável é haver nuvem, não quão densa ela é. \"Sem nuvem provável\" não significa céu limpo.",
                 cloudHGrid_rh: "Pela umidade · DWD ICON + UK Met Office",
@@ -1987,14 +2000,15 @@
                 cloudHLegend_likely: "a partir de {b}% provável",
                 cloudHLegendNone: "sem dados",
                 cloudHLegendFlight: "seus {h} m",
-                cloudHInside: "provável a partir de ~{base} m, seus {h}\u00a0m estão dentro",
-                cloudHAbove: "provável a partir de ~{base} m, acima dos seus {h}\u00a0m",
-                cloudHBelow: "provável a partir de ~{base} m, mas não nos seus {h}\u00a0m",
-                cloudHNoFlight: "provável a partir de ~{base} m, sem dados nos seus {h}\u00a0m",
+                cloudHBase: "~{base} m",
+                cloudHBaseLower: "~{base} m ou menos",
+                cloudHBlocked: "teto {ceil}: nuvem na altura do seu voo ({h}\u00a0m) ou abaixo, sem visão do solo",
+                cloudHAbove: "teto {ceil}, acima dos seus {h}\u00a0m",
+                cloudHNoFlight: "nuvem a partir de {ceil}, sem dados nos seus {h}\u00a0m",
                 cloudHNone: "sem nuvem provável até {top} m",
                 cloudHNoneFrom: "sem nuvem provável de {low} a {top} m, sem dados abaixo",
                 cloudHNoData: "sem dados para esta hora",
-                cloudHAt: "A {h} m: {values}",
+                cloudHMax: "Máximo até {h} m: {values}",
                 cloudHLoading: "lendo…",
                 cloudHErr: "Nebulosidade por nível indisponível ({reason}). Novo pedido após 30 min ou com Atualizar.",
                 cloudHErrKept: "Não atualizado ({reason}); mostrados os dados lidos às {time}. Novo pedido após 30 min ou com Atualizar.",
@@ -5848,8 +5862,9 @@
         const CLOUDH_MAX_AGE_MS = 3 * 3600e3;
         // byKey: the last few places' answers ({ fetchedAt, hourly, index: local
         // time → column }); fails: place → { at, error }; both in memory only.
-        // times / cols: what the grids show (one cloudColumn() per hour).
-        const CLOUDH = { byKey: new Map(), fails: new Map(), pending: null, times: null, cols: [] };
+        // times / cols: what the grids show (one cloudColumn() per hour); span: the
+        // selected hour's place in them.
+        const CLOUDH = { byKey: new Map(), fails: new Map(), pending: null, times: null, cols: [], span: null };
 
         // ---- Maths (small and pure)
         // The usable points of a profile, from [{ agl, v }]: levels inside the
@@ -5915,13 +5930,33 @@
 
         // One source in one hour. base: the lowest row where cloud is likely (or
         // the flight altitude itself, when it is likely there and in no row
-        // below); inside: likely at the flight altitude; low / top: the lowest
-        // and the highest row with data.
+        // below), the flying ceiling; blocked: it is at or below the flight
+        // altitude; orLower: no row under it has data, so it may be lower;
+        // inside: likely at the flight altitude; low / top: the lowest and the
+        // highest row with data.
         function cloudReading(series, limit, h) {
             const at = cloudValue(series, h), inside = reaches(at, limit);
             const rows = CLOUDH_ROWS.filter(r => cloudValue(series, r) !== null);
             const likely = CLOUDH_ROWS.filter(r => reaches(cloudValue(series, r), limit)).concat(inside ? h : []);
-            return { at, inside, base: likely.length ? Math.min(...likely) : null, low: rows.length ? rows[0] : null, top: rows.length ? rows[rows.length - 1] : null };
+            const base = likely.length ? Math.min(...likely) : null, low = rows.length ? rows[0] : null;
+            return { at, inside, base, blocked: base !== null && base <= h, orLower: base !== null && base === low && low > CLOUDH_ROWS[0], low, top: rows.length ? rows[rows.length - 1] : null };
+        }
+
+        // One model's highest value at or below the flight altitude (the rows
+        // under it and the altitude itself), in whole percent: { v, h } with the
+        // lowest such height, or null without data.
+        function cloudHighest(points, h) {
+            return CLOUDH_ROWS.filter(r => r < h).concat(h).reduce((best, r) => {
+                const x = valueAtHeight(points, r), v = x === null ? null : Math.round(x);
+                return v !== null && (!best || v > best.v) ? { v, h: r } : best;
+            }, null);
+        }
+
+        // The value column's left edge in a grid `width` px wide, for a mark from
+        // `from` to `to` (fractions): right of it, or left where there is no room.
+        function cloudValuesLeft(from, to, width, column) {
+            const right = to * width + 1;
+            return right + column <= width ? right : Math.max(0, from * width - 1 - column);
         }
 
         // ---- Data
@@ -6056,7 +6091,7 @@
                 return `<div class="cloudh-row" data-cloudh-row="${r}"><span>${escapeHtml(t('flightHeightOption', { m: r }))}</span>${cells}</div>`;
             }).join('');
             const line = `<div class="cloudh-flight" style="top: ${(cloudRowPosition(state.flightProfile.heightM) * 100).toFixed(3)}%"></div>`;
-            return `<div class="cloudh-grid" data-cloudh-grid="${src.key}" role="img" aria-label="${escapeHtml(`${t('cloudHTitle')}: ${t('cloudHGrid_' + src.key)}`)}">${rows}${line}<div class="cloudh-mark"></div></div>`;
+            return `<div class="cloudh-grid" data-cloudh-grid="${src.key}" role="img" aria-label="${escapeHtml(`${t('cloudHTitle')}: ${t('cloudHGrid_' + src.key)}`)}">${rows}${line}<div class="cloudh-mark"></div><div class="cloudh-values" aria-hidden="true"></div></div>`;
         }
 
         // Why the cloud cover per level is missing or old ('' when it is not).
@@ -6105,6 +6140,17 @@
             if (!el || !chart || !chart.chartArea || !(chart.chartArea.right > chart.chartArea.left)) return;
             el.style.setProperty('--cloudh-left', `${chart.chartArea.left}px`);
             el.style.setProperty('--cloudh-right', `${chart.width - chart.chartArea.right}px`);
+            placeCloudValues();
+        }
+
+        // Beside the mark, by the grid's width in px (again after a resize).
+        function placeCloudValues() {
+            if (!CLOUDH.times || !CLOUDH.span) return;
+            const [from, to] = CLOUDH.span;
+            document.querySelectorAll('#cloudHGrids .cloudh-values').forEach(el => {
+                const width = el.parentNode.clientWidth;
+                if (width) el.style.left = `${cloudValuesLeft(from, to, width, el.offsetWidth).toFixed(1)}px`;
+            });
         }
 
         // Runs whenever the chart is laid out: built, new data, resized.
@@ -6118,29 +6164,41 @@
 
         function cloudLineText(src, r) {
             const h = state.flightProfile.heightM;
-            const v = { h, base: r.base, low: r.low, top: r.top };
-            if (r.inside) return t('cloudHInside', v);
-            if (r.base !== null) return t(r.at === null ? 'cloudHNoFlight' : r.base > h ? 'cloudHAbove' : 'cloudHBelow', v);
+            if (r.base !== null) {
+                const ceil = t(r.orLower ? 'cloudHBaseLower' : 'cloudHBase', { base: r.base });
+                return t(r.blocked ? 'cloudHBlocked' : r.at === null ? 'cloudHNoFlight' : 'cloudHAbove', { h, ceil });
+            }
             if (r.top === null) return t('cloudHNoData');
-            return t(r.low > CLOUDH_ROWS[0] ? 'cloudHNoneFrom' : 'cloudHNone', v);
+            return t(r.low > CLOUDH_ROWS[0] ? 'cloudHNoneFrom' : 'cloudHNone', { low: r.low, top: r.top });
         }
 
-        // The selected hour (the chart's): marked in the grids, a line per
-        // source and each model's value at the flight altitude.
+        // The selected hour (the chart's): marked in the grids with each row's
+        // value beside it, a line per source and each model's highest value at or
+        // below the flight altitude.
         function renderCloudHour() {
             const el = document.getElementById('cloudHHour');
             if (!el || !CLOUDH.times || !processed || CLOUDH.times !== processed.times) return;   // about to be drawn again
             const i = chartSelected(CLOUDH_CHART), col = CLOUDH.cols[i], h = state.flightProfile.heightM;
-            const [from, to] = cloudCellSpan(i, CLOUDH.cols.length);
+            const [from, to] = CLOUDH.span = cloudCellSpan(i, CLOUDH.cols.length);
             document.querySelectorAll('#cloudHGrids .cloudh-mark').forEach(m => { m.style.left = `${(from * 100).toFixed(3)}%`; m.style.width = `${((to - from) * 100).toFixed(3)}%`; });
+            CLOUDH_SOURCES.forEach(src => {
+                const column = document.querySelector(`[data-cloudh-grid="${src.key}"] .cloudh-values`);
+                if (!column) return;
+                column.innerHTML = CLOUDH_ROWS.slice().reverse().map(r => {
+                    const v = col ? cloudValue(col[src.key], r) : null;
+                    const kind = !reaches(v, src.likely) ? '' : r <= h ? 'cloudh-red' : 'cloudh-likely';
+                    return `<span${kind ? ` class="${kind}"` : ''}>${v === null ? '–' : `${Math.round(v)}%`}</span>`;
+                }).join('');
+            });
+            placeCloudValues();
             el.innerHTML = `<div class="font-semibold text-slate-100" style="margin-top: 10px">${escapeHtml(formatDateHour(CLOUDH.times[i]))}</div>` + CLOUDH_SOURCES.map(src => {
                 const series = col ? col[src.key] : [];
                 const r = cloudReading(series, src.likely, h);
                 const values = series.map(s => {
-                    const v = valueAtHeight(s.points, h);
-                    return `${cloudModelName(s.model)} ${v === null ? '–' : `${Math.round(v)}%`}`;
+                    const max = cloudHighest(s.points, h);
+                    return `${cloudModelName(s.model)} ${max ? `${max.v}% (${t('flightHeightOption', { m: max.h })})` : '–'}`;
                 }).join(', ');
-                return `<div class="cloudh-line" data-cloudh-line="${src.key}" style="margin-top: 4px"><div><span class="text-slate-400">${escapeHtml(t('cloudHLine_' + src.key))}:</span> <span class="${r.inside ? 'font-semibold text-slate-100' : 'text-slate-200'}">${escapeHtml(cloudLineText(src, r))}</span></div>${values ? `<div class="text-slate-500">${escapeHtml(t('cloudHAt', { h, values }))}</div>` : ''}</div>`;
+                return `<div class="cloudh-line" data-cloudh-line="${src.key}" style="margin-top: 4px"><div><span class="text-slate-400">${escapeHtml(t('cloudHLine_' + src.key))}:</span> <span class="${r.blocked ? 'cloudh-red' : 'text-slate-200'}">${escapeHtml(cloudLineText(src, r))}</span></div>${values ? `<div class="text-slate-500">${escapeHtml(t('cloudHMax', { h, values }))}</div>` : ''}</div>`;
             }).join('');
         }
 
