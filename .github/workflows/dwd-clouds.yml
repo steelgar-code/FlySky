@@ -1,4 +1,4 @@
-# Every 3 hours, with DWD's runs: cloud cover by layer from DWD ICON-EU for Ukraine, published as
+# Every 3 hours, with DWD's runs: cloud, temperature and liquid water by layer from DWD ICON-EU for Ukraine, published as
 # small files on the branch `cloud-data` (one commit, replaced each time).
 # GitHub runs schedules only from the default branch.
 name: DWD cloud layers
@@ -24,7 +24,7 @@ jobs:
       - name: Is there a newer run?
         id: new
         run: |
-          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 2) | .run' || true)
+          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 3) | .run' || true)
           base=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLC/lvt1/150/lv1/61/r
           newest=
           for run in $(curl -sf --retry 2 "$base/" | grep -o 'href="2[^"/]*/"' | cut -d'"' -f2 | sort -r | head -3); do
@@ -46,7 +46,7 @@ jobs:
         id: read
         if: steps.new.outputs.go == 'yes'
         run: |
-          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 2) | .run' || true)
+          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 3) | .run' || true)
           run=$(python tools/dwd_clouds.py out --have "$have")
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Publish

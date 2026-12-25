@@ -4013,11 +4013,14 @@
 
     // One location's answer: columns per model, its ground height, and the
     // index of the hour nearest a time (ms).
-    function iceSource(body) {
+    function iceSource(body, key) {
+        const [latitude, longitude] = key.split(',').map(Number);
         const I = window.FlySkyIcing;
         const off = (body.utc_offset_seconds || 0) * 1000;
         const at = new Map(body.hourly.time.map((x, i) => [x.slice(0, 13), i]));
         return { elev: body.elevation, models: I.DEFAULT_MODELS, cols: I.splitModels(body.hourly, I.DEFAULT_MODELS),
+            // The model's own cloud layers there, where it has them (index.html).
+            own: (m, j) => (m === 'icon_seamless' ? dwdIcingLayers({ latitude, longitude }, Date.parse(body.hourly.time[j] + 'Z') - off) : null),
             index: ms => at.get(new Date(Math.round(ms / 3600e3) * 3600e3 + off).toISOString().slice(0, 13)) ?? -1 };
     }
 
@@ -4031,7 +4034,7 @@
         if (p.key === forecastCell() && typeof icingOn === 'function' && icingOn()) {
             const d = ICING.byKey.get(icingRequest().key);
             if (d && d.body && d.body.hourly && Date.now() - d.fetchedAt < icingMaxAge(d)) {
-                if (!RI.srcs.has(d)) RI.srcs.set(d, iceSource(d.body));
+                if (!RI.srcs.has(d)) RI.srcs.set(d, iceSource(d.body, p.key));
                 return RI.srcs.get(d);
             }
         }
@@ -4073,6 +4076,9 @@
         const levels = routeIcingLevels(pts, z);
         const zs = routeIcingIdx(pts.length).filter(i => i > 0).map(i => z[i]);
         const cells = [...new Map(routeIcingIdx(pts.length).map(i => pts[i]).filter(p => p.key !== a.key).map(p => [p.key, p])).values()];
+        // ICON's own cloud layers along the route; drawn again when something new came.
+        const places = [a, ...cells].map(p => p.key.split(',').map(Number)).map(([latitude, longitude]) => ({ latitude, longitude }));
+        Promise.all(places.map(p => loadDwd(p))).then(got => { if (got.some(Boolean) && id === RI.seq && !RI.loading) renderRouteResult(); });
         const missing = cells.filter(p => { const c = RI.cells.get(`${levels}|${p.key}`); return !c || Date.now() - c.at > ROUTE_ICING_MAX_AGE_MS; });
         if (!needCol && !missing.length) { RI.error = ''; return done(); }
         RI.loading = true; RI.error = '';
@@ -4088,11 +4094,11 @@
             const [lat, lon] = a.key.split(',').map(Number);
             const elev = (RT.wind.get(`${H}|${a.key}`) || {}).elev;
             jobs.push(get(I.requestParams({ latitude: lat, longitude: lon, heightM: H, elevation: elev, days: 2, timezone: 'GMT' }))
-                .then(([b]) => { if (b && b.hourly) RI.cols.set(`${H}|${a.key}`, { at: Date.now(), src: iceSource(b) }); }));
+                .then(([b]) => { if (b && b.hourly) RI.cols.set(`${H}|${a.key}`, { at: Date.now(), src: iceSource(b, a.key) }); }));
         }
         if (missing.length) {
             jobs.push(get(I.routeRequestParams({ latitudes: missing.map(p => p.key.split(',')[0]), longitudes: missing.map(p => p.key.split(',')[1]), zMin: Math.min(...zs), zMax: Math.max(...zs) }))
-                .then(list => missing.forEach((p, k) => { if (list[k] && list[k].hourly) RI.cells.set(`${levels}|${p.key}`, { at: Date.now(), src: iceSource(list[k]) }); })));
+                .then(list => missing.forEach((p, k) => { if (list[k] && list[k].hourly) RI.cells.set(`${levels}|${p.key}`, { at: Date.now(), src: iceSource(list[k], p.key) }); })));
         }
         const bad = (await Promise.allSettled(jobs)).find(r => r.status === 'rejected');
         if (RI.cells.size > 300) [...RI.cells.keys()].slice(0, RI.cells.size - 300).forEach(k => RI.cells.delete(k));
@@ -4114,7 +4120,7 @@
             if (!src) return null;
             const j = src.index(leg.times[k]);
             const per = {};
-            src.models.forEach(m => { per[m] = j < 0 ? { state: 'unknown', reason: 'no-data' } : I.pointState(src.cols[m], j, src.elev, z[i], m, th); });
+            src.models.forEach(m => { per[m] = j < 0 ? { state: 'unknown', reason: 'no-data' } : I.pointState(src.cols[m], j, src.elev, z[i], m, th, src.own(m, j)); });
             const c = I.combine(Object.fromEntries(src.models.map(m => [m, per[m].state])));
             return { state: c.state, c, per, agl: z[i] - src.elev };
         });
@@ -4152,9 +4158,9 @@
             parts.push(t('rtIceStretch', { state: t('icingState_' + L.state), km, min }));
             const hits = list.flatMap(sp => Object.entries(sp.per).filter(([, x]) => x.state === L.state));
             const fzp = hits.find(([, x]) => x.freezingPrecip);
-            const lv = hits.find(([, x]) => Number.isFinite(x.t) && Number.isFinite(x.rhw));
+            const lv = hits.find(([, x]) => Number.isFinite(x.t) && (x.own || Number.isFinite(x.rhw)));
             if (fzp) parts.push(fzpText(fzp[1].freezingPrecip.source));
-            else if (lv) parts.push(t('rtIceValues', { t: fmtC(lv[1].t), rh: Math.round(lv[1].rhw) }));
+            else if (lv) parts.push(lv[1].own ? icingValues(lv[1]) : t('rtIceValues', { t: fmtC(lv[1].t), rh: Math.round(lv[1].rhw) }));
             const agl = list.map(sp => sp.agl).filter(Number.isFinite);
             // Height above the ground where it differs from the flight altitude (hills).
             if (H > 120 && agl.length && agl.some(v => Math.abs(v - H) > 30)) {
@@ -4176,7 +4182,7 @@
         if (!src) return { state: 'unknown', text: '' };
         const j = src.index(ms);
         if (j < 0) return { state: 'unknown', text: '' };
-        const per = src.models.map(m => I.columnPhase(I.profileAt(src.cols[m], j, src.elev, m, { ...I.DEFAULT_THRESHOLDS, ...routeIcingTh() }), H, rate));
+        const per = src.models.map(m => I.columnPhase(I.profileAt(src.cols[m], j, src.elev, m, { ...I.DEFAULT_THRESHOLDS, ...routeIcingTh() }, src.own(m, j)), H, rate));
         const state = I.worst(per.map(x => x.state));
         if (state !== 'red' && state !== 'marginal') return { state, text: '' };
         const hit = per.filter(x => x.state === state);

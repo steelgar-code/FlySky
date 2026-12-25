@@ -325,3 +325,39 @@ const h0 = (body, opts) => run(body, opts).hours[0];
     vm.runInNewContext(fs.readFileSync(new URL('../icing.js', import.meta.url), 'utf8'), sandbox);
     ok('browser: window.FlySkyIcing', sandbox.window.FlySkyIcing && typeof sandbox.window.FlySkyIcing.evaluate === 'function');
 }
+
+// ---- A model's own cloud layers (DWD ICON): cloud and temperature instead of humidity
+{
+    const EDGES = [0, 20, 64, 127, 206, 299, 407, 528, 662, 809, 967];
+    // spec: { layer: [cloud %, °C, water] }; the rest clear at −3 °C.
+    const own = (spec = {}) => EDGES.slice(1).map((hi, i) => { const [v, t, q] = spec[i] || [0, -3, 0]; return { lo: EDGES[i], hi, v, t, q: q || 0 }; });
+    const evalOwn = (spec, { heightM = 600, body = makeBody(), ownOf } = {}) => run(body, { profile: { heightM, durationMin: 60 }, own: { icon_seamless: ownOf || (() => own(spec)) } }).hours[0].models;
+    const icon = (spec, o) => evalOwn(spec, o).icon_seamless, st = (spec, o) => icon(spec, o).flight;
+    const S = (v, t) => I.ownState({ v, t });
+    ok('own layer: red from 50 % cloud at 0 °C or colder', S(50, 0) === 'red' && S(100, -30) === 'red' && S(48, -5) === 'marginal' && S(50, 0.1) === 'marginal');
+    ok('own layer: marginal with 10–49 % or up to +2 °C, else none; no value: unknown', S(10, -5) === 'marginal' && S(8, -5) === 'none' && S(100, 2) === 'marginal' && S(100, 2.1) === 'none' && S(null, -5) === 'unknown' && S(80, null) === 'unknown' && S(100, -31) === 'none');
+    const wetAll = makeBody({ level: () => WET });
+    const f0 = st({}, { body: wetAll }), u = evalOwn({}, { body: wetAll }).ukmo_seamless.flight;
+    ok('humid without cloud: ICON only marginal in every phase, UK Met Office red', f0.state === 'marginal' && f0.cruise.state === 'marginal' && f0.climb.state === 'marginal' && u.state === 'red', [f0.state, u.state]);
+    const f1 = st({ 7: [76, -1, 0.12] });
+    ok('dry by humidity, cloud in the layer flown: red, with the layer named', f1.cruise.state === 'red' && f1.cruise.slots[0].own.lo === 528 && f1.cruise.slots[0].own.q === 0.12 && f1.cruise.slots[0].t === -1, f1.cruise.slots[0]);
+    const f2 = st({ 5: [80, -1] });
+    ok('cloud only under the flight altitude: red on the climb for that layer only', f2.cruise.state === 'none' && f2.climb.state === 'red' && f2.climbOnly && f2.climb.bands.filter(b => b.state === 'red').map(b => [b.fromAgl, b.toAgl]).join() === '299,407' && near(f2.climb.minutes.red, 108 / 2 / 60), f2.climb.bands);
+    ok('a cloud layer within 50 m of the altitude counts, farther not', st({ 8: [80, -1] }, { heightM: 620 }).cruise.state === 'red' && st({ 8: [80, -1] }, { heightM: 600 }).cruise.state === 'none');
+    ok('cloud above the altitude: no signs', st({ 9: [100, -5] }).state === 'none');
+    ok('just above 0 °C (Zaporizhzhia, 25 December: 75 % at +0.4 °C): marginal', st({ 5: [75, 0.4] }, { heightM: 350 }).cruise.state === 'marginal');
+    const L = icon({ 5: [80, -1], 6: [60, -2] }).layers;
+    ok('icing layer: the real edges, clear below', L.layers.length === 1 && L.layers[0].bottomAgl === 299 && L.layers[0].topAgl === 528 && L.clearToAgl === 299 && L.layers[0].tMin === -2 && L.layers[0].dryOrWarmAbove, L);
+    const thin = makeBody({ sfc: () => ({ low: 100 }) });
+    ok('the thin-layer cue does not count within the own layers, but above them', st({}, { body: thin }).state === 'none' && st({}, { body: thin, heightM: 1500 }).state === 'marginal' && run(thin, { profile: { heightM: 600 } }).hours[0].models.icon_seamless.flight.state === 'marginal');
+    const above = makeBody({ level: (m, i, p) => (p <= 850 ? WET : {}) });
+    ok('above the own layers: humidity as before', st({}, { body: above, heightM: 1500 }).cruise.state === 'red' && st({}, { body: above, heightM: 600 }).cruise.state === 'none');
+    const fzp = makeBody({ sfc: () => ({ code: 66 }) }), fog = makeBody({ sfc: () => ({ code: 48 }) });
+    ok('freezing rain and freezing fog stay red', st({}, { body: fzp }).state === 'red' && st({}, { body: fog }).state === 'red');
+    const drizzle = makeBody({ level: (m, i, p) => (p === 950 || p === 925 ? WET : { rh: 50 }), sfc: () => ({ precip: 0.3 }) });
+    ok('freezing drizzle from humid stratus stays red', st({}, { body: drizzle }).cruise.slots[0].freezingPrecip.source === 'drizzle');
+    const some = run(makeBody({ level: () => WET }), { profile: { heightM: 600, durationMin: 60 }, own: { icon_seamless: tm => (tm < '2026-01-10T03' ? own() : null) } }).hours.map(h => h.models.icon_seamless.flight.cruise.state);
+    ok('hours without layers: by humidity again', some.slice(0, 5).join() === 'marginal,marginal,marginal,red,red', some);
+    const cols = I.splitModels(wetAll.hourly, TWO).icon_seamless, prof = I.profileAt(cols, 0, ELEV, 'icon_seamless', undefined, own({ 5: [80, -1] }));
+    ok('route: a point and the climb by the own layers', I.pointState(cols, 0, ELEV, ELEV + 350, 'icon_seamless', {}, own({ 5: [80, -1] })).own.v === 80 && I.pointState(cols, 0, ELEV, ELEV + 700, 'icon_seamless', {}, own({ 5: [80, -1] })).state === 'marginal' && I.columnPhase(prof, 600, 2).state === 'red');
+}
