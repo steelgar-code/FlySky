@@ -30,7 +30,7 @@ Proposal: DWD's own cloud and temperature per layer, for the layers the flight c
 - Mistake in the document: the weight for −20 < T < −15 °C is `(−20 − T) / 5`, which is negative (−0.5 at −17.5 °C); it should be `(T + 20) / 5`. The same in its Python code.
 - Clouds and other forecasts: little new. Worth taking: compare ceilings with measured ones (airport reports), show the age of the run (done).
 
-**1.2 The verdict and the ceiling — S, after the comparison.** The verdict counts all cloud up to 3 km. Use the ceiling against the flight altitude: a ceiling at or below it blocks, partial cloud makes it uncertain, cloud only above it does not count.
+**1.2 The verdict and the ceiling — S, after the comparison.** *(The stricter half was built on 2026-12-25, plan §19; cloud only above the altitude still counts.)* The verdict counts all cloud up to 3 km. Use the ceiling against the flight altitude: a ceiling at or below it blocks, partial cloud makes it uncertain, cloud only above it does not count.
 
 ## 2. Easier to use
 

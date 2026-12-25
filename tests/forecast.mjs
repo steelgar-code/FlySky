@@ -22,7 +22,7 @@ ok('one combined ensemble request', forecastReqs.length === 1 && /ensemble-api/.
 ok('charts drawn', await I(() => document.querySelectorAll('#chartsContainer canvas').length) >= 6);
 ok('flight bar: 24 hours', await I(() => document.querySelectorAll('#flightStrip [data-flight-hour]').length) === 24);
 ok('summary cards', await I(() => document.querySelectorAll('#statsGrid > *').length) >= 6);
-ok('low clouds listed as not included (ensemble)', /Low Cloud Cover/.test(await I(() => document.getElementById('flightLegend').innerText)));
+ok('low clouds counted in ensemble mode, from the icing check\'s models', /Low clouds here are from DWD ICON \+ UK Met Office/.test(await I(() => document.getElementById('flightLegend').innerText)) && !/Not included/.test(await I(() => document.getElementById('flightLegend').innerText)));
 const statuses = await I(() => [...new Set([...document.querySelectorAll('#flightStrip [data-flight-hour]')].map(c => c.style.background))]);
 ok('flight bar has several statuses', statuses.length >= 2, statuses);
 
@@ -34,7 +34,7 @@ await page.click('#windowButtons button:has-text("24")'); await page.waitForTime
 // Models mode
 await page.click('[data-mode="deterministic"]'); await page.waitForTimeout(3500);
 ok('models mode: forecast API request', forecastReqs.some(u => /api\.open-meteo\.com\/v1\/forecast/.test(u)));
-ok('models mode: low clouds included', !/Low Cloud Cover/.test(await I(() => document.getElementById('flightLegend').innerText)));
+ok('models mode: low clouds from the forecast itself', !/Low Cloud Cover|Low clouds here/.test(await I(() => document.getElementById('flightLegend').innerText)));
 await page.click('[data-mode="ensemble"]'); await page.waitForTimeout(2500);
 
 // thresholds: a much higher wind limit makes more hours suitable

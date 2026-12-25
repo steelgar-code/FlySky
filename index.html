@@ -998,6 +998,13 @@
                 nowTile_windAloft: "Aloft",
                 nowTile_gust: "Gusts",
                 nowTile_cloud: "Low cloud",
+                nowTile_ceiling: "Cloud ceiling",
+                nowTile_ceilingUnit: "m",
+                factorCeiling: "cloud ceiling {ceil}, flight altitude {h}\u00a0m (DWD ICON)",
+                factorCloudLayers: "cloud from the ground to {h}\u00a0m: {v}% (DWD ICON)",
+                flightMissingCloudSome: "low clouds (in some hours)",
+                flightCloudFrom: "Low clouds here are from {models}: the ensembles do not provide them.",
+                flightCloudLayers: "Low clouds are also checked by DWD ICON's layers from the ground to {h}\u00a0m: from 50% (a ceiling) not suitable, 10–49% at least uncertain.",
                 nowTile_vis: "Visibility",
                 nowTileRange: "80% range {range}",
                 nowTilesNote: "Strip under each tile: that factor over 6 hours from this one. Slide the bar below to check another hour.",
@@ -1249,7 +1256,7 @@
                 cloudHInfoTitle: "About cloud by height",
                 cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not show whether cloud is at your flight altitude. The lowest cloud at or below your flight altitude hides the ground: it is your flying ceiling.",
                 cloudHInfoValues: "Cloud cover % is the share of the sky covered at that height, not a probability and not a density; from 50% it counts as a ceiling. Humidity % is the moisture of the air: cloud usually forms near 100%.",
-                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. The ceiling and the cloud cover from the ground to your altitude add up the layers themselves from the ground, each once: close layers mostly overlap, distant ones less, so several thin layers can make a ceiling. Elsewhere and later there is no ICON here. “Estimated from humidity” is Open-Meteo's estimate for UK Met Office at a few levels, so a thin layer can be missed. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
+                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. The ceiling and the cloud cover from the ground to your altitude add up the layers themselves from the ground, each once: close layers mostly overlap, distant ones less, so several thin layers can make a ceiling. Elsewhere and later there is no ICON here. “Estimated from humidity” is Open-Meteo's estimate for UK Met Office at a few levels, so a thin layer can be missed. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). The flight verdict uses only DWD ICON's layers, and only to be stricter: a ceiling between the ground and your altitude is not suitable, partial cloud at least uncertain.",
                 cloudHGridCover: "Cloud cover, % · {model}",
                 cloudHGridEst: "Cloud cover, % · {model}, estimated from humidity",
                 cloudHGridDwd: "Cloud cover, % · DWD ICON, the model's own layers",
@@ -1388,6 +1395,13 @@
                 nowTile_windAloft: "На висоті",
                 nowTile_gust: "Пориви",
                 nowTile_cloud: "Низькі хмари",
+                nowTile_ceiling: "Нижня межа хмар",
+                nowTile_ceilingUnit: "м",
+                factorCeiling: "нижня межа хмар {ceil}, висота польоту {h}\u00a0м (DWD ICON)",
+                factorCloudLayers: "хмарність від землі до {h}\u00a0м: {v}% (DWD ICON)",
+                flightMissingCloudSome: "низька хмарність (у деякі години)",
+                flightCloudFrom: "Низька хмарність тут — з {models}: ансамблі її не надають.",
+                flightCloudLayers: "Низька хмарність перевіряється ще й за шарами DWD ICON від землі до {h}\u00a0м: від 50% (нижня межа хмар) — непридатно, 10–49% — щонайменше невизначено.",
                 nowTile_vis: "Видимість",
                 nowTileRange: "80% діапазон {range}",
                 nowTilesNote: "Смужка під кожною плиткою: цей чинник на 6 годин від цієї. Проведіть по смузі нижче, щоб перевірити іншу годину.",
@@ -1639,7 +1653,7 @@
                 cloudHInfoTitle: "Про хмари за висотою",
                 cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Найнижчі хмари на висоті польоту або нижче закривають землю: це ваша стеля польоту.",
                 cloudHInfoValues: "Хмарність, % — це частка неба, закрита хмарами на цій висоті, а не ймовірність і не щільність; від 50% це вважається нижньою межею хмар. Вологість, % — це вологість повітря: хмари зазвичай утворюються близько 100%.",
-                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. Нижня межа і хмарність від землі до вашої висоти рахуються із самих шарів від землі, кожен один раз: близькі шари переважно перекриваються, далекі менше, тож кілька тонких шарів можуть дати нижню межу хмар. В інших місцях і пізніше ICON тут немає. «Оцінка за вологістю» — оцінка Open-Meteo для UK Met Office на кількох рівнях, тож тонкий шар можна пропустити. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. Нижня межа і хмарність від землі до вашої висоти рахуються із самих шарів від землі, кожен один раз: близькі шари переважно перекриваються, далекі менше, тож кілька тонких шарів можуть дати нижню межу хмар. В інших місцях і пізніше ICON тут немає. «Оцінка за вологістю» — оцінка Open-Meteo для UK Met Office на кількох рівнях, тож тонкий шар можна пропустити. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Вердикт щодо польоту враховує лише шари DWD ICON і лише суворіше: нижня межа хмар між землею і вашою висотою — непридатно, часткова хмарність — щонайменше невизначено.",
                 cloudHGridCover: "Хмарність, % · {model}",
                 cloudHGridEst: "Хмарність, % · {model}, оцінка за вологістю",
                 cloudHGridDwd: "Хмарність, % · DWD ICON, власні шари моделі",
@@ -1778,6 +1792,13 @@
                 nowTile_windAloft: "Em altura",
                 nowTile_gust: "Rajadas",
                 nowTile_cloud: "Nuvem baixa",
+                nowTile_ceiling: "Teto de nuvens",
+                nowTile_ceilingUnit: "m",
+                factorCeiling: "teto de nuvens {ceil}, altitude de voo {h}\u00a0m (DWD ICON)",
+                factorCloudLayers: "nebulosidade do solo a {h}\u00a0m: {v}% (DWD ICON)",
+                flightMissingCloudSome: "nuvens baixas (em algumas horas)",
+                flightCloudFrom: "As nuvens baixas aqui vêm de {models}: os ensembles não as fornecem.",
+                flightCloudLayers: "As nuvens baixas também são verificadas pelas camadas do DWD ICON do solo a {h}\u00a0m: a partir de 50% (um teto) inadequado, 10–49% no mínimo incerto.",
                 nowTile_vis: "Visibilidade",
                 nowTileRange: "faixa de 80% {range}",
                 nowTilesNote: "Faixa sob cada bloco: esse fator por 6 horas a partir desta. Deslize a barra abaixo para ver outra hora.",
@@ -2029,7 +2050,7 @@
                 cloudHInfoTitle: "Sobre as nuvens por altura",
                 cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não mostra se há nuvem na sua altitude de voo. A nuvem mais baixa na altitude de voo ou abaixo esconde o solo: é o seu teto de voo.",
                 cloudHInfoValues: "Nebulosidade % é a parte do céu coberta naquela altura, não é probabilidade nem densidade; a partir de 50% conta como teto. Umidade % é a umidade do ar: a nuvem costuma se formar perto de 100%.",
-                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. O teto e a nebulosidade do solo até a sua altitude somam as próprias camadas a partir do solo, cada uma uma vez: camadas próximas quase se sobrepõem, distantes menos, então várias camadas finas podem formar um teto. Em outros lugares e mais tarde não há ICON aqui. \"Estimada pela umidade\" é a estimativa do Open-Meteo para o UK Met Office em poucos níveis, então uma camada fina pode passar despercebida. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
+                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. O teto e a nebulosidade do solo até a sua altitude somam as próprias camadas a partir do solo, cada uma uma vez: camadas próximas quase se sobrepõem, distantes menos, então várias camadas finas podem formar um teto. Em outros lugares e mais tarde não há ICON aqui. \"Estimada pela umidade\" é a estimativa do Open-Meteo para o UK Met Office em poucos níveis, então uma camada fina pode passar despercebida. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). O veredito de voo usa só as camadas do DWD ICON, e só para ser mais rigoroso: um teto entre o solo e a sua altitude é inadequado, nebulosidade parcial é no mínimo incerta.",
                 cloudHGridCover: "Nebulosidade, % · {model}",
                 cloudHGridEst: "Nebulosidade, % · {model}, estimada pela umidade",
                 cloudHGridDwd: "Nebulosidade, % · DWD ICON, camadas do próprio modelo",
@@ -3658,6 +3679,7 @@
         async function loadForecast({ force = false } = {}) {
             if (!state.location) return;
             if (icingOn()) loadIcing({ force });
+            else loadDwdClouds({ force });   // for the low clouds check
             loadCloudHeights({ force });
             const key = forecastKey(), base = forecastBase();
             const mode = state.mode, loc = state.location, models = selectedModels().slice(), days = daysNeeded();
@@ -3909,6 +3931,28 @@
             processed = result;
         }
 
+        // ---- Low clouds in the verdict (docs/plan-2026-11.md §19)
+        // The check by ICON's own layers, from the ground to the flight altitude: a ceiling
+        // is bad, partial cloud marginal. It only makes the low clouds check stricter:
+        // null (nothing to add) without cloud there, without layers or with an old run.
+        function cloudToAltitude(time) {
+            const tile = dwdTile();
+            if (!tile || Date.now() - tile.runMs > CLOUDH_DWD.icingMaxMs) return null;
+            const r = layersReading(dwdLayers(time), state.flightProfile.heightM, CLOUDH_COVER);
+            const check = { ceiling: 'bad', partial: 'marginal' }[r.state];
+            return check ? { check, state: r.state, base: r.base, v: r.ground.v } : null;
+        }
+
+        // Low cloud (%) of the icing check's models, for forecasts without it (the ensembles):
+        // [{ model, values }] over the given hours.
+        function lowCloudBackup(times) {
+            if (!ICING.result || !ICING.data.key.startsWith(locationKey(state.location) + '|')) return [];
+            return CLOUDH_ICING_MODELS.map(model => ({ model, values: times.map(tm => {
+                const p = (ICING.result.profiles[model] || [])[ICING.index.get(tm)];
+                return p && Number.isFinite(p.sfc.lowCloud) ? p.sfc.lowCloud : null;
+            }) })).filter(x => x.values.some(v => v !== null));
+        }
+
         // Classifies every hour of the window as good / marginal / bad for
         // flying, from the median wind, gusts and low clouds plus the chance
         // of precipitation. Parameters with no data at all are skipped (and
@@ -3932,7 +3976,6 @@
             if (!wind) missing.push('paramWindSpeed');
             if (!gust) missing.push('paramWindGusts');
             if (!aloft) missing.push('flightFactorWindAloft');
-            if (!cloud) missing.push('paramLowClouds');
             if (!vis) missing.push('paramVisibility');
             // Icing (option): its check per hour; without its data, said so.
             const withIcing = icingVerdictOn();
@@ -3947,14 +3990,25 @@
             // Visibility: good strictly above its limit, bad strictly below its own.
             const visLevel = v => !known(v) ? null : v < R.visBad ? 'bad' : v <= R.visGood ? 'marginal' : 'good';
             const rank = { good: 0, marginal: 1, bad: 2 };
+            const stricter = (a, b) => (!a || (b && rank[b] > rank[a]) ? b || a : a);
+
+            const layers = result.times.map(cloudToAltitude);
+            const backup = cloud ? [] : lowCloudBackup(result.times);
+            const lowCloudAt = i => {
+                if (cloud) return cloud.median[i];
+                const v = backup.map(b => b.values[i]).filter(known).sort((a, b) => a - b);
+                return v.length ? quantile(v, 0.5) : null;
+            };
 
             const hours = result.times.map((time, i) => {
+                const low = lowCloudAt(i), lowCheck = level(low, R.cloudGood, R.cloudBad), own = layers[i];
                 const values = {
                     rain: rain ? rain.chance[i] : null,
                     wind: wind ? wind.median[i] : null,
                     gust: gust ? gust.median[i] : null,
                     aloft: aloft ? aloft.median[i] : null,
-                    cloud: cloud ? cloud.median[i] : null,
+                    // There is at least the cloud ICON's layers have up to the flight altitude.
+                    cloud: own ? Math.max(own.v, known(low) ? low : 0) : low,
                     vis: vis ? vis.median[i] : null
                 };
                 const checks = {
@@ -3962,7 +4016,7 @@
                     wind: level(values.wind === null ? null : values.wind * toMs, R.windGood, R.windBad),
                     gust: level(values.gust === null ? null : values.gust * toMs, R.windGood, R.windBad),
                     aloft: level(values.aloft === null ? null : values.aloft * toMs, R.aloftGood, R.aloftBad),
-                    cloud: level(values.cloud, R.cloudGood, R.cloudBad),
+                    cloud: stricter(lowCheck, own && own.check),
                     vis: visLevel(values.vis)
                 };
                 if (withIcing) { checks.icing = icingCheckAt(time); values.icing = null; }
@@ -3970,8 +4024,12 @@
                 const status = verdicts.length ? verdicts.reduce((a, b) => (rank[b] > rank[a] ? b : a), 'good') : 'none';
                 // Which factors drove the verdict (for the detail line).
                 const reasons = Object.keys(checks).filter(k => checks[k] && checks[k] === status && status !== 'good');
-                return { time, status, values, checks, reasons };
+                // cloudLayers: ICON's layers, where they name the reason; lowCloud: the check without them.
+                const cloudLayers = own && (own.state === 'ceiling' || stricter(lowCheck, own.check) !== lowCheck) ? own : null;
+                return { time, status, values, checks, reasons, cloudLayers, lowCloud: { v: low, check: lowCheck } };
             });
+
+            if (!cloud && hours.some(h => !h.checks.cloud)) missing.push(hours.some(h => h.checks.cloud) ? 'flightMissingCloudSome' : 'paramLowClouds');
 
             // ---- Forecast confidence: how much the members (Ensemble) or
             // models (Models) agree with each other. Each member / model gets
@@ -4022,6 +4080,9 @@
             hours.forEach((h, i) => {
                 const all = {}, byCheck = {};
                 const checked = Object.values(series).map(ser => ({ ser, c: memberChecks(ser, i) }));
+                // ICON's layers are ICON's own view only: the others keep theirs.
+                const iconCheck = (model, own) => (model === 'icon_seamless' && layers[i] ? stricter(own, layers[i].check) : own);
+                if (cloud && state.mode === 'deterministic') checked.forEach(({ ser, c }) => { c.cloud = iconCheck(ser.model, c.cloud); });
                 // Per factor: each model's own verdicts on it.
                 checked.forEach(({ ser, c }) => CHECKS.forEach(k => {
                     if (!c[k]) return;
@@ -4029,6 +4090,11 @@
                     const x = bm[ser.model] || (bm[ser.model] = { n: 0, good: 0, marginal: 0, bad: 0 });
                     x.n++; x[c[k]]++;
                 }));
+                // Members without low cloud take it as the models it comes from see it.
+                if (!cloud) CLOUDH_ICING_MODELS.forEach(model => {
+                    const b = backup.find(x => x.model === model), c = iconCheck(model, b ? level(b.values[i], R.cloudGood, R.cloudBad) : null);
+                    if (c) (byCheck.cloud || (byCheck.cloud = {}))[model] = { n: 1, good: 0, marginal: 0, bad: 0, [c]: 1 };
+                });
                 const checkShares = {};
                 Object.keys(byCheck).forEach(k => { checkShares[k] = sharesOf(byCheck[k]); });
                 if (withIcing) { const sh = icingSharesAt(h.time); if (sh) checkShares.icing = sh; }
@@ -4056,7 +4122,8 @@
                 });
                 const shares = sharesOf(all);
                 if (!shares) { h.agree = null; return; }
-                const top = topOf(shares);
+                // On a tie, the hour's own verdict.
+                const most = topOf(shares), top = shares[h.status] >= shares[most] - 1e-9 ? h.status : most;
                 const conf = shares[top];
                 const checkConf = {};
                 Object.keys(checkShares).forEach(k => { const sh = checkShares[k]; if (sh) checkConf[k] = sh[topOf(sh)]; });
@@ -4067,7 +4134,7 @@
                     models: Object.entries(all).map(([model, c]) => ({ model, n: c.n, share: c[top] / c.n }))
                 };
             });
-            return { hours, missing };
+            return { hours, missing, dwdAt: (dwdTile() || {}).fetchedAt, cloudFrom: backup.map(b => b.model), cloudLayers: layers.some(Boolean) };
         }
 
         // Per-member aggregates over the whole window, turned into ensemble
@@ -4136,13 +4203,21 @@
             return v > 0 && v < 1 ? '<1%' : `${Math.round(v)}%`;
         }
 
-        function flightFactorText(key, value) {
+        // h: the hour, for the reason of its low clouds check.
+        function flightFactorText(key, value, h) {
+            if (key === 'cloud' && h && h.cloudLayers) return cloudLayersText(h.cloudLayers);
             if (key === 'icing') return t('factorIcing');
             const windParam = PARAMS.find(p => p.key === 'wind_speed_10m');
             if (key === 'rain') return t('factorRain', { v: formatPercent(value) });
             if (key === 'cloud') return t('factorCloud', { v: Math.round(value) });
             if (key === 'vis') { const p = PARAMS.find(x => x.key === 'visibility'); return t('factorVis', { v: formatValue(value, p), u: unitLabel(p) }); }
             return t(key === 'wind' ? 'factorWind' : key === 'aloft' ? 'factorWindAloft' : 'factorGust', { v: formatValue(value, windParam), u: unitLabel(windParam) });
+        }
+
+        // "cloud ceiling ~130 m, flight altitude 600 m (DWD ICON)"
+        function cloudLayersText(c) {
+            const h = state.flightProfile.heightM;
+            return c.state === 'ceiling' ? t('factorCeiling', { h, ceil: cloudBaseText(c) }) : t('factorCloudLayers', { h, v: c.v });
         }
 
         const FLIGHT_RANK = { none: -1, good: 0, marginal: 1, bad: 2 };
@@ -4168,7 +4243,7 @@
             const parts = ['rain', 'wind', 'gust', 'aloft', 'cloud', 'vis']
                 .filter(k => h.values[k] !== null && h.values[k] !== undefined && Number.isFinite(h.values[k]))
                 .map(k => {
-                    const txt = escapeHtml(flightFactorText(k, h.values[k]));
+                    const txt = escapeHtml(flightFactorText(k, h.values[k], h));
                     return own(k) ? `<span class="font-semibold" style="color: ${own(k)}">${txt}</span>` : txt;
                 });
             // Icing (verdict option): its state, no value.
@@ -4421,14 +4496,16 @@
             </div>`;
             const limiting = h.status === 'none' ? '' : h.status === 'good'
                 ? `<p class="text-xs text-slate-300">${escapeHtml(t('nowAllGood'))}</p>`
-                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k]))}</span>`).join(', ')}</p>`;
+                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}</p>`;
             const tiles = NOW_TILES.map(tile => {
                 const v = h.values[tile.key];
                 const known = v !== null && v !== undefined && Number.isFinite(v);
                 const c = FLIGHT_STATUS[known ? h.checks[tile.key] || 'none' : 'none'].color;
-                const label = t(tile.labelKey);
-                const val = known ? nowTileValue(tile.key, v) : { v: '–', u: '' };
-                const tip = known ? [label, nowTileRange(tile.key, i)].filter(Boolean).join(' · ') : `${label} · ${t('flightNoData')}`;
+                // Low clouds: the ceiling's height when ICON's layers have one up to the flight altitude.
+                const layers = tile.key === 'cloud' ? h.cloudLayers : null, ceiling = layers && layers.state === 'ceiling';
+                const label = t(ceiling ? 'nowTile_ceiling' : tile.labelKey);
+                const val = ceiling ? { v: `~${layers.base}`, u: t('nowTile_ceilingUnit') } : known ? nowTileValue(tile.key, v) : { v: '–', u: '' };
+                const tip = known ? [ceiling ? '' : label, layers ? cloudLayersText(layers) : nowTileRange(tile.key, i)].filter(Boolean).join(' · ') : `${label} · ${t('flightNoData')}`;
                 // The 6 hours from this one, as a thin strip.
                 const next = f.hours.slice(i, i + 6).map(x => `<span class="flex-1" style="background: ${FLIGHT_STATUS[x.checks[tile.key] || 'none'].color}"></span>`).join('');
                 return `<button type="button" data-goto-chart="${tile.chart}" class="min-w-0 flex flex-col items-center rounded-xl border px-1 pt-1.5 pb-1 text-center hover:brightness-125 transition" style="background: ${c}1f; border-color: ${c}66" title="${escapeHtml(tip + ' — ' + t('gotoChart'))}">
@@ -4671,6 +4748,8 @@
                 <span><span class="font-semibold text-slate-200">${escapeHtml(t(FLIGHT_STATUS[st].labelKey))}:</span> ${escapeHtml(t(key, vars))}</span></span>`;
             document.getElementById('flightLegend').innerHTML =
                 legendItem('good', 'flightRuleGood') + legendItem('marginal', 'flightRuleMarginal') + legendItem('bad', 'flightRuleBad') +
+                (f && f.cloudFrom.length ? `<span data-legend-cloud="from">${escapeHtml(t('flightCloudFrom', { models: cloudFromText() }))}</span>` : '') +
+                (f && f.cloudLayers ? `<span data-legend-cloud="layers">${escapeHtml(t('flightCloudLayers', { h: state.flightProfile.heightM }))}</span>` : '') +
                 (f && f.missing.length ? `<span class="text-amber-300/80"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(t('flightMissing', { params: f.missing.map(k => t(k)).join(', ') }))}</span>` : '');
         }
 
@@ -5073,11 +5152,19 @@
             } else if (factor.key === 'icing') {
                 lines += icingSummaryHtml(h.time, true);
             } else {
-                lines += statLine(t('paramLowClouds'), P('cloud_cover_low'), i, decisive('cloud'));
+                const color = k => (k === 'marginal' || k === 'bad' ? FLIGHT_STATUS[k].color : null), low = h.lowCloud;
+                lines += statLine(t('paramLowClouds'), P('cloud_cover_low'), i, color(low.check));
+                if (!lines && Number.isFinite(low.v)) lines += `<div><span class="text-slate-400">${escapeHtml(t('paramLowClouds'))} (${escapeHtml(cloudFromText())}):</span> <span class="font-mono"${color(low.check) ? ` style="color: ${color(low.check)}"` : ''}>${Math.round(low.v)}%</span></div>`;
+                if (h.cloudLayers) lines += `<div data-cloud-layers class="font-semibold" style="color: ${color(h.cloudLayers.check)}">${escapeHtml(cloudLayersText(h.cloudLayers))}</div>`;
             }
             return `<div class="mb-0.5"><span class="font-semibold text-slate-100">${escapeHtml(formatDayHour(h.time))}</span>
                     <span class="ml-1.5 font-semibold" style="color: ${st.color}"><i class="fa-solid ${st.icon}"></i> ${escapeHtml(factorLabel(factor))}: ${escapeHtml(t(st.labelKey))}</span></div>
                 ${lines || `<span class="text-slate-500">${escapeHtml(t('flightNoData'))}</span>`}`;
+        }
+
+        // The models low cloud comes from where the forecast has none (Ensemble mode).
+        function cloudFromText() {
+            return (processed.flight.cloudFrom || []).map(cloudModelName).join(' + ');
         }
 
         // Shows the pinned (or hovered) breakdown hour and outlines its cell.
@@ -5918,8 +6005,8 @@
         // ================= Cloud by height (a test) =================
         // A folding block under the Low clouds chart: estimates of cloud at
         // fixed heights above the ground, from three sources side by side
-        // (docs/plan-2026-11.md §17). Information only: the verdict does not
-        // use it. The humidity and the heights of the pressure levels are the
+        // (docs/plan-2026-11.md §17). The verdict uses ICON's own layers only
+        // (cloudToAltitude()). The humidity and the heights of the pressure levels are the
         // icing data's; the cloud cover per level is a request of its own
         // (16 series, 1.6 calls), sent only while the block is open.
         const CLOUDH_CHART = 'cloud_cover_low';   // the chart it sits under and shares the selected hour with
@@ -6230,11 +6317,12 @@
             return promise;
         }
 
-        // For the forecast's place: the clouds and the icing check are drawn again.
+        // For the forecast's place: the verdict, the clouds and the icing check are drawn again.
         async function loadDwdClouds(opts) {
             const loc = state.location;
             if (!await loadDwd(loc, opts) || state.location !== loc) return;
-            if (icingOn() && window.FlySkyIcing && icingEvalKey() !== ICING.evalKey) icingChanged();
+            const at = (dwdTile() || {}).fetchedAt, used = processed && processed.flight ? processed.flight.dwdAt : null;
+            if (at !== used || (icingOn() && window.FlySkyIcing && icingEvalKey() !== ICING.evalKey)) icingChanged();
             else renderCloudHeights();
         }
 
