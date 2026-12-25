@@ -992,6 +992,11 @@
                 nowNextHour: "Next hour",
                 nowStart: "now",
                 nowAllGood: "Everything is within your limits.",
+                nowGoodSoFar: "What was checked is within your limits.",
+                nowUnchecked: "Not checked: {params}.",
+                dwdUnusedOld: "DWD ICON's cloud layers (the last run is {n} h old)",
+                dwdUnusedMissing: "DWD ICON's cloud layers (could not be read)",
+                flightCloudUnused: "Not used for low clouds: {why}. The verdict can look better than it is.",
                 nowLimitedBy: "Limited by",
                 nowTile_rain: "Rain",
                 nowTile_wind: "Wind",
@@ -1003,11 +1008,11 @@
                 factorCeiling: "cloud ceiling {ceil}, flight altitude {h}\u00a0m (DWD ICON)",
                 factorCloudLayers: "cloud from the ground to {h}\u00a0m: {v}% (DWD ICON)",
                 flightMissingCloudSome: "low clouds (in some hours)",
-                flightCloudFrom: "Low clouds here are from {models}: the ensembles do not provide them.",
-                flightCloudLayers: "Low clouds are also checked by DWD ICON's layers from the ground to {h}\u00a0m: from 50% (a ceiling) not suitable, 10–49% at least uncertain.",
+                flightCloudFrom: "Low clouds here are from {models}: the selected models do not provide them.",
+                flightCloudLayers: "Low clouds are also checked by DWD ICON's layers from the ground to {h}\u00a0m, until {until}: from 50% (a ceiling) not suitable, 10–49% at least uncertain.",
                 nowTile_vis: "Visibility",
                 nowTileRange: "80% range {range}",
-                nowTilesNote: "Strip under each tile: that factor over 6 hours from this one. Slide the bar below to check another hour.",
+                nowTilesNote: "Strip under each tile: that factor over 6 hours from this one. Slide the bar below to check another hour: it shows how the forecasts split, the line under it each hour's verdict.",
                 nowSuitableUntil: "Suitable now until {time} ({n})",
                 nowNextSuitable: "Next suitable: {when} ({n})",
                 nowNoSuitable: "No suitable window in the next {window}.",
@@ -1025,7 +1030,7 @@
                 flightInfoBand: "The thin band under the bar: sky blue daylight, indigo night; dotted lines mark midnight.",
                 flightInfoSplit: "“Split by share” stacks each hour by the share of {what} per verdict: suitable at the bottom, then uncertain, then not suitable. Tap an hour to pin its details.",
                 confLabel: "Confidence",
-                confChartTitle: "Confidence: how many {what} agree on each hour's verdict",
+                confChartTitle: "Confidence: how many {what} are in each hour's largest group",
                 confPart_high: "high {n} h",
                 confPart_medium: "medium {n} h",
                 confPart_low: "low {n} h",
@@ -1389,6 +1394,11 @@
                 nowNextHour: "Наступна година",
                 nowStart: "зараз",
                 nowAllGood: "Усе в межах ваших порогів.",
+                nowGoodSoFar: "Перевірене — в межах ваших порогів.",
+                nowUnchecked: "Не перевірено: {params}.",
+                dwdUnusedOld: "шари хмар DWD ICON (останньому розрахунку {n} год)",
+                dwdUnusedMissing: "шари хмар DWD ICON (не вдалося прочитати)",
+                flightCloudUnused: "Не використано для низької хмарності: {why}. Вердикт може виглядати кращим, ніж є.",
                 nowLimitedBy: "Обмежує:",
                 nowTile_rain: "Опади",
                 nowTile_wind: "Вітер",
@@ -1400,11 +1410,11 @@
                 factorCeiling: "нижня межа хмар {ceil}, висота польоту {h}\u00a0м (DWD ICON)",
                 factorCloudLayers: "хмарність від землі до {h}\u00a0м: {v}% (DWD ICON)",
                 flightMissingCloudSome: "низька хмарність (у деякі години)",
-                flightCloudFrom: "Низька хмарність тут — з {models}: ансамблі її не надають.",
-                flightCloudLayers: "Низька хмарність перевіряється ще й за шарами DWD ICON від землі до {h}\u00a0м: від 50% (нижня межа хмар) — непридатно, 10–49% — щонайменше невизначено.",
+                flightCloudFrom: "Низька хмарність тут — з {models}: вибрані моделі її не надають.",
+                flightCloudLayers: "Низька хмарність перевіряється ще й за шарами DWD ICON від землі до {h}\u00a0м, до {until}: від 50% (нижня межа хмар) — непридатно, 10–49% — щонайменше невизначено.",
                 nowTile_vis: "Видимість",
                 nowTileRange: "80% діапазон {range}",
-                nowTilesNote: "Смужка під кожною плиткою: цей чинник на 6 годин від цієї. Проведіть по смузі нижче, щоб перевірити іншу годину.",
+                nowTilesNote: "Смужка під кожною плиткою: цей чинник на 6 годин від цієї. Проведіть по смузі нижче, щоб перевірити іншу годину: вона показує, як розділилися прогнози, а лінія під нею — вердикт кожної години.",
                 nowSuitableUntil: "Придатно зараз до {time} ({n})",
                 nowNextSuitable: "Наступне придатне: {when} ({n})",
                 nowNoSuitable: "Немає придатного вікна в найближчі {window}.",
@@ -1422,7 +1432,7 @@
                 flightInfoBand: "Тонка смужка під нею: блакитний — день, індиго — ніч; пунктир позначає північ.",
                 flightInfoSplit: "«Частки» ділять кожну годину за часткою {what} для кожної оцінки: знизу придатно, вище невизначено, згори непридатно. Торкніться години, щоб закріпити її деталі.",
                 confLabel: "Впевненість",
-                confChartTitle: "Впевненість: скільки {what} згодні щодо вердикту кожної години",
+                confChartTitle: "Впевненість: скільки {what} у найбільшій групі кожної години",
                 confPart_high: "висока {n} год",
                 confPart_medium: "середня {n} год",
                 confPart_low: "низька {n} год",
@@ -1786,6 +1796,11 @@
                 nowNextHour: "Próxima hora",
                 nowStart: "agora",
                 nowAllGood: "Tudo dentro dos seus limites.",
+                nowGoodSoFar: "O que foi verificado está dentro dos seus limites.",
+                nowUnchecked: "Não verificado: {params}.",
+                dwdUnusedOld: "camadas de nuvens do DWD ICON (a última rodada tem {n} h)",
+                dwdUnusedMissing: "camadas de nuvens do DWD ICON (não foi possível ler)",
+                flightCloudUnused: "Não usado para nuvens baixas: {why}. O veredito pode parecer melhor do que é.",
                 nowLimitedBy: "Limitado por",
                 nowTile_rain: "Chuva",
                 nowTile_wind: "Vento",
@@ -1797,11 +1812,11 @@
                 factorCeiling: "teto de nuvens {ceil}, altitude de voo {h}\u00a0m (DWD ICON)",
                 factorCloudLayers: "nebulosidade do solo a {h}\u00a0m: {v}% (DWD ICON)",
                 flightMissingCloudSome: "nuvens baixas (em algumas horas)",
-                flightCloudFrom: "As nuvens baixas aqui vêm de {models}: os ensembles não as fornecem.",
-                flightCloudLayers: "As nuvens baixas também são verificadas pelas camadas do DWD ICON do solo a {h}\u00a0m: a partir de 50% (um teto) inadequado, 10–49% no mínimo incerto.",
+                flightCloudFrom: "As nuvens baixas aqui vêm de {models}: os modelos selecionados não as fornecem.",
+                flightCloudLayers: "As nuvens baixas também são verificadas pelas camadas do DWD ICON do solo a {h}\u00a0m, até {until}: a partir de 50% (um teto) inadequado, 10–49% no mínimo incerto.",
                 nowTile_vis: "Visibilidade",
                 nowTileRange: "faixa de 80% {range}",
-                nowTilesNote: "Faixa sob cada bloco: esse fator por 6 horas a partir desta. Deslize a barra abaixo para ver outra hora.",
+                nowTilesNote: "Faixa sob cada bloco: esse fator por 6 horas a partir desta. Deslize a barra abaixo para ver outra hora: ela mostra como as previsões se dividem, e a linha sob ela, o veredito de cada hora.",
                 nowSuitableUntil: "Adequado agora até {time} ({n})",
                 nowNextSuitable: "Próximo adequado: {when} ({n})",
                 nowNoSuitable: "Nenhuma janela adequada nas próximas {window}.",
@@ -1819,7 +1834,7 @@
                 flightInfoBand: "A faixa fina abaixo da barra: azul-claro dia, índigo noite; as linhas pontilhadas marcam a meia-noite.",
                 flightInfoSplit: "“Dividir por fração” empilha cada hora pela fração dos {what} por veredito: adequado embaixo, depois incerto, depois inadequado. Toque numa hora para fixar os detalhes.",
                 confLabel: "Confiança",
-                confChartTitle: "Confiança: quantos dos {what} concordam no veredito de cada hora",
+                confChartTitle: "Confiança: quantos dos {what} estão no maior grupo de cada hora",
                 confPart_high: "alta {n} h",
                 confPart_medium: "média {n} h",
                 confPart_low: "baixa {n} h",
@@ -3943,6 +3958,21 @@
             return check ? { check, state: r.state, base: r.base, v: r.ground.v } : null;
         }
 
+        // Whether the verdict can use ICON's layers: null outside their region or while
+        // they load; state 'used' (until: the end of the run), 'old' (age: hours) or 'missing'.
+        function dwdUse() {
+            const place = state.location && dwdPlace(state.location), tile = dwdTile();
+            if (!place || (!tile && !CLOUDH_DWD.fails.has(place.name))) return null;
+            if (!tile) return { state: 'missing' };
+            const age = Date.now() - tile.runMs, hours = tile.c[place.point].length / (tile.h[place.point].length - 1);
+            if (age > CLOUDH_DWD.icingMaxMs) return { state: 'old', age: Math.floor(age / 3600e3) };
+            return { state: 'used', until: tile.runMs + hours * 3600e3 };
+        }
+
+        function dwdUnusedText(d) {
+            return t(d.state === 'old' ? 'dwdUnusedOld' : 'dwdUnusedMissing', { n: d.age });
+        }
+
         // Low cloud (%) of the icing check's models, for forecasts without it (the ensembles):
         // [{ model, values }] over the given hours.
         function lowCloudBackup(times) {
@@ -3951,6 +3981,19 @@
                 const p = (ICING.result.profiles[model] || [])[ICING.index.get(tm)];
                 return p && Number.isFinite(p.sfc.lowCloud) ? p.sfc.lowCloud : null;
             }) })).filter(x => x.values.some(v => v !== null));
+        }
+
+        // ---- Shares of members / models per verdict
+        // The verdict most of them have; on a tie the given one, else the stricter.
+        function largestGroup(shares, status) {
+            const max = Math.max(shares.good, shares.marginal, shares.bad), is = st => shares[st] >= max - 1e-9;
+            return is(status) ? status : ['bad', 'marginal', 'good'].find(is);
+        }
+
+        // By the whole percent, as shown.
+        function confLevel(share) {
+            const pct = Math.round(share * 100);
+            return pct >= 80 ? 'high' : pct >= 60 ? 'medium' : 'low';
         }
 
         // Classifies every hour of the window as good / marginal / bad for
@@ -4076,7 +4119,6 @@
                 models.forEach(c => STATUSES.forEach(st => { out[st] += c[st] / c.n / models.length; }));
                 return models.length ? out : null;
             };
-            const topOf = sh => STATUSES.reduce((a, b) => (sh[b] > sh[a] ? b : a), 'good');
             hours.forEach((h, i) => {
                 const all = {}, byCheck = {};
                 const checked = Object.values(series).map(ser => ({ ser, c: memberChecks(ser, i) }));
@@ -4122,19 +4164,20 @@
                 });
                 const shares = sharesOf(all);
                 if (!shares) { h.agree = null; return; }
-                // On a tie, the hour's own verdict.
-                const most = topOf(shares), top = shares[h.status] >= shares[most] - 1e-9 ? h.status : most;
+                // One model alone agrees with nobody: no confidence.
+                if (state.mode === 'deterministic' && Object.keys(all).length < 2) { h.agree = null; return; }
+                const top = largestGroup(shares, h.status);
                 const conf = shares[top];
                 const checkConf = {};
-                Object.keys(checkShares).forEach(k => { const sh = checkShares[k]; if (sh) checkConf[k] = sh[topOf(sh)]; });
+                Object.keys(checkShares).forEach(k => { const sh = checkShares[k]; if (sh) checkConf[k] = Math.max(sh.good, sh.marginal, sh.bad); });
                 h.agree = {
                     shares, top, conf, checkConf,
-                    level: conf >= 0.8 ? 'high' : conf >= 0.6 ? 'medium' : 'low',
+                    level: confLevel(conf),
                     members: Object.values(all).reduce((s, c) => s + c.n, 0),
                     models: Object.entries(all).map(([model, c]) => ({ model, n: c.n, share: c[top] / c.n }))
                 };
             });
-            return { hours, missing, dwdAt: (dwdTile() || {}).fetchedAt, cloudFrom: backup.map(b => b.model), cloudLayers: layers.some(Boolean) };
+            return { hours, missing, dwdAt: (dwdTile() || {}).fetchedAt, cloudFrom: backup.map(b => b.model), dwd: dwdUse() };
         }
 
         // Per-member aggregates over the whole window, turned into ensemble
@@ -4284,8 +4327,17 @@
         // The share of the largest group, named with that group's verdict
         // (it can differ from the hour's median verdict).
         function confText(h) {
-            const a = h.agree;
-            return a ? t(state.mode === 'ensemble' ? 'confShare_members' : 'confShare_models', { pct: formatPercent(a.conf * 100), status: t(FLIGHT_STATUS[a.top].labelKey).toLocaleLowerCase(currentLang) }) : '';
+            return h.agree ? confGroupText(h.agree) : '';
+        }
+
+        function confGroupText(a) {
+            return t(state.mode === 'ensemble' ? 'confShare_members' : 'confShare_models', { pct: formatPercent(a.conf * 100), status: t(FLIGHT_STATUS[a.top].labelKey).toLocaleLowerCase(currentLang) });
+        }
+
+        // Beside a verdict: "high confidence" only when the largest group has that verdict,
+        // else what the group says ("70% of members: not suitable").
+        function confShort(a, status) {
+            return a.top === status ? t('conf_' + a.level) : confGroupText(a);
         }
 
         // Each hour stacked by share: suitable at the bottom, then uncertain,
@@ -4362,7 +4414,7 @@
             return `${pill('good', count('good'))} <span class="text-slate-600 mx-1">·</span>
                 ${pill('marginal', count('marginal'))} <span class="text-slate-600 mx-1">·</span>
                 ${pill('bad', count('bad'))} <span class="text-slate-600 mx-1">·</span>
-                <span class="text-slate-400">${escapeHtml(nextGood ? t('flightNextGood', { when: formatDayHour(nextGood.time) }) + (nextGood.agree ? ` (${t('conf_' + nextGood.agree.level)})` : '') : t('flightNoGood'))}</span>`;
+                <span class="text-slate-400">${escapeHtml(nextGood ? t('flightNextGood', { when: formatDayHour(nextGood.time) }) + (nextGood.agree ? ` (${confShort(nextGood.agree, 'good')})` : '') : t('flightNoGood'))}</span>`;
         }
 
         // Hour pinned on the main bar (by its local time, so it survives the
@@ -4436,7 +4488,7 @@
             const n = to.end - from.start + 1;
             const sameDay = to.to.slice(0, 10) === from.from.slice(0, 10) || to.to.slice(11, 16) === '00:00';
             const end = sameDay ? formatHour(to.to) : formatDayHour(to.to);
-            const conf = from.confidence ? ` <span style="color: ${CONF_TEXT[from.confidence.level]}">· ${escapeHtml(t('conf_' + from.confidence.level))}</span>` : '';
+            const conf = from.confidence ? ` <span style="color: ${CONF_TEXT[from.confidence.level]}">· ${escapeHtml(confShort(from.confidence, 'good'))}</span>` : '';
             const text = from.start === 0
                 ? t('nowSuitableUntil', { time: end, n: windowLabel(n) })
                 : t('nowNextSuitable', { when: `${hours[from.start].time.slice(0, 10) === hours[0].time.slice(0, 10) ? formatHour(from.from) : formatDayHour(from.from)}–${end}`, n: windowLabel(n) });
@@ -4494,9 +4546,12 @@
                 ${strong ? `<span data-icing-flag="${strong}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background: #d03b3b" title="${escapeHtml(t('icingFlagTitle_' + strong))}"><i class="fa-solid fa-snowflake"></i>${escapeHtml(t('icingFlag'))}</span>` : ''}
                 <span class="text-xs text-slate-400"><span class="font-mono text-slate-300">${escapeHtml(isNow ? formatHour(h.time) : formatDayHour(h.time))}–${escapeHtml(formatHour(addHoursToLocal(h.time, 1)))}</span>${a ? ` · <span style="color: ${CONF_TEXT[a.level]}">${escapeHtml(confText(h))}</span>` : ''}</span>
             </div>`;
+            // Factors without data in this hour, and ICON's layers when there should be some.
+            const noCheck = NOW_TILES.filter(x => !h.checks[x.key]).map(x => t(x.labelKey)).concat(f.dwd && f.dwd.state !== 'used' ? dwdUnusedText(f.dwd) : []);
+            const unchecked = noCheck.length ? ` <span data-now-unchecked class="text-amber-300">${escapeHtml(t('nowUnchecked', { params: noCheck.join(', ') }))}</span>` : '';
             const limiting = h.status === 'none' ? '' : h.status === 'good'
-                ? `<p class="text-xs text-slate-300">${escapeHtml(t('nowAllGood'))}</p>`
-                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}</p>`;
+                ? `<p class="text-xs text-slate-300">${escapeHtml(t(unchecked ? 'nowGoodSoFar' : 'nowAllGood'))}${unchecked}</p>`
+                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}${h.status === 'marginal' ? unchecked : ''}</p>`;
             const tiles = NOW_TILES.map(tile => {
                 const v = h.values[tile.key];
                 const known = v !== null && v !== undefined && Number.isFinite(v);
@@ -4535,11 +4590,14 @@
             if (hours.length < 2) { el.innerHTML = ''; return; }
             const n = hours.length;
             const c = st => FLIGHT_STATUS[st].color;
+            let line = '';   // each hour's verdict, under the shares: the two can differ
             const cells = hours.map((h, k) => {
                 const a = h.agree;
                 const g = a ? a.shares.good * 100 : 0, m = a ? g + a.shares.marginal * 100 : 0;
                 const bg = a ? `linear-gradient(to top, ${c('good')} 0 ${g}%, ${c('marginal')} ${g}% ${m}%, ${c('bad')} ${m}% 100%)` : c(h.status);
-                return `<div class="flex-1 min-w-0" style="${k && n <= 48 ? 'margin-left: 1px;' : ''} background: ${bg}"></div>`;
+                const gap = k && n <= 48 ? 'margin-left: 1px;' : '';
+                line += `<div data-now-verdict="${h.status}" class="flex-1 min-w-0" style="${gap} background: ${c(h.status)}"></div>`;
+                return `<div class="flex-1 min-w-0" style="${gap} background: ${bg}"></div>`;
             }).join('');
             const days = hours.map((h, k) => k > 0 && h.time.slice(11, 13) === '00'
                 ? `<span class="absolute top-0 whitespace-nowrap pl-1" style="left: ${(k / n * 100).toFixed(3)}%">${escapeHtml(formatTime(h.time, { weekday: 'short' }))}</span>` : '').join('');
@@ -4547,7 +4605,7 @@
             el.innerHTML = `<div class="flex items-center gap-1">
                     ${step('data-now-step="-1"', 'fa-chevron-left', 'nowPrevHour')}
                     <div id="nowStrip" role="slider" tabindex="0" aria-label="${escapeHtml(t('nowScrubLabel'))}" aria-valuemin="0" aria-valuemax="${n - 1}" class="relative flex-1 min-w-0 py-1.5">
-                        <div class="relative flex h-6 rounded-md overflow-hidden bg-slate-950">${cells}</div>
+                        <div class="relative h-6 rounded-md overflow-hidden bg-slate-950 flex flex-col" style="gap: 1px"><div data-now-shares class="flex flex-1 min-h-0">${cells}</div><div class="flex shrink-0" style="height: 5px">${line}</div></div>
                         <div class="absolute inset-x-0 top-1.5 h-6 pointer-events-none">${daySeparatorsHtml(hours)}</div>
                         <div id="nowMarker" class="absolute top-0.5 h-8 pointer-events-none rounded-md border-2 border-white shadow-[0_0_0_1px_#020617,0_2px_6px_rgba(0,0,0,0.6)]"></div>
                     </div>
@@ -4749,7 +4807,8 @@
             document.getElementById('flightLegend').innerHTML =
                 legendItem('good', 'flightRuleGood') + legendItem('marginal', 'flightRuleMarginal') + legendItem('bad', 'flightRuleBad') +
                 (f && f.cloudFrom.length ? `<span data-legend-cloud="from">${escapeHtml(t('flightCloudFrom', { models: cloudFromText() }))}</span>` : '') +
-                (f && f.cloudLayers ? `<span data-legend-cloud="layers">${escapeHtml(t('flightCloudLayers', { h: state.flightProfile.heightM }))}</span>` : '') +
+                (f && f.dwd ? f.dwd.state === 'used' ? `<span data-legend-cloud="layers">${escapeHtml(t('flightCloudLayers', { h: state.flightProfile.heightM, until: formatDayHour(utcMsToLocal(f.dwd.until)) }))}</span>`
+                    : `<span data-legend-cloud="unused" class="text-amber-300/80"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(t('flightCloudUnused', { why: dwdUnusedText(f.dwd) }))}</span>` : '') +
                 (f && f.missing.length ? `<span class="text-amber-300/80"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(t('flightMissing', { params: f.missing.map(k => t(k)).join(', ') }))}</span>` : '');
         }
 
@@ -5217,12 +5276,14 @@
                     });
                 }
             });
-            // Confidence of a slot: the average over its hours; the cause is
+            // Confidence of a slot: the largest group by its hours' average shares; the cause is
             // the factor the members / models agree on least.
             const confOf = sl => {
                 const hs = hours.slice(sl.start, sl.end + 1).filter(h => h.agree);
                 if (!hs.length) return null;
-                const conf = hs.reduce((s, h) => s + h.agree.conf, 0) / hs.length;
+                const mean = st => hs.reduce((s, h) => s + h.agree.shares[st], 0) / hs.length;
+                const shares = { good: mean('good'), marginal: mean('marginal'), bad: mean('bad') };
+                const top = largestGroup(shares, sl.status), conf = shares[top];
                 let cause = null, low = 0.8;
                 ['rain', 'wind', 'gust', 'aloft', 'cloud', 'vis', 'icing'].forEach(k => {
                     const v = hs.filter(h => k in h.agree.checkConf);
@@ -5230,7 +5291,7 @@
                     const c = v.reduce((s, h) => s + h.agree.checkConf[k], 0) / v.length;
                     if (c < low) { low = c; cause = k; }
                 });
-                return { conf, level: conf >= 0.8 ? 'high' : conf >= 0.6 ? 'medium' : 'low', cause };
+                return { conf, top, level: confLevel(conf), cause };
             };
             return slots.map(sl => ({
                 ...sl,
@@ -5299,7 +5360,7 @@
                     const reason = sl.status === 'marginal' ? planReasonText(sl) : '';
                     const cf = sl.confidence;
                     const ice = icingSlotNote(hours, sl);
-                    const confTag = !cf ? '' : cf.level !== 'high' && cf.cause ? t('confCause', { conf: t('conf_' + cf.level), cause: t('confCause_' + cf.cause) }) : t('conf_' + cf.level);
+                    const confTag = !cf ? '' : cf.top !== sl.status ? confShort(cf, sl.status) : cf.level !== 'high' && cf.cause ? t('confCause', { conf: t('conf_' + cf.level), cause: t('confCause_' + cf.cause) }) : t('conf_' + cf.level);
                     return `<li class="flex items-start gap-2.5 py-1.5 ${newWindow ? 'mt-1.5 pt-2.5 border-t border-slate-800' : ''}">
                         <span class="w-1 self-stretch rounded-full shrink-0" style="background: ${st.color}"></span>
                         <i class="fa-solid ${st.icon} text-xs mt-0.5 shrink-0" style="color: ${st.color}" title="${escapeHtml(t(st.labelKey))}"></i>

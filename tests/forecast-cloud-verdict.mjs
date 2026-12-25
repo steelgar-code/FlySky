@@ -19,7 +19,7 @@ function tile(cover, age = 2) {
 // altitude (528–662 m); 5: two thin layers that make a ceiling together; 6: fog; later: none.
 const COVER = { 0: { 3: 80 }, 1: { 4: 20 }, 2: { 9: 100 }, 3: { 3: 8 }, 4: { 7: 90 }, 5: { 1: 40, 7: 40 }, 6: { 0: 100 } };
 const cover = (k, l) => (COVER[k] && COVER[k][l]) || 0;
-async function open(opts, { mode = 'ensemble', icing = true, heightM = 600, window = 24 } = {}) {
+async function open(opts, { mode = 'ensemble', icing = true, heightM = 600, window = 24, loc = KYIV } = {}) {
   const ctx = await newContext(b, { serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
@@ -31,7 +31,7 @@ async function open(opts, { mode = 'ensemble', icing = true, heightM = 600, wind
     set('flysky_last_location', k); set('flysky_mode', mode); set('flysky_window', window); set('flysky_flight_profile', { icing, heightM });
     // Everything but low clouds always suitable.
     set('flysky_flight_rules', { rainGood: 99, rainBad: 100, windGood: 90, windBad: 99, aloftGood: 90, aloftBad: 99, visGood: 0.002, visBad: 0.001 });
-  }, [KYIV, mode, icing, heightM, window]);
+  }, [loc, mode, icing, heightM, window]);
   await page.reload(); await page.waitForTimeout(4500);
   const hour = async k => { await page.evaluate(k => selectHour(k), k); await page.waitForTimeout(100); return page.evaluate(k => {
     const h = processed.flight.hours[k], tile = document.querySelector('#nowMain [data-goto-chart="cloud_cover_low"]');
@@ -59,7 +59,7 @@ const near = (a, b) => Math.abs(a - b) < 0.001;
   h = await hour(6); ok('fog: the ceiling at the ground', h.check === 'bad' && /ceiling ~0 m \(fog\)/.test(h.main) && /^~0 m/.test(h.tile), h);
   h = await hour(60); ok('past the run\'s end: the low cloud alone', h.check === 'good' && h.low.v === 20, h);
   const L = await legend();
-  ok('legend: where low clouds come from, the layers\' rule, nothing missing', /Low clouds here are from DWD ICON \+ UK Met Office/.test(L) && /layers from the ground to 600 m: from 50% \(a ceiling\) not suitable/.test(L) && !/Not included/.test(L), L);
+  ok('legend: where low clouds come from, the layers\' rule, nothing missing', /Low clouds here are from DWD ICON \+ UK Met Office/.test(L) && /layers from the ground to 600 m, until Sun[^:]*\d\d:00: from 50% \(a ceiling\) not suitable/.test(L) && !/Not included/.test(L), L);
   ok('the file asked once', (log.dwdReq || []).length === 1, log.dwdReq);
   const d = await page.evaluate(() => { const f = FLIGHT_FACTORS.find(x => x.key === 'cloud'), e = document.createElement('div'); e.innerHTML = factorDetailHtml(f, 0); return e.innerText.replace(/\s+/g, ' '); });
   ok('breakdown: the low cloud with its models, and the ceiling', /Low Cloud Cover \(DWD ICON \+ UK Met Office\): 20%/.test(d) && /cloud ceiling ~130 m/.test(d), d);
@@ -86,7 +86,7 @@ const near = (a, b) => Math.abs(a - b) < 0.001;
   let h = await hour(0);
   ok('icing indicator off: ICON\'s layers still count, no icing request', h.check === 'bad' && (log.icingReq || []).length === 0 && (log.dwdReq || []).length === 1, h);
   h = await hour(3);
-  ok('…without cloud there: no check, no value', h.check === null && /^– Low cloud/.test(h.tile), h);
+  ok('…without cloud there: no check, no value, and the card says so', h.check === null && /^– Low cloud/.test(h.tile) && /What was checked is within your limits\. Not checked: Low cloud\./.test(h.main), h);
   const L = await legend(); ok('…and the legend says it is missing in some hours', /Not included \(no data\): low clouds \(in some hours\)/.test(L), L);
   await ctx.close();
 }
@@ -94,6 +94,7 @@ for (const [name, body] of [['no file for the place', null], ['a run over 12 h o
   const { ctx, hour, legend } = await open({ dwdTile: body });
   const h = await hour(0);
   ok(`${name}: the low cloud alone`, h.check === 'good' && h.low.v === 20 && !/layers from the ground/.test(await legend()), h);
+  ok(`${name}: said on the card and in the legend`, (body ? /Not checked: DWD ICON's cloud layers \(the last run is 13 h old\)/ : /Not checked: DWD ICON's cloud layers \(could not be read\)/).test(h.main) && !/Everything is within/.test(h.main) && /Not used for low clouds: DWD ICON's cloud layers/.test(await legend()), h.main);
   await ctx.close();
 }
 // ---- Models mode: the forecast's own low cloud, made stricter; ICON's vote only
@@ -103,6 +104,13 @@ for (const [name, body] of [['no file for the place', null], ['a run over 12 h o
   ok('ceiling: not suitable by ICON\'s layers, the median beside it', h.check === 'bad' && h.status === 'bad' && h.low.v === v.median && /ceiling ~130 m/.test(h.main), { h, v });
   ok('confidence: at least ICON says not suitable, not all because of it', v.shares.bad >= 1 / v.n - 0.001 && (h.low.check === 'bad' || v.shares.bad < 1), v);
   ok('legend: no other source named', !/Low clouds here are from/.test(await legend()));
+  await ctx.close();
+}
+// ---- Clear sky with a fresh run: the rule is still named, nothing "not checked"; outside the region: neither
+for (const [name, loc, re] of [['clear sky', KYIV, /Low clouds are also checked by DWD ICON's layers/], ['outside the region', { ...KYIV, latitude: 40.4, longitude: -3.7 }, null]]) {
+  const { ctx, hour, legend } = await open({ dwdTile: () => tile(() => 0) }, { loc });
+  const h = await hour(0), L = await legend();
+  ok(`${name}: ${re ? 'the layers are named in the legend' : 'no word of the layers'}`, /Everything is within your limits/.test(h.main) && (re ? re.test(L) : !/DWD ICON's/.test(L)), { L: L.slice(-300), main: h.main.slice(0, 200) });
   await ctx.close();
 }
 ok('no page errors', !errors.filter(e => !/tailwind/.test(e)).length, errors);

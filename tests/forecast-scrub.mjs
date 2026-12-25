@@ -25,7 +25,7 @@ const s2 = await I(() => { const r = document.getElementById('nowStrip').getBoun
 strip.y = s2.y;
 
 ok('opens on the current hour', await sel() === 0 && /Can I fly now\?/.test(await title()) && !(await page.isVisible('[data-now-back]')));
-ok('strip: one cell per hour, stacked by share', await I(() => document.querySelectorAll('#nowStrip > div:first-child > div').length) === n && await I(() => /linear-gradient/.test(document.querySelector('#nowStrip > div:first-child > div').style.background)));
+ok('strip: one cell per hour, stacked by share', await I(() => document.querySelectorAll('#nowStrip [data-now-shares] > div').length) === n && await I(() => /linear-gradient/.test(document.querySelector('#nowStrip [data-now-shares] > div').style.background)));
 
 // Slide with the mouse: the selection follows step by step, also past the strip's end.
 await page.mouse.move(xOf(0), strip.y); await page.mouse.down();
