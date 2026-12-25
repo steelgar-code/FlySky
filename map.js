@@ -4158,9 +4158,9 @@
             parts.push(t('rtIceStretch', { state: t('icingState_' + L.state), km, min }));
             const hits = list.flatMap(sp => Object.entries(sp.per).filter(([, x]) => x.state === L.state));
             const fzp = hits.find(([, x]) => x.freezingPrecip);
-            const lv = hits.find(([, x]) => Number.isFinite(x.t) && (x.own || Number.isFinite(x.rhw)));
+            const lv = icingTelling(hits.map(([, x]) => x).filter(x => Number.isFinite(x.t) && (x.own || Number.isFinite(x.rhw))));
             if (fzp) parts.push(fzpText(fzp[1].freezingPrecip.source));
-            else if (lv) parts.push(lv[1].own ? icingValues(lv[1]) : t('rtIceValues', { t: fmtC(lv[1].t), rh: Math.round(lv[1].rhw) }));
+            else if (lv) parts.push(lv.own ? icingValues(lv) : t('rtIceValues', { t: fmtC(lv.t), rh: Math.round(lv.rhw) }));
             const agl = list.map(sp => sp.agl).filter(Number.isFinite);
             // Height above the ground where it differs from the flight altitude (hills).
             if (H > 120 && agl.length && agl.some(v => Math.abs(v - H) > 30)) {
@@ -4189,7 +4189,7 @@
         const parts = [];
         const mins = Math.max(...hit.map(x => (x.minutes ? x.minutes.red + x.minutes.marginal : 0)));
         const bands = hit.flatMap(x => x.bands.filter(b => b.state === 'red' || b.state === 'marginal'));
-        if (mins > 0) parts.push(t('icingPhase', { phase: t(key), min: (Math.round(mins * 10) / 10).toLocaleString(currentLang), state: t('icingStateShort_' + state) }) + bandRange(bands));
+        if (mins > 0) parts.push(t('icingPhase', { phase: t(key), min: (Math.round(mins * 10) / 10).toLocaleString(currentLang), state: t('icingStateShort_' + state) }) + bandRange(bands) + bandsNote(bands));
         if (hit.some(x => x.fog)) parts.push(t('icingFog'));
         const fzp = hit.find(x => x.freezingPrecip);
         if (fzp) parts.push(fzpText(fzp.freezingPrecip.source));

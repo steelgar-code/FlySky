@@ -12,6 +12,8 @@
 
 ## 0. Recent changes
 
+**v2.12 — liquid water as one-sided evidence** (2026-12-25): in ICON's own layers any liquid water at 0 °C or colder is red; none or no data lowers nothing; just above 0 °C it is "close to icing". `icing.js` `VERSION` 6. See the guide, 3.1.
+
 **v2.11 — DWD ICON by its own cloud layers** (2026-12-25): where DWD's layer files reach (Ukraine and nearby, 52 h, to ~970 m), ICON is red from 50 % cloud at 0 °C or colder instead of by humidity, which alone is at most marginal there. `icing.js` `VERSION` 5. The rules as they are now, in short: [`icing-forecast-guide.md`](icing-forecast-guide.md); where this document differs, the guide counts.
 
 **v2.10 — wind aloft at the flight altitude** (§5.1, §14; plan batch 1c): the forecast's wind-aloft chart, tile and flight factor follow the flight altitude in Models mode — the wind speed at that height above the ground at the location: 10 m and 120 m from the height levels, higher up the speed of the three pressure levels around it interpolated in height with their geopotential height (6 variables, no direction; ≈ 2.5 calls more per update with the 5 default models). The level choice (`windLevelsFor()`, `STD_LEVEL_HEIGHT`, `TYPICAL_GROUND`, `LEVEL_REACH`, `MIN_AGL`) now lives in `index.html` and `map.js` uses it from there. Ensemble mode: 925 hPa only, titled with its height above the ground; 1000 hPa dropped (one variable less per member). O1 closed. Also the map readout's rain and gusts now come from the stamp that closes the image's hour.

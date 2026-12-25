@@ -38,7 +38,7 @@
 (function (root) {
     'use strict';
 
-    const VERSION = 5;
+    const VERSION = 6;
 
     // Pressure levels (hPa) the engine knows, from the ground up, with their
     // height above sea level in the standard atmosphere (m) — only used to
@@ -99,7 +99,7 @@
 
     // A model's own layers: cloud cover (%) that makes a sub-zero layer red, and
     // the least that counts at all; layers this near the flight height count too.
-    const OWN_CLOUD_RED = 50, OWN_CLOUD_MIN = 10, OWN_MARGIN = 50;
+    const OWN_CLOUD_RED = 50, OWN_CLOUD_MIN = 10, OWN_MARGIN = 50, OWN_CLOSE_C = 0.5;
 
     const RANK = { unknown: -1, none: 0, marginal: 1, red: 2 };
     const STATES = ['none', 'marginal', 'red'];
@@ -150,20 +150,30 @@
     }
 
     // State of one of the model's own layers { lo, hi (m above the ground), v
-    // (cloud cover, %), t (°C), q (liquid water, g/m³ — told, not judged) }:
-    // red from 50 % cloud at 0 °C or colder; marginal with less cloud, or just
-    // above 0 °C. Humidity near the limit is added by the callers, as marginal.
+    // (cloud cover, %), t (°C), q (liquid water, g/m³, or null: no data) }: red
+    // at 0 °C or colder from 50 % cloud, or with any liquid water; marginal with
+    // less cloud, or just above 0 °C. Liquid water only adds: none, or no data,
+    // never lowers the state. Humidity near the limit is added by the callers,
+    // as marginal.
+    const isWet = l => Number.isFinite(l.q) && l.q > 0;
     function ownState(l, th = DEFAULT_THRESHOLDS) {
         if (!Number.isFinite(l.v) || !Number.isFinite(l.t)) return 'unknown';
-        if (l.t < th.tMin || l.t > th.tWarm || l.v < OWN_CLOUD_MIN) return 'none';
-        return l.v >= OWN_CLOUD_RED && l.t <= th.tMax ? 'red' : 'marginal';
+        const wet = isWet(l);
+        if (l.t < th.tMin || l.t > th.tWarm || (l.v < OWN_CLOUD_MIN && !wet)) return 'none';
+        return (l.v >= OWN_CLOUD_RED || wet) && l.t <= th.tMax ? 'red' : 'marginal';
+    }
+
+    // Marginal, but a small temperature error away from red: liquid water just above 0 °C.
+    function isClose(l, th = DEFAULT_THRESHOLDS) {
+        return isWet(l) && ownState(l, th) === 'marginal' && l.t > th.tMax && l.t <= th.tMax + OWN_CLOSE_C;
     }
 
     // The worst of the profile's own layers within `margin` m of a height above
-    // the ground (the cloudiest of equals), or null.
+    // the ground, or null. Of equals: close to icing, then with liquid water, then
+    // the cloudiest.
     function ownAt(prof, agl, margin) {
         const near = prof.own.filter(l => l.lo <= agl + margin && l.hi > agl - margin);
-        return near.length ? near.reduce((a, b) => (RANK[b.state] > RANK[a.state] || (b.state === a.state && b.v > a.v) ? b : a)) : null;
+        return near.length ? near.reduce((a, b) => ((RANK[b.state] - RANK[a.state] || b.close - a.close || isWet(b) - isWet(a) || b.v - a.v) > 0 ? b : a)) : null;
     }
 
     // Humidity alone is at most marginal where the model's own layers are known.
@@ -329,7 +339,7 @@
         const hasData = levels.some(l => l.valid) || sfc.t2 !== null;
         const prof = { i, time: cols && cols.time ? cols.time[i] : null, model, elevation, levels, sfc, cues: surfaceCues(sfc, levels, th, model), hasData, own: null, ownTop: 0 };
         if (own && own.length) {
-            prof.own = own.map(l => ({ ...l, state: ownState(l, th) }));
+            prof.own = own.map(l => ({ ...l, state: ownState(l, th), close: isClose(l, th) }));
             prof.ownTop = own[own.length - 1].hi;
             levels.forEach(l => {
                 if (!l.valid || l.agl >= prof.ownTop) return;
@@ -384,7 +394,8 @@
     // The bands crossed between two heights above the ground (climb or
     // descent): split at every usable level; each band takes the worse of the
     // levels around it. Neighbouring bands of the same state are merged.
-    // [{ fromAgl, toAgl, state, levels }]
+    // [{ fromAgl, toAgl, state, levels, wet, close }] — wet / close: a layer of the
+    // model's own in it has liquid water / is close to icing.
     function bands(prof, fromAgl, toAgl) {
         if (!prof || !(toAgl > fromAgl)) return [];
         const edges = prof.levels.filter(l => l.valid).map(l => l.agl).concat((prof.own || []).map(l => l.hi));
@@ -393,9 +404,9 @@
         for (let k = 1; k < cuts.length; k++) {
             const a = cuts[k - 1], b = cuts[k];
             const s = stateAt(prof, prof.elevation + Math.max((a + b) / 2, MIN_AGL), { margin: 0, ownAgl: (a + b) / 2 });
-            const last = out[out.length - 1];
-            if (last && last.state === s.state) { last.toAgl = b; last.levels = [...new Set(last.levels.concat(s.levels))]; }
-            else out.push({ fromAgl: a, toAgl: b, state: s.state, levels: s.levels });
+            const last = out[out.length - 1], wet = !!s.own && isWet(s.own), close = !!s.own && s.own.close;
+            if (last && last.state === s.state) { last.wet = last.wet || wet; last.close = last.close || close; last.toAgl = b; last.levels = [...new Set(last.levels.concat(s.levels))]; }
+            else out.push({ fromAgl: a, toAgl: b, state: s.state, levels: s.levels, wet, close });
         }
         return out;
     }
