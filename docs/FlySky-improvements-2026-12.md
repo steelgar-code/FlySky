@@ -10,6 +10,8 @@ Effort: S = one small batch, M = one normal batch, L = several.
 
 Proposal: DWD's own cloud and temperature per layer, for the layers the flight crosses. Cloud of 50 % or more at 0 °C or colder: red; less cloud, or up to +2 °C: marginal. It only adds to the present check, never clears it. Temperature must come from DWD's layers too: on 25 December, 09 UTC, the cloud layer had +0.4 °C between +1.4 °C below and +5.6 °C above. DWD's cloud water (`QC`) was 0.000 g/kg in that 75 % cloud, so zero there must not count as "no icing". Cost: temperature files are ~1 MB each, 14 layers × 52 hours ≈ 0.7 GB more per run for the job (cloud today ≈ 0.4 GB).
 
+**Built on 2026-12-25** as in 1.1a: [`icing-forecast-guide.md`](icing-forecast-guide.md).
+
 **1.1a What the owner's document adds** ("UAV Atmospheric Icing Risk Model", version 1.0, 25 December 2026).
 
 - Most useful: judge icing by the model's liquid cloud water below zero, not by humidity. DWD publishes it per layer (`QC`). Tested on run 2026-12-25T06Z, hours 6 and 18, 9 layers above the lowest, up to ~970 m, 17,100 points (101,000 sub-zero values, down to −9.5 °C):

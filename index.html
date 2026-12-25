@@ -428,6 +428,7 @@
                     </div>
                     <div id="icingInfo" data-info-panel class="hidden mt-1 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2 text-[11px] text-slate-400 space-y-1">
                         <p data-i18n="icingInfoWhat"></p>
+                        <p data-i18n="icingInfoOwn"></p>
                         <p data-i18n="icingInfoNot"></p>
                         <p data-i18n="icingInfoColours"></p>
                         <p data-i18n="icingInfoProfile"></p>
@@ -1081,6 +1082,8 @@
                 icingStateShort_red: "potential icing",
                 icingStateShort_marginal: "marginal conditions",
                 icingAt: "at {h} m ({t} °C, RH {rh} %)",
+                icingOwn: "cloud {v} % at {from}–{to} m ({t} °C{water})",
+                icingWater: "liquid water {q} g/m³",
                 icingClimbOnly: "on the climb or descent only — ≈ {min} min in the layer ({from}–{to} m); propeller thrust and airspeed readings can be lost within 1–3 min",
                 icingFog: "freezing fog at the ground",
                 icingFzp: "freezing rain or drizzle",
@@ -1105,6 +1108,7 @@
                 icingFlightDesc: "{dur} at {h} m above takeoff, climb {c} m/s, descent {d} m/s",
                 icingInfoTitle: "About the icing indicator",
                 icingInfoWhat: "What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.",
+                icingInfoOwn: "DWD ICON in Ukraine and nearby, for about 2 days and up to ~1,000 m: judged by its own cloud layers. Red = cloud of 50 % or more at 0 °C or colder; humid air without such cloud is only marginal. Elsewhere, later and higher, and always for UK Met Office: judged by humidity.",
                 icingInfoNot: "Important: This is a potential icing hazard screen, not an icing forecast or a safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.",
                 icingInfoColours: "Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one model indicates a hazard. Faded = forecast is more than 3 days ahead.",
                 icingInfoProfile: "Profile: Each row shows a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.",
@@ -1464,6 +1468,8 @@
                 icingStateShort_red: "можливе обледеніння",
                 icingStateShort_marginal: "межові умови",
                 icingAt: "на {h} м ({t} °C, вологість {rh} %)",
+                icingOwn: "хмарність {v} % на {from}–{to} м ({t} °C{water})",
+                icingWater: "рідка вода {q} г/м³",
                 icingClimbOnly: "лише під час набору чи зниження — ≈ {min} хв у шарі ({from}–{to} м); тягу гвинта й показання швидкості можна втратити за 1–3 хв",
                 icingFog: "крижаний туман біля землі",
                 icingFzp: "крижаний дощ або мряка",
@@ -1488,6 +1494,7 @@
                 icingFlightDesc: "{dur} на {h} м над точкою зльоту, набір {c} м/с, зниження {d} м/с",
                 icingInfoTitle: "Про індикатор обледеніння",
                 icingInfoWhat: "Що це показує: де за прогнозами DWD ICON і UK Met Office повітря має температуру нижче нуля й майже насичене вологою, або є крижаний туман чи крижаний дощ або мряка — під час набору висоти, польоту на висоті та зниження.",
+                icingInfoOwn: "DWD ICON в Україні та поруч, приблизно на 2 дні й до ~1000 м, оцінюється за власними шарами хмар. Червоний — хмарність від 50 % за 0 °C або холодніше; вологе повітря без таких хмар — лише межові умови. В інших місцях, пізніше й вище, а для UK Met Office завжди — за вологістю.",
                 icingInfoNot: "Важливо: це перевірка на можливу небезпеку обледеніння, а не прогноз обледеніння і не оцінка безпеки. «Ознак немає» не означає «безпечно». Розраховано на дрон літакового типу без протиобледенювальної системи. Лід може швидко вплинути на тягу та показання швидкості й залишається на апараті. Уникайте умов обледеніння.",
                 icingInfoColours: "Кольори: червоний — можливе обледеніння; жовтий — межові умови; сірий — ознак не виявлено; штрихування — немає даних. Смуги — лише одна модель вказує на небезпеку. Блідо — прогноз на понад 3 доби вперед.",
                 icingInfoProfile: "Профіль: кожен рядок — рівень тиску моделі на його типовій місцевій висоті. Пунктир — вибрана вами висота польоту.",
@@ -1847,6 +1854,8 @@
                 icingStateShort_red: "gelo possível",
                 icingStateShort_marginal: "condições marginais",
                 icingAt: "a {h} m ({t} °C, UR {rh} %)",
+                icingOwn: "nuvens {v} % a {from}–{to} m ({t} °C{water})",
+                icingWater: "água líquida {q} g/m³",
                 icingClimbOnly: "só na subida ou na descida — ≈ {min} min na camada ({from}–{to} m); a tração da hélice e a leitura de velocidade podem se perder em 1–3 min",
                 icingFog: "nevoeiro congelante junto ao solo",
                 icingFzp: "chuva ou garoa congelante",
@@ -1871,6 +1880,7 @@
                 icingFlightDesc: "{dur} a {h} m acima da decolagem, subida {c} m/s, descida {d} m/s",
                 icingInfoTitle: "Sobre o indicador de gelo",
                 icingInfoWhat: "O que isto mostra: onde as previsões DWD ICON e UK Met Office indicam ar abaixo de zero quase saturado, nevoeiro congelante, ou chuva ou garoa congelante durante a subida, o cruzeiro e a descida.",
+                icingInfoOwn: "DWD ICON na Ucrânia e arredores, por cerca de 2 dias e até ~1.000 m: avaliado pelas suas próprias camadas de nuvens. Vermelho = nuvens a partir de 50 % a 0 °C ou menos; ar úmido sem essas nuvens é só marginal. Em outros lugares, mais tarde e mais alto, e sempre no UK Met Office: pela umidade.",
                 icingInfoNot: "Importante: isto é uma triagem de possível perigo de gelo, não uma previsão de gelo nem uma avaliação de segurança. “Sem sinais” não significa seguro. Supõe um drone de asa fixa sem proteção contra gelo. O gelo pode afetar rapidamente a tração e as leituras de velocidade e permanece na aeronave. Evite condições de gelo.",
                 icingInfoColours: "Cores: vermelho = gelo possível; amarelo = marginal; cinza = sem sinais detectados; hachurado = sem dados. Listrado = só um modelo indica perigo. Esmaecido = previsão a mais de 3 dias.",
                 icingInfoProfile: "Perfil: cada linha mostra um nível de pressão do modelo na sua altitude local típica. A linha tracejada marca a sua altitude de voo selecionada.",
@@ -2437,7 +2447,7 @@
         // UK Met Office (docs/icing-forecast-handoff.md). Its own request
         // (≈ 4 Open-Meteo calls), read again after 3 h (12 h in warm weather), the last one kept
         // for offline use; it never holds up the forecast.
-        const ICING_JS = 'icing.js?v=4';
+        const ICING_JS = 'icing.js?v=5';
         const ICING_STORE_KEY = 'flysky_icing';
         // Read again after 3 h (ICON-EU runs every 3 h, UKMO every 6 h); after
         // 12 h when the last answer has no temperature at or below +3 °C at any
@@ -2488,7 +2498,7 @@
 
         function icingEvalKey() {
             const P = state.flightProfile;
-            return ICING.data ? `${ICING.data.key}|${ICING.data.fetchedAt}|${P.heightM},${P.climbMs},${P.descentMs},${P.durationMin},${P.icingRhRed},${P.icingRhMarginal}` : '';
+            return ICING.data ? `${ICING.data.key}|${ICING.data.fetchedAt}|${(dwdTile() || {}).fetchedAt || ''}|${P.heightM},${P.climbMs},${P.descentMs},${P.durationMin},${P.icingRhRed},${P.icingRhMarginal}` : '';
         }
 
         // Evaluates the data for the flight profile (nothing for another
@@ -2502,7 +2512,8 @@
             const P = state.flightProfile;
             ICING.result = window.FlySkyIcing.evaluate(ICING.data.body, {
                 profile: { heightM: P.heightM, climbMs: P.climbMs, descentMs: P.descentMs, durationMin: P.durationMin },
-                thresholds: { rhRed: P.icingRhRed, rhMarginal: P.icingRhMarginal }
+                thresholds: { rhRed: P.icingRhRed, rhMarginal: P.icingRhMarginal },
+                own: { icon_seamless: tm => dwdIcingLayers(state.location, Date.parse(tm + 'Z') - (ICING.data.body.utc_offset_seconds || 0) * 1000) }
             });
             ICING.result.times.forEach((tm, i) => ICING.index.set(tm, i));
             ICING.evalKey = icingEvalKey();
@@ -2522,6 +2533,7 @@
         // or it is older than icingMaxAge() (force: always, e.g. Refresh).
         async function loadIcing({ force = false } = {}) {
             if (!icingOn()) return;
+            loadDwdClouds({ force });   // ICON's own cloud layers, where there are any
             try {
                 await loadIcingScript();
             } catch (err) {
@@ -2636,6 +2648,13 @@
         function tempRangeText(warm, cold) {
             return Math.abs(warm - cold) < 0.05 ? `${fmtC(warm)} °C` : `${fmtC(warm)}…${fmtC(cold)} °C`;
         }
+        // The values behind a level's or layer's state: the model's own cloud layer, or
+        // the humidity at height h.
+        function icingValues(x, h) {
+            if (!x.own) return t('icingAt', { h, t: fmtC(x.t), rh: Math.round(x.rhw) });
+            const o = x.own, water = o.q > 0 ? ', ' + t('icingWater', { q: o.q.toLocaleString(currentLang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }) : '';
+            return t('icingOwn', { v: Math.round(o.v), from: roundM(o.lo), to: roundM(o.hi), t: fmtC(o.t), water });
+        }
         const bandRange = list => list.length ? ' ' + t('icingRangeM', { from: roundM(Math.min(...list.map(b => b.fromAgl))), to: roundM(Math.max(...list.map(b => b.toAgl))) }) : '';
 
         // Why one model's flight has that state: freezing precipitation, the
@@ -2648,7 +2667,7 @@
             if (st === 'red' && fzp) return { text: fzpText(fzp.source), cue: true };
             if (st === 'marginal' && (cues.some(c => c.thinLayer) || f.cruise.slots.some(sl => sl.thinLayer)) && !f.cruise.slots.some(sl => sl.levelState === 'marginal')) return { text: t('icingThin'), cue: true };
             const slot = f.cruise.slots.find(sl => sl.levelState === st && Number.isFinite(sl.t));
-            if (slot) return { text: t('icingAt', { h: state.flightProfile.heightM, t: fmtC(slot.t), rh: Math.round(slot.rhw) }) };
+            if (slot) return { text: icingValues(slot, state.flightProfile.heightM), cue: !!slot.own };
             if (st === 'red' && cues.some(c => c.fog)) return { text: t('icingFog'), cue: true };
             const bands = f.climb.bands.concat(f.descent.bands || []).filter(b => b.state === st);
             if (!bands.length) return { text: '' };
@@ -2756,7 +2775,7 @@
                     const cruiseSlot = f.cruise.slots.find(sl => (sl.levelState === 'red' || sl.levelState === 'marginal') && Number.isFinite(sl.t));
                     const parts = [
                         phase('icingPhaseClimb', f.climb.minutes, bandRange(f.climb.bands.filter(b => b.state === 'red' || b.state === 'marginal'))),
-                        phase('icingPhaseCruise', f.cruise.minutes, cruiseSlot ? ' ' + t('icingAt', { h: P.heightM, t: fmtC(cruiseSlot.t), rh: Math.round(cruiseSlot.rhw) }) : ''),
+                        phase('icingPhaseCruise', f.cruise.minutes, cruiseSlot ? ' ' + icingValues(cruiseSlot, P.heightM) : ''),
                         phase('icingPhaseDescent', f.descent.minutes, bandRange((f.descent.bands || []).filter(b => b.state === 'red' || b.state === 'marginal')))
                     ].filter(Boolean);
                     const cues = [f.cues.start, f.cues.end].filter(Boolean);
@@ -3000,7 +3019,7 @@
                         const l = r.profiles[m][j].levels.find(x => x.p === row.p);
                         if (!l || !l.valid) return;
                         if (ICING_RANK[l.state] > ICING_RANK[st]) st = l.state;
-                        vals.push(`${icingModelName(m)} ${fmtC(l.t)} °C ${Math.round(l.rhw)} %`);
+                        vals.push(`${icingModelName(m)} ${fmtC(l.t)} °C ${Math.round(l.rhw)} %${l.own ? ` ☁ ${Math.round(l.own.v)} %` : ''}`);
                     });
                     const tip = `${formatDayHour(h.time)} · ~${roundM(row.agl)} m (${row.p} hPa) · ${t('icingState_' + st)}${vals.length ? ' · ' + vals.join(' · ') : ''}`;
                     return `<div data-icing-cell data-icing-hour="${i}" data-tip="${escapeHtml(tip)}" class="flex-1 min-w-0" style="background: ${icingFill(st)};${i > ICING_FAR_H ? ' opacity: 0.45;' : ''}" title="${escapeHtml(tip)}"></div>`;
@@ -5904,7 +5923,8 @@
         const CLOUDH_DWD = {
             url: 'https://raw.githubusercontent.com/steelgar-code/FlySky/cloud-data/t/', south: 44, north: 53, west: 22, east: 41, perDegree: 10,
             digits: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy', step: 2, maxAgeMs: 30 * 60e3, oldMs: 6 * 3600e3,
-            tiles: new Map(), fails: new Map(), pending: null   // by tile name, in memory only
+            icingLayers: 10, tempHours: 3, waterStep: 0.02, icingMaxMs: 12 * 3600e3,   // the icing check: its layers, and no run older than this
+            tiles: new Map(), fails: new Map(), pending: new Map()   // by tile name, in memory only
         };
         const CLOUDH_MODELS = ['ukmo_seamless', 'meteofrance_seamless'];   // asked from Open-Meteo
         const CLOUDH_MAX_AGE_MS = 3 * 3600e3;
@@ -6102,8 +6122,8 @@
             return { name: `${D.south + Math.floor(y / n)}_${D.west + Math.floor(x / n)}`, point: (y % n) * n + x % n };
         }
 
-        function dwdTile() {
-            const place = state.location && dwdPlace(state.location);
+        function dwdTile(loc = state.location) {
+            const place = loc && dwdPlace(loc);
             return (place && CLOUDH_DWD.tiles.get(place.name)) || null;
         }
 
@@ -6112,53 +6132,87 @@
             return new Date(ms + (fc && fc.meta ? fc.meta.utcOffsetSeconds * 1000 : 0)).toISOString().slice(0, 16);
         }
 
-        // ICON's own layers at an hour, lowest first: [{ lo, hi, agl, v }]; [] when
-        // there are none for the place or the hour.
-        function dwdLayers(time) {
-            const tile = dwdTile();
+        // ICON's own layers at a place and time, lowest first: [{ lo, hi, agl, v }] — cloud
+        // cover; the lowest ones also t (°C, between the hours it is read for) and q (liquid
+        // water, g/m³). [] when there are none for the place or the hour.
+        function dwdLayersAt(loc, ms) {
+            const tile = dwdTile(loc), D = CLOUDH_DWD;
             if (!tile) return [];
-            const { point } = dwdPlace(state.location), edges = tile.h[point], n = edges.length - 1;
-            const hour = (localToUtcMs(time) - tile.runMs) / 3600e3, chars = tile.c[point];
+            const { point } = dwdPlace(loc), edges = tile.h[point], n = edges.length - 1;
+            const hour = Math.floor((ms - tile.runMs) / 3600e3), chars = tile.c[point];
             if (!(hour >= 0 && (hour + 1) * n <= chars.length)) return [];
-            const row = Math.floor(hour) * n;
+            const temps = tile.t && tile.t[point], water = tile.q && tile.q[point], m = D.icingLayers;
+            const step = Math.floor(hour / D.tempHours), part = hour / D.tempHours - step;
+            const digit = c => { const d = c === undefined ? -1 : D.digits.indexOf(c); return d < 0 ? null : d; };
+            const temp = i => {
+                const a = temps[step * m + i], b = part ? temps[(step + 1) * m + i] : a;
+                return Number.isFinite(a) && Number.isFinite(b) ? (a + (b - a) * part) / 10 : null;
+            };
             return Array.from({ length: n }, (_, i) => {
-                const d = CLOUDH_DWD.digits.indexOf(chars[row + i]);
-                return { lo: edges[i], hi: edges[i + 1], agl: (edges[i] + edges[i + 1]) / 2, v: d < 0 ? null : d * CLOUDH_DWD.step };
+                const d = digit(chars[hour * n + i]), l = { lo: edges[i], hi: edges[i + 1], agl: (edges[i] + edges[i + 1]) / 2, v: d === null ? null : d * D.step };
+                if (!temps || !water || i >= m) return l;
+                const w = digit(water[hour * m + i]);
+                return { ...l, t: temp(i), q: w === null ? null : w * D.waterStep };
             });
         }
 
-        // The file is replaced every 3 h: asked again when read over 30 min ago.
-        // Not an Open-Meteo request. After an error it waits like the others.
-        async function loadDwdClouds({ force = false } = {}) {
-            const D = CLOUDH_DWD, place = dwdPlace(state.location);
-            if (!place || (D.pending && D.pending.name === place.name)) return;
-            if (D.pending) D.pending.controller.abort();
-            D.pending = null;
-            const have = D.tiles.get(place.name), fail = D.fails.get(place.name);
-            if (!force && ((have && Date.now() - have.fetchedAt < D.maxAgeMs) || (fail && !fail.network && Date.now() - fail.at < MODEL_RETRY_MS))) return;
-            const mine = D.pending = { name: place.name, controller: new AbortController() };
-            const timer = setTimeout(() => mine.controller.abort(), 20000);
-            try {
-                const res = await fetch(`${D.url}${place.name}.json`, { signal: mine.controller.signal });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const body = await res.json(), runMs = Date.parse(body.run);
-                if (!Number.isFinite(runMs) || !Array.isArray(body.h) || !Array.isArray(body.c)) throw new Error('format');
-                D.tiles.delete(place.name);
-                D.tiles.set(place.name, { fetchedAt: Date.now(), runMs, h: body.h, c: body.c });
-                while (D.tiles.size > 4) D.tiles.delete(D.tiles.keys().next().value);
-                D.fails.delete(place.name);
-            } catch (err) {
-                if (D.pending !== mine) return;   // another place meanwhile
-                const network = err instanceof TypeError || err.name === 'AbortError';
-                D.fails.set(place.name, { at: Date.now(), network, error: network ? t('icingErrNetwork') : err.message });
-            } finally {
-                clearTimeout(timer);
-                if (D.pending === mine) D.pending = null;
-            }
-            renderCloudHeights();
+        function dwdLayers(time) {
+            return dwdLayersAt(state.location, localToUtcMs(time));
         }
 
-        // While there is no file to show: reading, or why not.
+        // The layers the icing check uses: from the ground up, as far as cloud and
+        // temperature are known. null (it then goes by humidity) without them or when
+        // the run is too old.
+        function dwdIcingLayers(loc, ms) {
+            const tile = dwdTile(loc);
+            if (!tile || Date.now() - tile.runMs > CLOUDH_DWD.icingMaxMs) return null;
+            const all = dwdLayersAt(loc, ms), end = all.findIndex(l => l.v === null || !Number.isFinite(l.t));
+            const list = end < 0 ? all : all.slice(0, end);
+            return list.length ? list : null;
+        }
+
+        // Reads the place's file. It is replaced with every run: asked again when read over
+        // 30 min ago. Not an Open-Meteo request. After an error it waits like the others.
+        // → true when there is something new (data or an error).
+        function loadDwd(loc, { force = false } = {}) {
+            const D = CLOUDH_DWD, place = loc && dwdPlace(loc);
+            if (!place) return Promise.resolve(false);
+            const { name } = place;
+            if (D.pending.has(name)) return D.pending.get(name);
+            const have = D.tiles.get(name), fail = D.fails.get(name);
+            if (!force && ((have && Date.now() - have.fetchedAt < D.maxAgeMs) || (fail && !fail.network && Date.now() - fail.at < MODEL_RETRY_MS))) return Promise.resolve(false);
+            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
+            const promise = (async () => {
+                try {
+                    const res = await fetch(`${D.url}${name}.json`, { signal: controller.signal });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const body = await res.json(), runMs = Date.parse(body.run);
+                    if (!Number.isFinite(runMs) || !Array.isArray(body.h) || !Array.isArray(body.c)) throw new Error('format');
+                    D.tiles.delete(name);
+                    D.tiles.set(name, { fetchedAt: Date.now(), runMs, h: body.h, c: body.c, q: body.q, t: body.t });
+                    while (D.tiles.size > 8) D.tiles.delete(D.tiles.keys().next().value);
+                    D.fails.delete(name);
+                } catch (err) {
+                    const network = err instanceof TypeError || err.name === 'AbortError';
+                    D.fails.set(name, { at: Date.now(), network, error: network ? t('icingErrNetwork') : err.message });
+                } finally {
+                    clearTimeout(timer);
+                    D.pending.delete(name);
+                }
+                return true;
+            })();
+            D.pending.set(name, promise);
+            return promise;
+        }
+
+        // For the forecast's place: the clouds and the icing check are drawn again.
+        async function loadDwdClouds(opts) {
+            const loc = state.location;
+            if (!await loadDwd(loc, opts) || state.location !== loc) return;
+            if (icingOn() && window.FlySkyIcing && icingEvalKey() !== ICING.evalKey) icingChanged();
+            else renderCloudHeights();
+        }
+
         // The run's time for the grid's title; marked with its age when over oldMs.
         function dwdRunHtml(tile) {
             const age = Date.now() - tile.runMs, old = age > CLOUDH_DWD.oldMs;
@@ -6174,8 +6228,8 @@
 
         function dwdStatusHtml() {
             const place = dwdPlace(state.location), fail = place && CLOUDH_DWD.fails.get(place.name);
-            if (!place || dwdTile() || !(CLOUDH_DWD.pending || fail)) return '';
-            return `<p data-cloudh-dwd-note class="text-slate-500" style="margin-top: 6px">${escapeHtml(CLOUDH_DWD.pending ? t('cloudHDwdLoading') : t('cloudHDwdErr', { reason: fail.error }))}</p>`;
+            if (!place || dwdTile() || !(CLOUDH_DWD.pending.has(place.name) || fail)) return '';
+            return `<p data-cloudh-dwd-note class="text-slate-500" style="margin-top: 6px">${escapeHtml(CLOUDH_DWD.pending.has(place.name) ? t('cloudHDwdLoading') : t('cloudHDwdErr', { reason: fail.error }))}</p>`;
         }
 
         // Reads the cloud cover per level for the location, unless there is an
@@ -7134,7 +7188,7 @@
         const VIEW_KEY = 'flysky_view';
         const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
         const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-        const MAP_JS = 'map.js?v=26';
+        const MAP_JS = 'map.js?v=27';
         let currentView = loadFromStorage(VIEW_KEY, 'forecast') === 'map' ? 'map' : 'forecast';
         let mapAssetsPromise = null;
 

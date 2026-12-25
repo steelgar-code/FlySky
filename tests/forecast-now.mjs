@@ -261,6 +261,7 @@ ok('English again: the Models label is not overwritten by the static string', /^
   // The icing ⓘ: the owner's four paragraphs, English word for word, and the temperature sentence of batch 1j.
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
   const ic = await J(() => [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent));
+  ok('icing ⓘ: ICON\'s own cloud layers explained after the first paragraph', /^DWD ICON in Ukraine and nearby.*cloud of 50 % or more at 0 °C or colder/.test(ic.splice(1, 1)[0]));
   ok('icing ⓘ: the four paragraphs and the temperature sentence, English exactly', JSON.stringify(ic) === JSON.stringify([
     'What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.',
     'Important: This is a potential icing hazard screen, not an icing forecast or a safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.',
@@ -294,7 +295,7 @@ ok('English again: the Models label is not overwritten by the static string', /^
     await p2.selectOption('#langSelect', lang); await p2.waitForTimeout(600);
     const tx = await J(() => ({ info: document.getElementById('flightInfo').textContent, counts: document.getElementById('flightConfCounts').innerText.replace(/\s+/g, ' ').trim(), chart: document.getElementById('flightConf').title, label: document.getElementById('btnFlightInfo').getAttribute('aria-label'), icing: [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent.trim()) }));
     ok(`${lang}: the ⓘ panel, its label, the chart label and the legend counts`, re.test(tx.info) && tx.counts.startsWith(lang === 'uk' ? 'Впевненість: ' : 'Confiança: ') && tx.chart.startsWith(lang === 'uk' ? 'Впевненість: скільки' : 'Confiança: quantos') && tx.label === (lang === 'uk' ? 'Що показує смуга' : 'O que a barra mostra'), tx);
-    ok(`${lang}: the icing note has five paragraphs (four and the temperature sentence), none empty`, tx.icing.length === 5 && tx.icing.every(x => x.length > 40) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[1])), tx.icing);
+    ok(`${lang}: the icing note has six paragraphs (four, ICON\'s own layers and the temperature sentence), none empty`, tx.icing.length === 6 && tx.icing.every(x => x.length > 40) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[2])), tx.icing);
   }
   await ctx2.close();
 }

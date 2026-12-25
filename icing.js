@@ -26,6 +26,8 @@
 // takeoff elevation (the response's `elevation`) that is a fixed height above
 // sea level. Each hour, the pressure levels just below and above that height
 // give its state — the worse of the two; humidity is never interpolated.
+// A model's own cloud layers (v5; DWD ICON where the caller has them) replace
+// humidity as the reason for red up to the top of the layers: see ownState().
 // Levels less than 20 m above the ground are inside the terrain (Open-Meteo
 // extrapolates values there) and are ignored. The 2 m values feed only the
 // surface cues (freezing fog, freezing precipitation, thin layer), never the
@@ -36,7 +38,7 @@
 (function (root) {
     'use strict';
 
-    const VERSION = 4;
+    const VERSION = 5;
 
     // Pressure levels (hPa) the engine knows, from the ground up, with their
     // height above sea level in the standard atmosphere (m) — only used to
@@ -95,6 +97,10 @@
     const FREEZING_CODES = [56, 57, 66, 67];
     const FOG_CODE = 48;
 
+    // A model's own layers: cloud cover (%) that makes a sub-zero layer red, and
+    // the least that counts at all; layers this near the flight height count too.
+    const OWN_CLOUD_RED = 50, OWN_CLOUD_MIN = 10, OWN_MARGIN = 50;
+
     const RANK = { unknown: -1, none: 0, marginal: 1, red: 2 };
     const STATES = ['none', 'marginal', 'red'];
 
@@ -142,6 +148,26 @@
             || (t > th.tMax && t <= th.tWarm && rhw >= th.rhRed)) return 'marginal';
         return 'none';
     }
+
+    // State of one of the model's own layers { lo, hi (m above the ground), v
+    // (cloud cover, %), t (°C), q (liquid water, g/m³ — told, not judged) }:
+    // red from 50 % cloud at 0 °C or colder; marginal with less cloud, or just
+    // above 0 °C. Humidity near the limit is added by the callers, as marginal.
+    function ownState(l, th = DEFAULT_THRESHOLDS) {
+        if (!Number.isFinite(l.v) || !Number.isFinite(l.t)) return 'unknown';
+        if (l.t < th.tMin || l.t > th.tWarm || l.v < OWN_CLOUD_MIN) return 'none';
+        return l.v >= OWN_CLOUD_RED && l.t <= th.tMax ? 'red' : 'marginal';
+    }
+
+    // The worst of the profile's own layers within `margin` m of a height above
+    // the ground (the cloudiest of equals), or null.
+    function ownAt(prof, agl, margin) {
+        const near = prof.own.filter(l => l.lo <= agl + margin && l.hi > agl - margin);
+        return near.length ? near.reduce((a, b) => (RANK[b.state] > RANK[a.state] || (b.state === a.state && b.v > a.v) ? b : a)) : null;
+    }
+
+    // Humidity alone is at most marginal where the model's own layers are known.
+    const capped = s => (s === 'red' ? 'marginal' : s);
 
     // Surface cues for one hour (`source` says which data showed it):
     //  fog — freezing fog: code 48, or sub-zero 2 m air with low visibility
@@ -262,7 +288,9 @@
     // One model's atmosphere at hour i: levels from the ground up with their
     // height above sea level (z) and above the ground (agl), T, reported RH,
     // RH over water and state; surface values and cues.
-    function profileAt(cols, i, elevation, model, th = DEFAULT_THRESHOLDS) {
+    // own: the model's own layers for that hour, from the ground up without a
+    // gap (see ownState()), or null. The cues are worked out before they count.
+    function profileAt(cols, i, elevation, model, th = DEFAULT_THRESHOLDS, own = null) {
         const at = (k, j = i) => { const s = cols && cols[k]; const v = s ? s[j] : null; return Number.isFinite(v) ? v : null; };
         const conv = (MODELS[model] || {}).rh || 'water';
         // Precipitation and rain are sums over the hour BEFORE their timestamp:
@@ -299,15 +327,41 @@
             return { ...l, rhw, valid, state: valid ? levelState(l.t, rhw, th) : 'unknown' };
         });
         const hasData = levels.some(l => l.valid) || sfc.t2 !== null;
-        return { i, time: cols && cols.time ? cols.time[i] : null, model, elevation, levels, sfc, cues: surfaceCues(sfc, levels, th, model), hasData };
+        const prof = { i, time: cols && cols.time ? cols.time[i] : null, model, elevation, levels, sfc, cues: surfaceCues(sfc, levels, th, model), hasData, own: null, ownTop: 0 };
+        if (own && own.length) {
+            prof.own = own.map(l => ({ ...l, state: ownState(l, th) }));
+            prof.ownTop = own[own.length - 1].hi;
+            levels.forEach(l => {
+                if (!l.valid || l.agl >= prof.ownTop) return;
+                l.rhState = l.state;
+                l.own = ownAt(prof, l.agl, OWN_MARGIN);
+                l.state = worst(l.own ? l.own.state : [], capped(l.rhState));
+            });
+        }
+        return prof;
     }
 
     // State at a fixed height above sea level: the worse of the nearest
     // usable levels below and above (within MAX_LEVEL_DIST). Never the 2 m
     // values. { state, levels: [p…], t, rhw (of the worse level), coarse,
     // reason } — reason 'below-ground' / 'no-levels' / 'no-level-near'.
-    function stateAt(prof, zAsl) {
+    // With the model's own layers: the worst layer within `margin` of the height
+    // (`own` in the result; ownAgl: the height to look at when not zAsl's), or
+    // the humidity of the levels, at most marginal.
+    function stateAt(prof, zAsl, { margin = OWN_MARGIN, ownAgl } = {}) {
         if (!prof) return { state: 'unknown', levels: [], reason: 'no-data' };
+        const agl = ownAgl ?? zAsl - prof.elevation;
+        const o = prof.own && agl < prof.ownTop ? ownAt(prof, agl, margin) : null;
+        const h = levelsAt(prof, zAsl, !!o);
+        if (!o || o.state === 'unknown' || h.reason === 'below-ground') return h;
+        const rh = capped(h.state);
+        if (o.state !== 'none' && RANK[o.state] >= RANK[rh]) return { state: o.state, levels: [], t: o.t, rhw: null, own: o, coarse: false };
+        return { state: worst(o.state, rh), levels: h.levels, t: h.t ?? o.t, rhw: h.rhw ?? null, coarse: false };
+    }
+
+    // stateAt() from the pressure levels; rh: by their humidity alone.
+    function levelsAt(prof, zAsl, rh) {
+        const stateOf = l => (rh && l.rhState) || l.state;
         if (Number.isFinite(prof.elevation) && zAsl - prof.elevation < MIN_AGL) return { state: 'unknown', levels: [], reason: 'below-ground' };
         const v = prof.levels.filter(l => l.valid);
         if (!v.length) return { state: 'unknown', levels: [], reason: 'no-levels' };
@@ -320,9 +374,9 @@
         if (!used.length) return { state: 'unknown', levels: [], reason: 'no-level-near' };
         const exact = used.find(l => Math.abs(l.z - zAsl) < 1);
         const pick = exact ? [exact] : used;
-        const w = pick.reduce((a, b) => (RANK[b.state] > RANK[a.state] ? b : a));
+        const w = pick.reduce((a, b) => (RANK[stateOf(b)] > RANK[stateOf(a)] ? b : a));
         return {
-            state: w.state, levels: pick.map(l => l.p), t: w.t, rhw: w.rhw,
+            state: stateOf(w), levels: pick.map(l => l.p), t: w.t, rhw: w.rhw,
             coarse: !exact && (pick.length < 2 || pick.some(l => Math.abs(l.z - zAsl) > COARSE_DIST))
         };
     }
@@ -333,11 +387,12 @@
     // [{ fromAgl, toAgl, state, levels }]
     function bands(prof, fromAgl, toAgl) {
         if (!prof || !(toAgl > fromAgl)) return [];
-        const cuts = [fromAgl, ...prof.levels.filter(l => l.valid && l.agl > fromAgl && l.agl < toAgl).map(l => l.agl), toAgl];
+        const edges = prof.levels.filter(l => l.valid).map(l => l.agl).concat((prof.own || []).map(l => l.hi));
+        const cuts = [...new Set([fromAgl, ...edges.filter(z => z > fromAgl && z < toAgl).sort((a, b) => a - b), toAgl])];
         const out = [];
         for (let k = 1; k < cuts.length; k++) {
             const a = cuts[k - 1], b = cuts[k];
-            const s = stateAt(prof, prof.elevation + Math.max((a + b) / 2, MIN_AGL));
+            const s = stateAt(prof, prof.elevation + Math.max((a + b) / 2, MIN_AGL), { margin: 0, ownAgl: (a + b) / 2 });
             const last = out[out.length - 1];
             if (last && last.state === s.state) { last.toAgl = b; last.levels = [...new Set(last.levels.concat(s.levels))]; }
             else out.push({ fromAgl: a, toAgl: b, state: s.state, levels: s.levels });
@@ -362,7 +417,10 @@
     // fog at the ground (0 when the lowest level already shows some). It stops
     // at a gap of more than MAX_LEVEL_DIST without a level (high ground).
     function layers(prof) {
-        const v = prof ? prof.levels.filter(l => l.valid) : [];
+        // The model's own layers (with the humidity there, at most marginal), then the levels above them.
+        const own = ((prof && prof.own) || []).map(l => ({ ...stateAt(prof, prof.elevation + Math.max((l.lo + l.hi) / 2, MIN_AGL), { margin: 0, ownAgl: (l.lo + l.hi) / 2 }),
+            t: l.t, agl: l.lo, hi: l.hi, dry: l.t > 0 || l.v < OWN_CLOUD_MIN }));
+        const v = own.concat((prof ? prof.levels : []).filter(l => l.valid && l.agl >= prof.ownTop).map(l => ({ ...l, hi: l.agl, dry: l.t > 0 || l.rhw < DRY_ABOVE_RH })));
         const runs = [];
         let cur = null;
         v.forEach((l, k) => {
@@ -373,22 +431,28 @@
         const list = runs.map(r => {
             const red = v.slice(r.from, r.to + 1), up = v[r.to + 1];
             return {
-                bottomAgl: v[r.from].agl, topAgl: v[r.to].agl,
-                belowAgl: r.from > 0 ? v[r.from - 1].agl : 0,
+                bottomAgl: v[r.from].agl, topAgl: v[r.to].hi,
+                belowAgl: r.from > 0 ? v[r.from - 1].hi : 0,
                 aboveAgl: up ? up.agl : null,
                 tMin: Math.min(...red.map(l => l.t)), tMax: Math.max(...red.map(l => l.t)),
-                dryOrWarmAbove: !!up && (up.t > 0 || up.rhw < DRY_ABOVE_RH),
-                levels: red.map(l => l.p)
+                dryOrWarmAbove: !!up && up.dry,
+                levels: red.map(l => l.p).filter(Boolean)
             };
         });
         let clearToAgl = 0;
         if (prof && !prof.cues.fog) {
             for (const l of v) {
                 if (l.state !== 'none' || l.agl - clearToAgl > MAX_LEVEL_DIST) break;
-                clearToAgl = l.agl;
+                clearToAgl = l.hi;
             }
         }
-        return { layers: list, clearToAgl, topOfDataAgl: v.length ? v[v.length - 1].agl : null };
+        return { layers: list, clearToAgl, topOfDataAgl: v.length ? v[v.length - 1].hi : null };
+    }
+
+    // The profile's cues for a flight up to heightM: the thin-layer cue stands for
+    // cloud the levels may miss, so it does not count within the own layers.
+    function cuesFor(prof, heightM) {
+        return prof.own && heightM <= prof.ownTop ? { ...prof.cues, thinLayer: null } : prof.cues;
     }
 
     // ---- Mode A: a flight from the location, leaving at hour i
@@ -417,18 +481,18 @@
                 : surfaceOnly ? { state: Number.isFinite(prof.sfc.t2) ? 'none' : 'unknown', levels: [] }
                 : stateAt(prof, targetAsl);
             const fzp = prof && prof.cues.freezingPrecip;
-            const thin = prof && prof.cues.thinLayer;
+            const thin = prof && cuesFor(prof, p.heightM).thinLayer;
             slots.push({ index: i + j, minutes, ...at, state: fzp ? 'red' : thin ? worst(at.state, 'marginal') : at.state, freezingPrecip: fzp || null, thinLayer: thin || null, levelState: at.state });
         }
         const cruiseMinutes = { red: 0, marginal: 0, none: 0, unknown: 0 };
         slots.forEach(s => { cruiseMinutes[s.state] += s.minutes; });
 
-        const cuesStart = start.cues, cuesEnd = end ? end.cues : null;
+        const cuesStart = cuesFor(start, p.heightM), cuesEnd = end ? cuesFor(end, p.heightM) : null;
         const cueRed = [cuesStart, cuesEnd].some(c => c && (c.fog || c.freezingPrecip));
         // A phase without levels to cross (surface-only flight): the fog cue,
         // or "none" when the ground values are there.
         const phase = (list, prof) => !prof ? 'unknown'
-            : worst(list.map(b => b.state), prof.cues.fog ? 'red' : [], prof.cues.thinLayer ? 'marginal' : [], surfaceOnly && Number.isFinite(prof.sfc.t2) ? 'none' : []);
+            : worst(list.map(b => b.state), prof.cues.fog ? 'red' : [], cuesFor(prof, p.heightM).thinLayer ? 'marginal' : [], surfaceOnly && Number.isFinite(prof.sfc.t2) ? 'none' : []);
         const climbState = phase(climbBands, start);
         const descentState = phase(descentBands, end);
         const cruiseState = worst(slots.map(s => s.state));
@@ -488,7 +552,8 @@
     // Evaluates the forecast-tab icing response: every hour as a departure
     // hour, per model and combined, plus each hour's icing layers.
     //   opts: { models, profile: { heightM, climbMs, descentMs, durationMin },
-    //           thresholds, rule: 'either' | 'majority' }
+    //           thresholds, rule: 'either' | 'majority',
+    //           own: { model: time => its own layers for that hour or null } }
     // → { elevation, times, models, hours: [{ time, state, combined,
     //      models: { id: { flight, layers } } }], profiles }
     function evaluate(body, opts = {}) {
@@ -500,7 +565,7 @@
         const elevation = body ? body.elevation : null;
         const cols = splitModels((body && body.hourly) || { time: [] }, models);
         const profiles = {};
-        models.forEach(m => { profiles[m] = times.map((_, i) => profileAt(cols[m], i, elevation, m, th)); });
+        models.forEach(m => { profiles[m] = times.map((tm, i) => profileAt(cols[m], i, elevation, m, th, opts.own && opts.own[m] ? opts.own[m](tm) : null)); });
         const hours = times.map((time, i) => {
             const per = {};
             models.forEach(m => { per[m] = { flight: flight(profiles[m], i, profile), layers: layers(profiles[m][i]) }; });
@@ -516,9 +581,9 @@
     // the levels around it, and freezing precipitation (red at any height
     // under a warm nose). Fog at the ground does not count at cruise height.
     // `cols`: one model's hourly columns for that point (splitModels()).
-    function pointState(cols, i, elevation, targetAsl, model, thresholds) {
+    function pointState(cols, i, elevation, targetAsl, model, thresholds, own = null) {
         const th = { ...DEFAULT_THRESHOLDS, ...(thresholds || {}) };
-        const prof = profileAt(cols, i, elevation, model, th);
+        const prof = profileAt(cols, i, elevation, model, th, own);
         if (!prof.hasData) return { state: 'unknown', reason: 'no-data', levels: [] };
         const at = stateAt(prof, targetAsl);
         const fzp = prof.cues.freezingPrecip;
@@ -555,7 +620,7 @@
     function columnPhase(prof, heightM, rateMs) {
         if (!prof || !prof.hasData) return { state: 'unknown', bands: [], minutes: null, fog: null, freezingPrecip: null, thinLayer: null };
         const list = heightM >= SURFACE_ONLY_M ? bands(prof, 0, heightM) : [];
-        const c = prof.cues;
+        const c = cuesFor(prof, heightM);
         const state = worst(list.map(b => b.state), c.fog || c.freezingPrecip ? 'red' : [], c.thinLayer ? 'marginal' : [],
             !list.length && Number.isFinite(prof.sfc.t2) ? 'none' : []);
         return { state, bands: list, minutes: bandMinutes(list, rateMs), fog: c.fog, freezingPrecip: c.freezingPrecip, thinLayer: c.thinLayer };
@@ -563,7 +628,7 @@
 
     const api = {
         VERSION, LEVELS, STD_HEIGHT, MODELS, DEFAULT_MODELS, DEFAULT_THRESHOLDS, DEFAULT_PROFILE, STATES, RANK,
-        worst, esWater, esIce, esEcmwf, rhOverWater, dewPoint, virtualT, levelState, surfaceCues, strongSignal,
+        worst, esWater, esIce, esEcmwf, rhOverWater, dewPoint, virtualT, levelState, ownState, surfaceCues, strongSignal,
         levelsFor, requestParams, requestCost, splitModels, profileAt, stateAt, bands, layers, flight, combine,
         evaluate, pointState, routeLevels, routeRequestParams, columnPhase, bandMinutes
     };
