@@ -300,7 +300,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   // ---- The ⓘ note
   await page.click('#btnCloudHInfo'); await page.waitForTimeout(200);
   const info = await page.locator('#cloudHInfo').innerText();
-  ok('ⓘ: low cloud and the ceiling, what each % is, sources, limits, information only', /up to about 3 km/.test(info) && /flying ceiling/.test(info) && /share of the sky covered at that height, not a probability and not a density/.test(info) && /moisture of the air/.test(info) && /near 100%/.test(info) && /from humidity/.test(info) && /model's own/.test(info) && /a thin layer can be missed/.test(info) && /source: Deutscher Wetterdienst/.test(info) && /verdict does not use it/.test(info) && !/likely/.test(info), info);
+  ok('ⓘ: low cloud and the ceiling, what each % is, sources, limits, how the verdict uses it', /up to about 3 km/.test(info) && /flying ceiling/.test(info) && /share of the sky covered at that height, not a probability and not a density/.test(info) && /moisture of the air/.test(info) && /near 100%/.test(info) && /from humidity/.test(info) && /model's own/.test(info) && /a thin layer can be missed/.test(info) && /source: Deutscher Wetterdienst/.test(info) && /verdict uses only DWD ICON's layers, and only to be stricter/.test(info) && !/likely/.test(info), info);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   ok('Escape closes it', !(await page.locator('#cloudHInfo').isVisible()));
 
