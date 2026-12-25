@@ -46,14 +46,31 @@ const cloudAt9 = (k, l) => (k >= 9 && k < 12 && l === 5 ? 80 : 0);
   r = await row(3);
   ok('humid in ICON only, no cloud: marginal', /Marginal.* at 400 m \(−4\.0 °C, RH 96 %\) · DWD ICON only/.test(r), r);
   r = await row(9);
-  ok('cloud in ICON\'s layer, dry by humidity: red, with the layer, its temperature between two read hours and the liquid water', /Potential icing: cloud 80 % at 300–410 m \(−3\.0 °C, liquid water 0\.12 g\/m³\) · DWD ICON only/.test(r) && /layer ~300–410 m \(−3\.0 °C\)/.test(r), r);
+  ok('cloud in ICON\'s layer, dry by humidity: red, with the layer, its temperature between two read hours and the liquid water', /Potential icing: cloud 80 % at 300–410 m \(−3\.0 °C, liquid water confirmed by the model: 0\.12 g\/m³\) · DWD ICON only/.test(r) && /layer ~300–410 m \(−3\.0 °C\)/.test(r), r);
   const cell = await page.evaluate(() => { if (!state.icingOpen) document.getElementById('btnIcing').click(); return [...document.querySelectorAll('[data-icing-cell][data-icing-hour="9"]')].map(c => c.dataset.tip).filter(x => /☁ 80 %/.test(x)); });
   ok('the profile shows ICON\'s cloud', cell.length >= 1 && /Potential icing/.test(cell[0]), cell);
-  for (const [lang, re] of [['uk', /хмарність 80 % на 300–410 м \(−3,0 °C, рідка вода 0,12 г\/м³\)/], ['pt-BR', /nuvens 80 % a 300–410 m \(−3,0 °C, água líquida 0,12 g\/m³\)/]]) {
+  for (const [lang, re] of [['uk', /хмарність 80 % на 300–410 м \(−3,0 °C, модель підтверджує рідку воду: 0,12 г\/м³\)/], ['pt-BR', /nuvens 80 % a 300–410 m \(−3,0 °C, água líquida confirmada pelo modelo: 0,12 g\/m³\)/]]) {
     await page.selectOption('#langSelect', lang); await page.waitForTimeout(500);
     r = await row(9); ok(`${lang}: the reason`, re.test(r), r);
   }
   await ctx.close();
+}
+// ---- Liquid water: close to icing just above 0 °C, no data said, zero not mentioned; on the climb
+{
+  const at = (l, v) => (k, x) => (x === l ? v : 0);
+  const cases = [
+    ['+0.4 °C with liquid water: marginal, close to icing', { cloud: at(5, 90), water: at(5, 10), temp: () => 0.4 }, /Marginal.*: cloud 90 % at 300–410 m \(\+0\.4 °C, liquid water 0\.20 g\/m³\), close to icing · DWD ICON only/],
+    ['no data on liquid water: red all the same, and said', { cloud: at(5, 70), noWater: true, temp: () => -2 }, /Potential icing: cloud 70 % at 300–410 m \(−2\.0 °C, liquid water: no data\) · DWD ICON only/],
+    ['no liquid water: red, not mentioned', { cloud: at(5, 70), temp: () => -2 }, /Potential icing: cloud 70 % at 300–410 m \(−2\.0 °C\) · DWD ICON only/],
+    ['little cloud with liquid water: red', { cloud: at(5, 20), water: at(5, 2), temp: () => -2 }, /Potential icing: cloud 20 % at 300–410 m \(−2\.0 °C, liquid water confirmed by the model: 0\.04 g\/m³\)/],
+    ['a layer on the climb only: its liquid water said', { cloud: at(3, 90), water: at(3, 10), temp: () => -2 }, /on the climb or descent only.*\(130–210 m\).*, liquid water confirmed by the model · DWD ICON only/]
+  ];
+  for (const [name, o, re] of cases) {
+    const { ctx, row } = await open({ dwdTile: () => { const f = tile(o); if (o.noWater) delete f.q; return f; }, icing: () => ({}) });
+    const r = await row(9);
+    ok(name, re.test(r), r);
+    await ctx.close();
+  }
 }
 // ---- Without usable layers: humidity, as before
 for (const [name, body] of [['a file of the old format', () => tile({ old: true })], ['a run over 12 h old', () => tile({ age: 13 })]]) {

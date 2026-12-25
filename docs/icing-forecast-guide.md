@@ -1,6 +1,6 @@
 # FlySky icing forecast: data sources and calculation
 
-State of the code on 25 December 2026 (`icing.js` version 5). This is the short description of how it works now. The history, decisions and early data checks are in [`icing-forecast-handoff.md`](icing-forecast-handoff.md).
+State of the code on 25 December 2026 (`icing.js` version 6). This is the short description of how it works now. The history, decisions and early data checks are in [`icing-forecast-handoff.md`](icing-forecast-handoff.md).
 
 > **What it is not.** It shows where the forecast has conditions in which ice can form. It is not a probability, does not say how fast ice builds up, and has not been checked against real icing reports. "No signs" does not mean safe. It assumes a fixed-wing drone without ice protection.
 
@@ -47,7 +47,8 @@ DWD publishes no ICON-EU humidity between ~0 and ~400 m, so humidity alone can m
 | Result | Condition in the layer |
 |---|---|
 | **Red** | cloud cover 50 % or more, −30 to 0 °C |
-| **Marginal** | cloud cover 50 % or more, above 0 up to +2 °C |
+| **Red** | any liquid water in the layer, −30 to 0 °C, whatever the cloud cover |
+| **Marginal** | cloud cover 50 % or more, or any liquid water, above 0 up to +2 °C |
 | **Marginal** | cloud cover 10–49 %, −30 to +2 °C |
 | **Marginal** | no such cloud, but red or marginal by humidity (3.2) |
 | **No signs** | otherwise |
@@ -55,7 +56,10 @@ DWD publishes no ICON-EU humidity between ~0 and ~400 m, so humidity alone can m
 - Humidity alone can no longer make ICON red here.
 - In the cruise, layers within 50 m of the flight altitude count too. On the climb and descent each layer counts for its own height.
 - Each layer is judged on its own. Layers are not added up: the aircraft is in one at a time. (The cloud ceiling is different: there they are added up.)
-- **Liquid water** is shown with the reason but does not change the result. It is often zero in partial cloud, so zero does not mean "no icing". g/m³ = `QC` (kg/kg) × 1000 × air density.
+- **Liquid water only adds evidence.** At 0 °C or colder it makes a layer red, and the reason says "liquid water confirmed by the model". Zero never lowers a result and is not mentioned: it is often zero in partial cloud. Missing data are not zero: the text says "liquid water: no data".
+- **"Close to icing"** is added to a marginal result with liquid water above 0 up to +0.5 °C: a forecast error of half a degree would make it red. The colour stays marginal.
+- Of several layers with the same result, one close to icing or with liquid water is named first.
+- g/m³ = `QC` (kg/kg) × 1000 × air density, the average over the model square, in steps of 0.02. Under 0.01 counts as zero.
 
 ### 3.2 By humidity: UK Met Office everywhere, ICON without own layers
 
@@ -104,13 +108,14 @@ Cloud 80 % at 299–407 m at −1.0 °C, liquid water 0.12 g/m³, clear elsewher
 | 600 m | red on the climb and descent only | crosses the layer, ≈ 1 min each way at 2 m/s |
 | 200 m | no signs | the layer is above |
 
-Shown as: "Potential icing: cloud 80 % at 300–410 m (−1.0 °C, liquid water 0.12 g/m³) · DWD ICON only". At +0.4 °C the same layer is marginal.
+Shown as: "Potential icing: cloud 80 % at 300–410 m (−1.0 °C, liquid water confirmed by the model: 0.12 g/m³) · DWD ICON only". At +0.4 °C the same layer is marginal, "close to icing".
 
 ## 6. What was checked
 
 | Check | Result |
 |---|---|
 | Cloud, humidity and liquid water compared (run 25 Dec 06 UTC, two hours, 17,100 points, sub-zero layers up to ~970 m) | liquid water in 100 % of layers with 80–100 % cloud, 47 % with 50–79 %, none under 50 %. Humidity of 90 % or more also in 83 % of layers with 10–49 % cloud and 45 % with under 10 % |
+| Liquid water as a sign of its own (run 25 Dec 09 UTC, 17,100 points, 52 hours, 10 layers) | makes only 5 more layers red, against 2.56 million red by cloud; 71 % of the red layers have liquid water. Its value is in the strength of the evidence |
 | Temperature every 3 hours instead of every hour | within 0.5 °C in 92 % of values; the wrong side of 0 °C in 2.4 % of layers with 50 % cloud or more |
 | The job's files against DWD's originals | equal within rounding: 1 % cloud, 0.05 °C, 0.02 g/m³ |
 | Code | `tests/icing-engine.mjs`, `icing-own-layers.mjs`, `forecast-icing.mjs`, `map-route-icing.mjs` |
@@ -119,7 +124,7 @@ One or two winter days show a direction, not a proof.
 
 ## 7. Known limits
 
-- The 50 % and 10 % cloud limits, the 50 m margin and the humidity limits are chosen, not calibrated.
+- The 50 % and 10 % cloud limits, the 50 m margin, the +0.5 °C of "close to icing" and the humidity limits are chosen, not calibrated.
 - Two models can both be wrong; cloud is among the harder things to forecast.
 - A model square is ~7 km wide. Hills and local cloud are smoothed.
 - DWD's European ensemble has no cloud water, so a share of runs with icing cloud cannot be given.
@@ -131,7 +136,7 @@ One or two winter days show a direction, not a proof.
 | Part | Place |
 |---|---|
 | Rules, flights, combining models | `icing.js`: `ownState`, `levelState`, `surfaceCues`, `stateAt`, `flight`, `combine`, `evaluate` |
-| Limits | `icing.js`: `DEFAULT_THRESHOLDS`, `OWN_CLOUD_RED`, `OWN_CLOUD_MIN`, `OWN_MARGIN` |
+| Limits | `icing.js`: `DEFAULT_THRESHOLDS`, `OWN_CLOUD_RED`, `OWN_CLOUD_MIN`, `OWN_MARGIN`, `OWN_CLOSE_C` |
 | Reading DWD's files | `index.html`: `loadDwd`, `dwdLayersAt`, `dwdIcingLayers` |
 | Reading Open-Meteo | `index.html`: `loadIcing`, `icingRequest`; `map.js`: `loadRouteIcing` |
 | Texts and pictures | `index.html`: `icingSummary`, `icingValues`, `renderIcingProfile` |
