@@ -1241,11 +1241,12 @@
                 cloudHInfoTitle: "About cloud by height",
                 cloudHInfoWhat: "“Low cloud cover” in the chart above is all cloud up to about 3 km, so it does not show whether cloud is at your flight altitude. The lowest cloud at or below your flight altitude hides the ground: it is your flying ceiling.",
                 cloudHInfoValues: "Cloud cover % is the share of the sky covered at that height, not a probability and not a density; from 50% it counts as a ceiling. Humidity % is the moisture of the air: cloud usually forms near 100%.",
-                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. The ceiling and the cloud between the ground and you add up the layers themselves from the ground, each once: close layers mostly overlap, distant ones less, so several thin layers can make a ceiling. Elsewhere and later there is no ICON here. “Estimated from humidity” is Open-Meteo's estimate for UK Met Office at a few levels, so a thin layer can be missed. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
+                cloudHInfoSources: "“The model's own layers”: DWD ICON's cloud in 14 layers up to ~1,700 m, for Ukraine and nearby, about 2 days, new every 3 hours (source: Deutscher Wetterdienst); a row shows the highest cover between it and the row below. The ceiling and the cloud cover from the ground to your altitude add up the layers themselves from the ground, each once: close layers mostly overlap, distant ones less, so several thin layers can make a ceiling. Elsewhere and later there is no ICON here. “Estimated from humidity” is Open-Meteo's estimate for UK Met Office at a few levels, so a thin layer can be missed. Météo-France's is the model's own, per Open-Meteo's documentation (about 4 days). Information only: the flight verdict does not use it.",
                 cloudHGridCover: "Cloud cover, % · {model}",
                 cloudHGridEst: "Cloud cover, % · {model}, estimated from humidity",
                 cloudHGridDwd: "Cloud cover, % · DWD ICON, the model's own layers",
                 cloudHDwdRun: "run of {time}",
+                cloudHDwdOld: "{n} h old",
                 cloudHDwdLoading: "DWD's own cloud layers: reading…",
                 cloudHDwdErr: "DWD's own cloud layers are not available ({reason}).",
                 cloudHGridRh: "Air humidity, % · the higher of DWD ICON and UK Met Office",
@@ -1259,16 +1260,16 @@
                 cloudHBase: "~{base} m",
                 cloudHBaseFog: "~0 m (fog)",
                 cloudHBaseLower: "~{base} m or less",
-                cloudHHeadAll: "Low ceiling, {ceil}: at or below your {h}\u00a0m, no view of the ground",
-                cloudHHeadSome: "Low ceiling possible, {ceil} ({n} of {total} models): at or below your {h}\u00a0m, no view of the ground",
-                cloudHHeadPartial: "Partial cloud at or below your {h}\u00a0m: the ground may be hidden in places",
-                cloudHHeadNone: "Almost no cloud up to your {h}\u00a0m",
+                cloudHHeadAll: "Ground to {h}\u00a0m: cloud, ceiling {ceil}",
+                cloudHHeadSome: "Ground to {h}\u00a0m: possible cloud, ceiling {ceil} ({n} of {total} models)",
+                cloudHHeadPartial: "Ground to {h}\u00a0m: partial cloud",
+                cloudHHeadNone: "Ground to {h}\u00a0m: almost no cloud",
                 cloudHNoData: "No cloud data for this hour",
                 cloudHCeiling: "ceiling {ceil}",
                 cloudHPartial: "partial, up to {v}% at {at}\u00a0m",
-                cloudHAbove: "ceiling {ceil}, above your {h}\u00a0m",
-                cloudHNoFlight: "cloud from {ceil}, no data at your {h}\u00a0m",
-                cloudHGround: "Cloud between you and the ground: {v}%",
+                cloudHAbove: "ceiling {ceil}, above {h}\u00a0m",
+                cloudHNoFlight: "cloud from {ceil}, no data at {h}\u00a0m",
+                cloudHGround: "Cloud cover from the ground to {h}\u00a0m: {v}%",
                 cloudHAlmostNone: "almost no cloud (up to {v}%)",
                 cloudHNoUnder: "no data under {low}\u00a0m",
                 cloudHModelNoData: "no data",
@@ -1623,11 +1624,12 @@
                 cloudHInfoTitle: "Про хмари за висотою",
                 cloudHInfoWhat: "«Низька хмарність» на графіку вище — це всі хмари приблизно до 3 км, тож він не показує, чи є хмари на вашій висоті польоту. Найнижчі хмари на висоті польоту або нижче закривають землю: це ваша стеля польоту.",
                 cloudHInfoValues: "Хмарність, % — це частка неба, закрита хмарами на цій висоті, а не ймовірність і не щільність; від 50% це вважається нижньою межею хмар. Вологість, % — це вологість повітря: хмари зазвичай утворюються близько 100%.",
-                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. Нижня межа і хмари між землею та вами рахуються із самих шарів від землі, кожен один раз: близькі шари переважно перекриваються, далекі менше, тож кілька тонких шарів можуть дати нижню межу хмар. В інших місцях і пізніше ICON тут немає. «Оцінка за вологістю» — оцінка Open-Meteo для UK Met Office на кількох рівнях, тож тонкий шар можна пропустити. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
+                cloudHInfoSources: "«Власні шари моделі» — хмари DWD ICON у 14 шарах до ~1700 м для України та поруч, приблизно на 2 дні, нові кожні 3 години (джерело: Deutscher Wetterdienst); рядок показує найбільшу хмарність між ним і рядком нижче. Нижня межа і хмарність від землі до вашої висоти рахуються із самих шарів від землі, кожен один раз: близькі шари переважно перекриваються, далекі менше, тож кілька тонких шарів можуть дати нижню межу хмар. В інших місцях і пізніше ICON тут немає. «Оцінка за вологістю» — оцінка Open-Meteo для UK Met Office на кількох рівнях, тож тонкий шар можна пропустити. У Météo-France, за документацією Open-Meteo, це власна хмарність моделі (приблизно на 4 дні). Це лише інформація: вердикт щодо польоту її не враховує.",
                 cloudHGridCover: "Хмарність, % · {model}",
                 cloudHGridEst: "Хмарність, % · {model}, оцінка за вологістю",
                 cloudHGridDwd: "Хмарність, % · DWD ICON, власні шари моделі",
                 cloudHDwdRun: "розрахунок {time}",
+                cloudHDwdOld: "{n} год тому",
                 cloudHDwdLoading: "Власні шари хмар DWD: читаю…",
                 cloudHDwdErr: "Власні шари хмар DWD недоступні ({reason}).",
                 cloudHGridRh: "Вологість повітря, % · більше з DWD ICON та UK Met Office",
@@ -1641,16 +1643,16 @@
                 cloudHBase: "~{base} м",
                 cloudHBaseFog: "~0 м (туман)",
                 cloudHBaseLower: "~{base} м чи менше",
-                cloudHHeadAll: "Низька межа хмар, {ceil}: на ваших {h}\u00a0м або нижче, землю не видно",
-                cloudHHeadSome: "Можлива низька межа хмар, {ceil} ({n} з {total} моделей): на ваших {h}\u00a0м або нижче, землю не видно",
-                cloudHHeadPartial: "Часткова хмарність на ваших {h}\u00a0м або нижче: землю місцями може бути не видно",
-                cloudHHeadNone: "Майже без хмар до ваших {h}\u00a0м",
+                cloudHHeadAll: "Від землі до {h}\u00a0м: хмари, нижня межа {ceil}",
+                cloudHHeadSome: "Від землі до {h}\u00a0м: можливі хмари, нижня межа {ceil} ({n} з {total} моделей)",
+                cloudHHeadPartial: "Від землі до {h}\u00a0м: часткова хмарність",
+                cloudHHeadNone: "Від землі до {h}\u00a0м: майже без хмар",
                 cloudHNoData: "Для цієї години даних про хмари немає",
                 cloudHCeiling: "нижня межа хмар {ceil}",
                 cloudHPartial: "часткова хмарність, до {v}% на {at}\u00a0м",
-                cloudHAbove: "нижня межа хмар {ceil}, вище за ваші {h}\u00a0м",
-                cloudHNoFlight: "хмари від {ceil}, для ваших {h}\u00a0м даних немає",
-                cloudHGround: "Хмари між вами і землею: {v}%",
+                cloudHAbove: "нижня межа хмар {ceil}, вище {h}\u00a0м",
+                cloudHNoFlight: "хмари від {ceil}, на {h}\u00a0м даних немає",
+                cloudHGround: "Хмарність від землі до {h}\u00a0м: {v}%",
                 cloudHAlmostNone: "майже без хмар (до {v}%)",
                 cloudHNoUnder: "нижче {low}\u00a0м даних немає",
                 cloudHModelNoData: "немає даних",
@@ -2005,11 +2007,12 @@
                 cloudHInfoTitle: "Sobre as nuvens por altura",
                 cloudHInfoWhat: "\"Nuvens baixas\" no gráfico acima são todas as nuvens até cerca de 3 km, então ele não mostra se há nuvem na sua altitude de voo. A nuvem mais baixa na altitude de voo ou abaixo esconde o solo: é o seu teto de voo.",
                 cloudHInfoValues: "Nebulosidade % é a parte do céu coberta naquela altura, não é probabilidade nem densidade; a partir de 50% conta como teto. Umidade % é a umidade do ar: a nuvem costuma se formar perto de 100%.",
-                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. O teto e as nuvens entre o solo e você somam as próprias camadas a partir do solo, cada uma uma vez: camadas próximas quase se sobrepõem, distantes menos, então várias camadas finas podem formar um teto. Em outros lugares e mais tarde não há ICON aqui. \"Estimada pela umidade\" é a estimativa do Open-Meteo para o UK Met Office em poucos níveis, então uma camada fina pode passar despercebida. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
+                cloudHInfoSources: "\"Camadas do próprio modelo\": as nuvens do DWD ICON em 14 camadas até ~1.700 m, para a Ucrânia e arredores, cerca de 2 dias, novas a cada 3 horas (fonte: Deutscher Wetterdienst); cada linha mostra a maior nebulosidade entre ela e a linha de baixo. O teto e a nebulosidade do solo até a sua altitude somam as próprias camadas a partir do solo, cada uma uma vez: camadas próximas quase se sobrepõem, distantes menos, então várias camadas finas podem formar um teto. Em outros lugares e mais tarde não há ICON aqui. \"Estimada pela umidade\" é a estimativa do Open-Meteo para o UK Met Office em poucos níveis, então uma camada fina pode passar despercebida. A da Météo-France é a do próprio modelo, segundo a documentação do Open-Meteo (cerca de 4 dias). É só informação: o veredito de voo não a usa.",
                 cloudHGridCover: "Nebulosidade, % · {model}",
                 cloudHGridEst: "Nebulosidade, % · {model}, estimada pela umidade",
                 cloudHGridDwd: "Nebulosidade, % · DWD ICON, camadas do próprio modelo",
                 cloudHDwdRun: "rodada de {time}",
+                cloudHDwdOld: "há {n} h",
                 cloudHDwdLoading: "Camadas de nuvens do DWD: lendo…",
                 cloudHDwdErr: "As camadas de nuvens do DWD não estão disponíveis ({reason}).",
                 cloudHGridRh: "Umidade do ar, % · a maior entre DWD ICON e UK Met Office",
@@ -2023,16 +2026,16 @@
                 cloudHBase: "~{base} m",
                 cloudHBaseFog: "~0 m (nevoeiro)",
                 cloudHBaseLower: "~{base} m ou menos",
-                cloudHHeadAll: "Teto baixo, {ceil}: na altura do seu voo ({h}\u00a0m) ou abaixo, sem visão do solo",
-                cloudHHeadSome: "Possível teto baixo, {ceil} ({n} de {total} modelos): na altura do seu voo ({h}\u00a0m) ou abaixo, sem visão do solo",
-                cloudHHeadPartial: "Nebulosidade parcial a {h}\u00a0m ou abaixo: o solo pode ficar encoberto em alguns pontos",
-                cloudHHeadNone: "Quase sem nuvens até os seus {h}\u00a0m",
+                cloudHHeadAll: "Do solo a {h}\u00a0m: nuvens, teto {ceil}",
+                cloudHHeadSome: "Do solo a {h}\u00a0m: possíveis nuvens, teto {ceil} ({n} de {total} modelos)",
+                cloudHHeadPartial: "Do solo a {h}\u00a0m: nebulosidade parcial",
+                cloudHHeadNone: "Do solo a {h}\u00a0m: quase sem nuvens",
                 cloudHNoData: "Sem dados de nuvens para esta hora",
                 cloudHCeiling: "teto {ceil}",
                 cloudHPartial: "nebulosidade parcial, até {v}% a {at}\u00a0m",
-                cloudHAbove: "teto {ceil}, acima dos seus {h}\u00a0m",
-                cloudHNoFlight: "nuvem a partir de {ceil}, sem dados nos seus {h}\u00a0m",
-                cloudHGround: "Nuvens entre você e o solo: {v}%",
+                cloudHAbove: "teto {ceil}, acima de {h}\u00a0m",
+                cloudHNoFlight: "nuvem a partir de {ceil}, sem dados a {h}\u00a0m",
+                cloudHGround: "Nebulosidade do solo a {h}\u00a0m: {v}%",
                 cloudHAlmostNone: "quase sem nuvens (até {v}%)",
                 cloudHNoUnder: "sem dados abaixo de {low}\u00a0m",
                 cloudHModelNoData: "sem dados",
@@ -5900,7 +5903,7 @@
         // file per degree, points every 0.1°, a character per layer and hour.
         const CLOUDH_DWD = {
             url: 'https://raw.githubusercontent.com/steelgar-code/FlySky/cloud-data/t/', south: 44, north: 53, west: 22, east: 41, perDegree: 10,
-            digits: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy', step: 2, maxAgeMs: 30 * 60e3,
+            digits: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxy', step: 2, maxAgeMs: 30 * 60e3, oldMs: 6 * 3600e3,
             tiles: new Map(), fails: new Map(), pending: null   // by tile name, in memory only
         };
         const CLOUDH_MODELS = ['ukmo_seamless', 'meteofrance_seamless'];   // asked from Open-Meteo
@@ -6156,6 +6159,19 @@
         }
 
         // While there is no file to show: reading, or why not.
+        // The run's time for the grid's title; marked with its age when over oldMs.
+        function dwdRunHtml(tile) {
+            const age = Date.now() - tile.runMs, old = age > CLOUDH_DWD.oldMs;
+            const text = t('cloudHDwdRun', { time: formatDayHour(utcMsToLocal(tile.runMs)) }) + (old ? ', ' + t('cloudHDwdOld', { n: Math.floor(age / 3600e3) }) : '');
+            return `<span data-cloudh-run${old ? '="old"' : ''} class="${old ? 'font-semibold text-amber-300' : 'font-normal text-slate-500'}">(${old ? '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' : ''}${escapeHtml(text)})</span>`;
+        }
+
+        // The age grows while the page stays open.
+        function renderDwdAge() {
+            const el = document.querySelector('[data-cloudh-run]'), tile = dwdTile();
+            if (el && tile) el.outerHTML = dwdRunHtml(tile);
+        }
+
         function dwdStatusHtml() {
             const place = dwdPlace(state.location), fail = place && CLOUDH_DWD.fails.get(place.name);
             if (!place || dwdTile() || !(CLOUDH_DWD.pending || fail)) return '';
@@ -6324,7 +6340,7 @@
                 : fail ? `<p data-cloudh-error class="text-amber-300" style="margin-top: 6px">${escapeHtml(fail)}</p>` : '';
             const dwd = dwdTile();
             grids.innerHTML = cloudLegendHtml() + status + dwdStatusHtml() + CLOUDH_SOURCES.filter(src => src.key !== 'dwd' || dwd).map(src =>
-                `<div style="margin-top: 10px"><div class="font-medium text-slate-300" style="margin-bottom: 3px">${escapeHtml(cloudGridName(src))}${src.key === 'dwd' ? ` <span data-cloudh-run class="font-normal text-slate-500">(${escapeHtml(t('cloudHDwdRun', { time: formatDayHour(utcMsToLocal(dwd.runMs)) }))})</span>` : ''}</div>${src.key === 'rh' ? cloudHumidityLegendHtml() : ''}${cloudGridHtml(src, CLOUDH.cols)}</div>`).join('');
+                `<div style="margin-top: 10px"><div class="font-medium text-slate-300" style="margin-bottom: 3px">${escapeHtml(cloudGridName(src))}${src.key === 'dwd' ? ' ' + dwdRunHtml(dwd) : ''}</div>${src.key === 'rh' ? cloudHumidityLegendHtml() : ''}${cloudGridHtml(src, CLOUDH.cols)}</div>`).join('');
             document.getElementById('cloudHHour').innerHTML = CLOUDH.cols.map(cloudSummaryHtml).join('');
             alignCloudHeights();
             renderCloudHour();
@@ -6401,7 +6417,7 @@
             return `<div><div class="font-semibold text-slate-100">${escapeHtml(formatDateHour(CLOUDH.times[i]))}</div>`
                 + `<div data-cloudh-headline="${head.kind}" class="${cls} font-semibold" style="font-size: 12px; margin: 2px 0 4px">${escapeHtml(headline)}</div>`
                 + sources.map((src, k) => { const line = cloudLineText(readings[k], h); return row(src.key, cloudModelName(src.models[0]), line.text, line.cls)
-                    + (readings[k].ground ? row('ground', '', t('cloudHGround', { v: (readings[k].ground.atLeast ? '≥ ' : '') + readings[k].ground.v }), '', 10) : ''); }).join('')
+                    + (readings[k].ground ? row('ground', '', t('cloudHGround', { h, v: (readings[k].ground.atLeast ? '≥ ' : '') + readings[k].ground.v }), '', 10) : ''); }).join('')
                 + row('rh', '', rh ? t('cloudHRh', { v: rh.max.v, at: rh.max.h, model: cloudModelName(rh.model) }) : t('cloudHRhNone'), '')
                 + '</div>';
         }
@@ -7106,7 +7122,7 @@
                 if (document.visibilityState === 'visible' && currentView === 'forecast') loadForecast();
             });
             // Old calls drop out of the hour and the day as time passes.
-            setInterval(() => { if (document.visibilityState === 'visible') renderOmUsage(); }, 60e3);
+            setInterval(() => { if (document.visibilityState === 'visible') { renderOmUsage(); renderDwdAge(); } }, 60e3);
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderOmUsage(); });
             // Nearby-hazard alerts load once the forecast is on its way.
             if (hazardEnabled()) setTimeout(loadHazard, 1500);

@@ -10,6 +10,24 @@ Effort: S = one small batch, M = one normal batch, L = several.
 
 Proposal: DWD's own cloud and temperature per layer, for the layers the flight crosses. Cloud of 50 % or more at 0 °C or colder: red; less cloud, or up to +2 °C: marginal. It only adds to the present check, never clears it. Temperature must come from DWD's layers too: on 25 December, 09 UTC, the cloud layer had +0.4 °C between +1.4 °C below and +5.6 °C above. DWD's cloud water (`QC`) was 0.000 g/kg in that 75 % cloud, so zero there must not count as "no icing". Cost: temperature files are ~1 MB each, 14 layers × 52 hours ≈ 0.7 GB more per run for the job (cloud today ≈ 0.4 GB).
 
+**1.1a What the owner's document adds** ("UAV Atmospheric Icing Risk Model", version 1.0, 25 December 2026).
+
+- Most useful: judge icing by the model's liquid cloud water below zero, not by humidity. DWD publishes it per layer (`QC`). Tested on run 2026-12-25T06Z, hours 6 and 18, 9 layers above the lowest, up to ~970 m, 17,100 points (101,000 sub-zero values, down to −9.5 °C):
+
+| Sub-zero layer | Has liquid water (over 0.001 g/kg) | Humidity 90 % or more |
+|---|---|---|
+| Cloud 80–100 % | 100 % | 100 % |
+| Cloud 50–79 % | 47 % | 100 % |
+| Cloud 10–49 % | 0 % | 83 % |
+| Cloud under 10 % | 0 % | 45 % |
+
+  Cloud of 50 % or more caught all points with liquid water. Of all sub-zero values the humidity rule marks 90 %, the cloud rule 71 %, liquid water 56 %. One winter day without ice cloud: a direction, not a proof.
+- Changed proposal for ICON where DWD's layers exist: red at 0 °C or colder with cloud of 50 % or more; the reason names liquid water when the model has it, as g/m³ (`QC` × air density). Humidity of 90 % without such cloud: marginal, not red. UK Met Office stays as it is. No data is "unknown", never "none".
+- Not possible now: the share of ensemble runs with sub-zero liquid cloud. DWD's European ensemble has temperature and moisture per layer, no cloud water.
+- Not useful here: the index from onboard sensors (weaker than the present rules), ice growth on the wing (needs droplet size and wing data).
+- Mistake in the document: the weight for −20 < T < −15 °C is `(−20 − T) / 5`, which is negative (−0.5 at −17.5 °C); it should be `(T + 20) / 5`. The same in its Python code.
+- Clouds and other forecasts: little new. Worth taking: compare ceilings with measured ones (airport reports), show the age of the run (done).
+
 **1.2 The verdict and the ceiling — S, after the comparison.** The verdict counts all cloud up to 3 km. Use the ceiling against the flight altitude: a ceiling at or below it blocks, partial cloud makes it uncertain, cloud only above it does not count.
 
 ## 2. Easier to use
