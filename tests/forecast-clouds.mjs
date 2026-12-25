@@ -345,6 +345,23 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   await ctx.close();
 }
 
+// ---- Adding up the layers: each real layer once, by hand-worked values
+{
+  const { ctx, page, I } = await open(scenario(), { store: OPEN });
+  const sum = list => I(l => cloudFromGround(l.map(([lo, hi, v]) => ({ lo, hi, v }))).map(v => Math.round(v * 10) / 10), list);
+  const far = [[0, 100, 30], [100, 5000, 0], [5000, 5100, 30], [5100, 9900, 0], [9900, 10000, 30]];
+  const r = [await sum([[0, 100, 30], [100, 200, 30], [200, 300, 30]]), await sum(far), await sum([[0, 100, 40]]), await sum([[0, 100, 100], [100, 200, 0], [200, 300, 50]]), await sum([[0, 100, 0], [100, 200, 0]])];
+  ok('three layers of 30 %: close ones 34 %, apart with clear air between 66 %', r[0].join() === '30,32,33.9' && r[1].join() === '30,30,51,51,65.7', r);
+  ok('one layer is itself, a closed one stays 100 %, none is 0 %', r[2].join() === '40' && r[3].join() === '100,100,100' && r[4].join() === '0,0', r);
+  const read = (l, h) => I(([l, h]) => layersReading(l.map(([lo, hi, v]) => ({ lo, hi, v })), h, CLOUDH_COVER), [l, h]);
+  const thin = [[0, 100, 0], [100, 200, 30], [200, 900, 0], [900, 1000, 40]];
+  const x = [await read(thin, 1200), await read(thin, 900), await read(thin, 950), await read([[0, 100, null]], 400)];
+  ok('thin layers make a ceiling at the layer where the total reaches 50 %', x[0].state === 'ceiling' && x[0].base === 900 && x[0].ground.v === 58 && x[0].ground.atLeast, x[0]);
+  ok('a layer counts from its lower edge up: not at 900 m, all of it at 950 m', x[1].state === 'partial' && x[1].ground.v === 30 && x[1].base === 900 && x[2].state === 'ceiling' && x[2].ground.v === 58 && !x[2].ground.atLeast, x);
+  ok('no layer with data: no data', x[3].state === 'nodata' && x[3].ground === null, x[3]);
+  await ctx.close();
+}
+
 // ---- DWD ICON's own layers: 14 of them for 52 hours from a run 2 h ago; Kyiv is the only point with data in its file
 {
   const EDGES = [0, 20, 60, 120, 200, 300, 400, 520, 650, 790, 940, 1110, 1280, 1470, 1670];
@@ -363,7 +380,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   await select(page, 2); l = await summary(page);
   ok('cloud in the lowest layer is fog', l.dwd === 'DWD ICON: ceiling ~0 m (fog)', l.dwd);
   await select(page, 4); l = await summary(page);
-  ok('a ceiling only above the altitude: at the layer\'s edge', l.dwd === 'DWD ICON: partial, up to 30% at 100 m, ceiling ~650 m', l.dwd);
+  ok('a ceiling only above the altitude: at the layer\'s edge', l.dwd === 'DWD ICON: partial, up to 30% at 20–60 m, ceiling ~650 m' && l.ground === 'Cloud between you and the ground: 30%', l.dwd);
   await select(page, 5); l = await summary(page);
   ok('a layer that starts at the altitude is above it', l.dwd === 'DWD ICON: ceiling ~400 m, above your 400 m', l.dwd);
   await page.click('[data-window="72"]'); await page.waitForTimeout(700); await select(page, 49);
@@ -459,7 +476,7 @@ for (const [name, fail] of [['an error', { status: 500, reason: 'cloud boom <b>x
   const lineColors = () => Promise.all(['dwd', 'ukmo', 'mf'].map(m => paint(page, `[data-cloudh-line="${m}"]`)));
   let l = await at(1), c = await columns(page);
   ok('the owner\'s case: one model of three has the ceiling, each model\'s own line, no averaging', l.head[1] === 'Low ceiling possible, ~100 m (1 of 3 models): at or below your 600 m, no view of the ground' && l.dwd === 'DWD ICON: almost no cloud (up to 4%)' && l.ukmo === 'UK Met Office: ceiling ~100 m' && l.mf === 'Météo-France: partial, up to 47% at 100 m' && l.rh === 'Humidity: up to 99% at 100 m (UK Met Office)', l);
-  ok('its values: UK Met Office 89 % red, Météo-France 47 % amber, ICON 4 % muted; the humidity the higher, white, not red', c.ukmo.text.at(-1) === '89%' && c.ukmo.color.at(-1) === RED && c.mf.text.at(-1) === '47%' && c.mf.color.at(-1) === AMBER && c.dwd.text.at(-1) === '4%' && c.dwd.color.at(-1) === MUTED && c.rh.text.at(-1) === '99%' && c.rh.color.at(-1) === WHITE, c);
+  ok('its values: UK Met Office 89 % red, Météo-France 47 % amber, ICON 4 % muted; the humidity the higher, white, not red', c.ukmo.text.at(-1) === '89%' && c.ukmo.color.at(-1) === RED && c.mf.text.at(-1) === '47%' && c.mf.color.at(-1) === AMBER && c.dwd.text.at(-1) === '4%' && c.dwd.color.at(-1) === MUTED && l.ground === 'Cloud between you and the ground: 4%' && c.rh.text.at(-1) === '99%' && c.rh.color.at(-1) === WHITE, c);
   const colors = await lineColors();
   ok('headline and lines in their colours', await paint(page, '[data-cloudh-headline]') === RED && ![RED, AMBER].includes(colors[0]) && colors[1] === RED && colors[2] === AMBER, colors);
   l = await at(2);
