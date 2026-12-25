@@ -1,11 +1,13 @@
-# Every 3 hours: cloud cover by layer from DWD ICON-EU for Ukraine, published as
+# Every 3 hours, with DWD's runs: cloud cover by layer from DWD ICON-EU for Ukraine, published as
 # small files on the branch `cloud-data` (one commit, replaced each time).
 # GitHub runs schedules only from the default branch.
 name: DWD cloud layers
 
 on:
   schedule:
-    - cron: '17 */3 * * *'    # a run is complete about 3 h after its start
+    # Tried every hour, because GitHub starts schedules late or skips them. Without
+    # a new run the job ends after two small requests.
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,15 +21,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Is there a newer run?
+        id: new
+        run: |
+          have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 2) | .run' || true)
+          base=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLC/lvt1/150/lv1/61/r
+          newest=
+          for run in $(curl -sf --retry 2 "$base/" | grep -o 'href="2[^"/]*/"' | cut -d'"' -f2 | sort -r | head -3); do
+            if curl -sfI "$base/${run}s/PT051H00M.grib2" > /dev/null; then newest=$(echo "${run%/}" | sed 's/%3A/:/g')Z; break; fi
+          done
+          echo "published: ${have:-none}, newest at DWD: ${newest:-unknown}"
+          if [ -n "$have" ] && [ "$newest" = "$have" ]; then echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.new.outputs.go == 'yes'
         with:
           sparse-checkout: tools
       - uses: actions/setup-python@v5
+        if: steps.new.outputs.go == 'yes'
         with:
           python-version: '3.12'
-      - run: pip install --quiet eccodes==2.51.0 numpy==2.5.3
+      - if: steps.new.outputs.go == 'yes'
+        run: pip install --quiet eccodes==2.51.0 numpy==2.5.3
       - name: Read the newest run
         id: read
+        if: steps.new.outputs.go == 'yes'
         run: |
           have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 2) | .run' || true)
           run=$(python tools/dwd_clouds.py out --have "$have")

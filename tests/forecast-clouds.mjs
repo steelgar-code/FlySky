@@ -195,16 +195,16 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   const highest = (f, h, k) => [...rows.filter(r => r < h), h].reduce((b, r) => { const x = f(r, k); return x !== null && (!b || Math.round(x) > b.v) ? { v: Math.round(x), r } : b; }, null);
   const lowest = (f, k) => [...rows, 1500].find(r => Math.round(f(r, k)) >= 50);
   const humid = (h, k) => { const a = highest((r, k) => rhOf(0, r, k), h, k), b = highest((r, k) => rhOf(1, r, k), h, k), u = b.v > a.v || (b.v === a.v && b.r < a.r); return `Humidity: up to ${(u ? b : a).v}% at ${(u ? b : a).r} m (${u ? 'UK Met Office' : 'DWD ICON'})`; };
-  const low = (base, h = 400) => `Low ceiling, ~${base} m: at or below your ${h} m, no view of the ground`;
-  ok('all three at or below the altitude: the lowest ceiling; each model its own, "or less" with no data under it', l.head[0] === 'all' && l.head[1] === low(`${lowest(mfAt, 1)} m or less`).replace('less m:', 'less:') && lowest(mfAt, 1) < Math.min(300, lowest(ukmoAt, 1)) && l.dwd === 'DWD ICON: ceiling ~300 m' && l.ukmo === `UK Met Office: ceiling ~${lowest(ukmoAt, 1)} m` && l.mf === 'Météo-France: ceiling ~200 m or less', l);
+  const low = (base, h = 400) => `Ground to ${h} m: cloud, ceiling ~${base} m`;
+  ok('all three at or below the altitude: the lowest ceiling; each model its own, "or less" with no data under it', l.head[0] === 'all' && l.head[1] === low(`${lowest(mfAt, 1)} m or less`).replace('less m', 'less') && lowest(mfAt, 1) < Math.min(300, lowest(ukmoAt, 1)) && l.dwd === 'DWD ICON: ceiling ~300 m' && l.ukmo === `UK Met Office: ceiling ~${lowest(ukmoAt, 1)} m` && l.mf === 'Météo-France: ceiling ~200 m or less', l);
   ok('under them the humidity: the highest up to the altitude, its height and model', l.rh === humid(400, 1), { got: l.rh, want: humid(400, 1) });
   ok('in red', await paint(page, '[data-cloudh-headline]') === RED && await paint(page, '[data-cloudh-line="ukmo"]') === RED);
   const top = await layout(page), head = await page.evaluate(() => document.querySelector('#cloudHHour > .on').firstElementChild.innerText === formatDateHour(processed.times[1]));
   await select(page, 4); l = await summary(page);
-  ok('a ceiling only above: almost no cloud up to the altitude, the ceiling in the model\'s line, not red', l.head[1] === 'Almost no cloud up to your 400 m' && l.dwd === 'DWD ICON: ceiling ~600 m, above your 400 m' && l.ukmo === 'UK Met Office: ceiling ~800 m, above your 400 m' && await page.locator('#cloudHHour > .on .cloudh-red').count() === 0, l);
+  ok('a ceiling only above: almost no cloud up to the altitude, the ceiling in the model\'s line, not red', l.head[1] === 'Ground to 400 m: almost no cloud' && l.dwd === 'DWD ICON: ceiling ~600 m, above 400 m' && l.ukmo === 'UK Met Office: ceiling ~800 m, above 400 m' && await page.locator('#cloudHHour > .on .cloudh-red').count() === 0, l);
   ok('the summary has its date and no layout jump from hour to hour', head && await layout(page) === top);
   await select(page, 8); l = await summary(page); await heightsAt(8);
-  ok('cloud only under the altitude: blocked too', l.head[1] === 'Low ceiling possible, ~100 m (2 of 3 models): at or below your 400 m, no view of the ground' && l.mf === 'Météo-France: almost no cloud (up to 0%), no data under 200 m' && l.dwd === 'DWD ICON: ceiling ~100 m' && l.rh === humid(400, 8), l);
+  ok('cloud only under the altitude: blocked too', l.head[1] === 'Ground to 400 m: possible cloud, ceiling ~100 m (2 of 3 models)' && l.mf === 'Météo-France: almost no cloud (up to 0%), no data under 200 m' && l.dwd === 'DWD ICON: ceiling ~100 m' && l.rh === humid(400, 8), l);
   await select(page, 20); l = await summary(page);
   ok('none: "almost no cloud"; no data in the lowest rows said', l.head[0] === 'none' && l.dwd === 'DWD ICON: almost no cloud (up to 0%)' && l.mf === 'Météo-France: almost no cloud (up to 0%), no data under 200 m' && await layout(page) === top, l);
   ok('no "clear", "safe", "likely" or "probability" anywhere in the block', !/clear|safe|likely|probab/i.test(await page.locator('#cloudHBody').innerText()));
@@ -213,11 +213,11 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   for (const h of [120, 10]) {
     await I(h => setFlightHeight(h), h); await page.waitForTimeout(900);
     await select(page, 8); l = await summary(page); await heightsAt(8);
-    ok(`flight altitude ${h} m: cloud at it`, l.head[1] === (h === 10 ? 'Low ceiling possible, ~10 m (1 of 2 models): at or below your 10 m, no view of the ground' : low(100, h)) && l.ukmo === `UK Met Office: ceiling ~${Math.min(100, h)} m` && l.mf === 'Météo-France: no data' && l.rh === humid(h, 8), { l, want: humid(h, 8) });
+    ok(`flight altitude ${h} m: cloud at it`, l.head[1] === (h === 10 ? 'Ground to 10 m: possible cloud, ceiling ~10 m (1 of 2 models)' : low(100, h)) && l.ukmo === `UK Met Office: ceiling ~${Math.min(100, h)} m` && l.mf === 'Météo-France: no data' && l.rh === humid(h, 8), { l, want: humid(h, 8) });
   }
   await I(() => setFlightHeight(120)); await page.waitForTimeout(700);
   await select(page, 1); l = await summary(page);
-  ok('no data at the altitude, under a ceiling: "cloud from ~200 m or less"; ceilings above the altitude do not make the headline', l.mf === 'Météo-France: cloud from ~200 m or less, no data at your 120 m' && l.head[1] === 'Almost no cloud up to your 120 m' && await paint(page, '[data-cloudh-line="mf"]') !== RED, l);
+  ok('no data at the altitude, under a ceiling: "cloud from ~200 m or less"; ceilings above the altitude do not make the headline', l.mf === 'Météo-France: cloud from ~200 m or less, no data at 120 m' && l.head[1] === 'Ground to 120 m: almost no cloud' && await paint(page, '[data-cloudh-line="mf"]') !== RED, l);
   ok('no cloud request for another flight altitude', reqs() === 1, reqs());
   await I(() => setFlightHeight(120)); await page.waitForTimeout(700);
   const dash = await I(() => { const g = document.querySelector('[data-cloudh-grid="dwd"]').getBoundingClientRect(), y = document.querySelector('[data-cloudh-grid="dwd"] .cloudh-flight').getBoundingClientRect(), c = r => { const x = document.querySelector(`[data-cloudh-grid="dwd"] [data-cloudh-row="${r}"]`).getBoundingClientRect(); return (x.top + x.bottom) / 2; }; return { y: (y.top + y.bottom) / 2, want: c(100) + (c(200) - c(100)) * 0.2 }; });
@@ -380,15 +380,21 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   await select(page, 2); l = await summary(page);
   ok('cloud in the lowest layer is fog', l.dwd === 'DWD ICON: ceiling ~0 m (fog)', l.dwd);
   await select(page, 4); l = await summary(page);
-  ok('a ceiling only above the altitude: at the layer\'s edge', l.dwd === 'DWD ICON: partial, up to 30% at 20–60 m, ceiling ~650 m' && l.ground === 'Cloud between you and the ground: 30%', l.dwd);
+  ok('a ceiling only above the altitude: at the layer\'s edge', l.dwd === 'DWD ICON: partial, up to 30% at 20–60 m, ceiling ~650 m' && l.ground === 'Cloud cover from the ground to 400 m: 30%', l.dwd);
   await select(page, 5); l = await summary(page);
-  ok('a layer that starts at the altitude is above it', l.dwd === 'DWD ICON: ceiling ~400 m, above your 400 m', l.dwd);
+  ok('a layer that starts at the altitude is above it', l.dwd === 'DWD ICON: ceiling ~400 m, above 400 m', l.dwd);
   await page.click('[data-window="72"]'); await page.waitForTimeout(700); await select(page, 49);
   const last = await I(() => dwdLayers(processed.times[49]).length + ',' + dwdLayers(processed.times[50]).length);
   await select(page, 60); l = await summary(page);
   ok('past the run\'s end: no layers, "no data", never an estimate', last === '14,0' && l.dwd === 'DWD ICON: no data' && await g.locator('[data-cloudh-row="400"] [data-cloudh-hour="60"][data-none]').count() === 1, { last, l: l.dwd });
   await I(() => loadCloudHeights()); await page.waitForTimeout(300);
   ok('not asked again within 30 min', log.dwdReq.length === 1, log.dwdReq);
+  const run = () => I(() => { const e = document.querySelector('[data-cloudh-run]'); return [e.dataset.cloudhRun, e.innerText.trim(), getComputedStyle(e).color]; });
+  const age = h => I(h => { dwdTile().runMs = Date.now() - h * 3600e3; renderDwdAge(); }, h);
+  const kept = await I(() => dwdTile().runMs), ages = [];
+  for (const h of [5.9, 6.1, 13]) { await age(h); ages.push(await run()); }
+  ok('a run over 6 h old: its age, highlighted; not before', ages[0][0] === '' && !/old/.test(ages[0][1]) && ages[1][0] === 'old' && /, 6 h old\)$/.test(ages[1][1]) && ages[1][2] !== ages[0][2] && /, 13 h old\)$/.test(ages[2][1]), ages);
+  await I(ms => { dwdTile().runMs = ms; renderDwdAge(); }, kept);
   tile = () => null;
   await I(() => loadCloudHeights({ force: true })); await page.waitForTimeout(500);
   ok('a failed Refresh keeps the layers read before', log.dwdReq.length === 2 && await g.count() === 1);
@@ -423,7 +429,7 @@ for (const [name, fail] of [['an error', { status: 500, reason: 'cloud boom <b>x
   await select(page, 1);
   const l0 = await summary(page);
   ok(`${name}: the reason above the first grid, the humidity grid and line still there, the cover asked there without data, ICON's own layers still there`, (await err()).includes(`(${fail.reason})`) && await I(() => !!(document.querySelector('[data-cloudh-error]').compareDocumentPosition(document.querySelector('[data-cloudh-grid]')) & Node.DOCUMENT_POSITION_FOLLOWING))
-    && await color(page, 'rh', 400, 1) === shade(100) && await color(page, 'ukmo', 400, 1) === null && l0.head[1] === 'Low ceiling, ~300 m: at or below your 400 m, no view of the ground' && l0.dwd === 'DWD ICON: ceiling ~300 m' && l0.ukmo === 'UK Met Office: no data' && /^Humidity: up to 99% at \d+ m/.test(l0.rh), { e: await err(), l0 });
+    && await color(page, 'rh', 400, 1) === shade(100) && await color(page, 'ukmo', 400, 1) === null && l0.head[1] === 'Ground to 400 m: cloud, ceiling ~300 m' && l0.dwd === 'DWD ICON: ceiling ~300 m' && l0.ukmo === 'UK Met Office: no data' && /^Humidity: up to 99% at \d+ m/.test(l0.rh), { e: await err(), l0 });
   await I(async () => { await loadForecast(); await loadForecast(); }); await page.click('[data-window="48"]'); await toggle(page); await toggle(page);
   ok(`${name}: not asked again on automatic loads or reopening`, reqs() === 1, reqs());
   await I(() => { CLOUDH.fails.forEach(f => { f.at -= 31 * 60e3; }); return loadForecast(); }); await page.waitForTimeout(500);
@@ -475,29 +481,29 @@ for (const [name, fail] of [['an error', { status: 500, reason: 'cloud boom <b>x
   const at = async k => { await select(page, k); return summary(page); };
   const lineColors = () => Promise.all(['dwd', 'ukmo', 'mf'].map(m => paint(page, `[data-cloudh-line="${m}"]`)));
   let l = await at(1), c = await columns(page);
-  ok('the owner\'s case: one model of three has the ceiling, each model\'s own line, no averaging', l.head[1] === 'Low ceiling possible, ~100 m (1 of 3 models): at or below your 600 m, no view of the ground' && l.dwd === 'DWD ICON: almost no cloud (up to 4%)' && l.ukmo === 'UK Met Office: ceiling ~100 m' && l.mf === 'Météo-France: partial, up to 47% at 100 m' && l.rh === 'Humidity: up to 99% at 100 m (UK Met Office)', l);
-  ok('its values: UK Met Office 89 % red, Météo-France 47 % amber, ICON 4 % muted; the humidity the higher, white, not red', c.ukmo.text.at(-1) === '89%' && c.ukmo.color.at(-1) === RED && c.mf.text.at(-1) === '47%' && c.mf.color.at(-1) === AMBER && c.dwd.text.at(-1) === '4%' && c.dwd.color.at(-1) === MUTED && l.ground === 'Cloud between you and the ground: 4%' && c.rh.text.at(-1) === '99%' && c.rh.color.at(-1) === WHITE, c);
+  ok('the owner\'s case: one model of three has the ceiling, each model\'s own line, no averaging', l.head[1] === 'Ground to 600 m: possible cloud, ceiling ~100 m (1 of 3 models)' && l.dwd === 'DWD ICON: almost no cloud (up to 4%)' && l.ukmo === 'UK Met Office: ceiling ~100 m' && l.mf === 'Météo-France: partial, up to 47% at 100 m' && l.rh === 'Humidity: up to 99% at 100 m (UK Met Office)', l);
+  ok('its values: UK Met Office 89 % red, Météo-France 47 % amber, ICON 4 % muted; the humidity the higher, white, not red', c.ukmo.text.at(-1) === '89%' && c.ukmo.color.at(-1) === RED && c.mf.text.at(-1) === '47%' && c.mf.color.at(-1) === AMBER && c.dwd.text.at(-1) === '4%' && c.dwd.color.at(-1) === MUTED && l.ground === 'Cloud cover from the ground to 600 m: 4%' && c.rh.text.at(-1) === '99%' && c.rh.color.at(-1) === WHITE, c);
   const colors = await lineColors();
   ok('headline and lines in their colours', await paint(page, '[data-cloudh-headline]') === RED && ![RED, AMBER].includes(colors[0]) && colors[1] === RED && colors[2] === AMBER, colors);
   l = await at(2);
-  ok('all blocked; humidity from the other model when it is higher', l.head[0] === 'all' && l.head[1] === 'Low ceiling, ~100 m: at or below your 600 m, no view of the ground' && /\(DWD ICON\)$/.test(l.rh), l);
+  ok('all blocked; humidity from the other model when it is higher', l.head[0] === 'all' && l.head[1] === 'Ground to 600 m: cloud, ceiling ~100 m' && /\(DWD ICON\)$/.test(l.rh), l);
   l = await at(3);
-  ok('only partial: amber', l.head[1] === 'Partial cloud at or below your 600 m: the ground may be hidden in places' && l.ukmo === 'UK Met Office: partial, up to 30% at 100 m' && await paint(page, '[data-cloudh-headline]') === AMBER, l);
+  ok('only partial: amber', l.head[1] === 'Ground to 600 m: partial cloud' && l.ukmo === 'UK Met Office: partial, up to 30% at 100 m' && await paint(page, '[data-cloudh-headline]') === AMBER, l);
   l = await at(4);
-  ok('almost none', l.head[1] === 'Almost no cloud up to your 600 m' && l.dwd === 'DWD ICON: almost no cloud (up to 4%)' && ![RED, AMBER].includes(await paint(page, '[data-cloudh-headline]')), l);
+  ok('almost none', l.head[1] === 'Ground to 600 m: almost no cloud' && l.dwd === 'DWD ICON: almost no cloud (up to 4%)' && ![RED, AMBER].includes(await paint(page, '[data-cloudh-headline]')), l);
   l = await at(5); c = await columns(page);
-  ok('a ceiling only above: said per model, white in the grid', l.head[0] === 'none' && l.dwd === 'DWD ICON: ceiling ~800 m, above your 600 m' && c.dwd.color[1] === WHITE, { l, c: c.dwd });
+  ok('a ceiling only above: said per model, white in the grid', l.head[0] === 'none' && l.dwd === 'DWD ICON: ceiling ~800 m, above 600 m' && c.dwd.color[1] === WHITE, { l, c: c.dwd });
   l = await at(6);
-  ok('a model without data: said in its line, not counted', l.mf === 'Météo-France: no data' && l.head[1] === 'Almost no cloud up to your 600 m', l);
+  ok('a model without data: said in its line, not counted', l.mf === 'Météo-France: no data' && l.head[1] === 'Ground to 600 m: almost no cloud', l);
   l = await at(7);
   ok('no data at all', l.head[0] === 'nodata' && l.head[1] === 'No cloud data for this hour' && [l.dwd, l.ukmo, l.mf].every(x => x.endsWith(': no data')), l);
   l = await at(9);
-  ok('"or less" with no data under the ceiling', l.ukmo === 'UK Met Office: ceiling ~200 m or less' && l.head[1] === 'Low ceiling possible, ~200 m or less (1 of 3 models): at or below your 600 m, no view of the ground', l);
+  ok('"or less" with no data under the ceiling', l.ukmo === 'UK Met Office: ceiling ~200 m or less' && l.head[1] === 'Ground to 600 m: possible cloud, ceiling ~200 m or less (1 of 3 models)', l);
   l = await at(10);
   ok('partial with a ceiling above and no data in the lowest rows', l.mf === 'Météo-France: partial, up to 30% at 200 m, ceiling ~800 m, no data under 200 m', l);
 
   // Three languages: the texts, the room for them, nothing beyond the card.
-  const words = { en: /^Low ceiling possible, ~100 m \(1 of 3 models\)/, uk: /^Можлива низька межа хмар, ~100 м \(1 з 3 моделей\): на ваших 600 м або нижче, землю не видно$/, 'pt-BR': /^Possível teto baixo, ~100 m \(1 de 3 modelos\): na altura do seu voo \(600 m\) ou abaixo, sem visão do solo$/ };
+  const words = { en: /^Ground to 600 m: possible cloud, ceiling ~100 m \(1 of 3 models\)$/, uk: /^Від землі до 600 м: можливі хмари, нижня межа ~100 м \(1 з 3 моделей\)$/, 'pt-BR': /^Do solo a 600 m: possíveis nuvens, teto ~100 m \(1 de 3 modelos\)$/ };
   for (const [lang, want] of Object.entries(words)) {
     await page.selectOption('#langSelect', lang); await page.waitForTimeout(700);
     for (const width of [360, 390, 768, 1280]) {
