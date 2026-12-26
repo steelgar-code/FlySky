@@ -6965,7 +6965,7 @@
         }
 
         // ================= Location & Favorites =================
-        function selectLocation(loc) {
+        function setLocation(loc) {
             state.location = {
                 name: loc.name,
                 latitude: loc.latitude,
@@ -6977,12 +6977,58 @@
             };
             saveSettings();
             processed = null;
+        }
+
+        function selectLocation(loc) {
+            setLocation(loc);
             processForecast();
             renderAll();
             loadForecast();
+            locationChanged();
+        }
+
+        // Tells the map and the hazard alerts.
+        function locationChanged() {
             if (window.FlySkyMap) window.FlySkyMap.onLocationChange();
             if (window.FlySkyHazard) window.FlySkyHazard.onLocationChange();
             else if (hazardEnabled()) loadHazard();
+        }
+
+        // ---- "?city=Zaporizhzhya" in the address: opens on that place, like picking it in
+        // the search. Latin names are looked up in English only (Ukrainian finds a village
+        // for "Zaporizhzhia"), Cyrillic ones in Ukrainian, then Russian. Of places with
+        // exactly that name, else of all found, the one with most people. Not found: the last
+        // place stays, with a message. The parameter is then removed, so that a reload keeps
+        // a place picked later; after a network error it stays, and a reload tries again.
+        const cityFromUrl = () => (new URLSearchParams(window.location.search).get('city') || '').trim();
+
+        async function openCityFromUrl(city) {
+            const before = state.location;
+            const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const most = list => list.reduce((a, b) => (!a || (b.population || 0) > (a.population || 0) ? b : a), null);
+            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
+            try {
+                let found = null;
+                for (const language of /[\u0400-\u04ff]/.test(city) ? ['uk', 'ru'] : ['en']) {
+                    const res = await fetch(`${GEOCODING_URL}?${new URLSearchParams({ name: city, count: 10, language, format: 'json' })}`, { signal: controller.signal });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const list = ((await res.json()).results || []).filter(isValidLocation);
+                    found = most(list.filter(r => plain(r.name) === plain(city))) || most(list);
+                    if (found) break;
+                }
+                const url = new URL(window.location.href);
+                url.searchParams.delete('city');
+                history.replaceState(history.state, '', url);
+                if (state.location !== before) return;   // picked by hand meanwhile
+                if (!found) { showToast(`${t('searchNoResults')}: ${city}`, 'warning'); return; }
+                setLocation(found);
+                locationChanged();
+            } catch (err) {
+                console.error('FlySky: geocoding failed.', err);
+                showToast(`${t('toastSearchError')}: ${city}`, 'warning');
+            } finally {
+                clearTimeout(timer);
+            }
         }
 
         function toggleFavorite() {
@@ -7332,14 +7378,23 @@
             setupFullscreen();
             // The saved forecast comes from IndexedDB (a few ms); give up on it
             // after 2 s rather than hold the app.
-            state.loading = !!state.location;
-            renderAll();
-            Promise.race([restoreForecast(), new Promise(r => setTimeout(r, 2000))]).catch(() => {}).finally(() => {
-                state.loading = false;
-                processForecast();
+            const start = () => {
+                state.loading = !!state.location;
                 renderAll();
-                loadForecast();
-            });
+                Promise.race([restoreForecast(), new Promise(r => setTimeout(r, 2000))]).catch(() => {}).finally(() => {
+                    state.loading = false;
+                    processForecast();
+                    renderAll();
+                    loadForecast();
+                });
+            };
+            // A city in the address first: nothing is asked for the last place then.
+            const city = cityFromUrl();
+            if (city) {
+                state.loading = true;
+                renderAll();
+                openCityFromUrl(city).finally(start);
+            } else start();
             // Keep the window sliding forward with the hour while the page stays
             // open. Not while the map is shown: the forecast catches up when
             // it is opened again (setView).
