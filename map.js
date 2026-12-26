@@ -418,15 +418,24 @@
             mapWindForecast: 'Forecast wind for {time} · latest satellite image',
             mapWindForecastClear: 'Back to the image time',
             mapProbeModelsN: 'Models (median of {n})',
-            mapVsRain: 'Rain: sat vs models',
-            mapVsCloud: 'Low cloud: sat vs models',
+            mapVsRain: 'Rain: sat vs models, ±1 h',
+            mapVsCloud: 'Low cloud: sat vs models, ±1 h',
             mapVsRainWet: 'satellite: rain within 10 km',
             mapVsRainDry: 'satellite: no rain within 15 km',
+            mapVsRainDryLowQ: 'satellite: no rain seen, low quality',
+            mapVsRainWetLowQ: 'satellite: rain within 10 km, low quality',
             mapVsLow: 'satellite: likely fog / low cloud',
             mapVsClear: 'satellite: no low cloud',
             mapVsAll: 'all {n} models agree',
-            mapVsDry: 'dry',
-            mapVsLowPct: 'low clouds {v}%',
+            mapVsMost: 'most models agree',
+            mapVsMostNot: 'most models disagree',
+            mapVsDiffer: 'models differ',
+            mapVsNoRain: 'no rain',
+            mapVsLightRain: 'light rain',
+            mapVsSomeRain: 'rain',
+            mapVsCloudPct: 'cloud',
+            mapVsNoData: 'no data',
+            mapVsOf: '{g}: {k} of {n}',
             rtTool: "Flight time calculator",
             rtTitle: "Flight time",
             rtSwap: "Swap A and B",
@@ -708,15 +717,24 @@
             mapWindForecast: 'Прогноз вітру на {time} · останній супутниковий знімок',
             mapWindForecastClear: 'Повернутися до часу знімка',
             mapProbeModelsN: 'Моделі (медіана з {n})',
-            mapVsRain: 'Опади: супутник і моделі',
-            mapVsCloud: 'Низька хмарність: супутник і моделі',
+            mapVsRain: 'Опади: супутник і моделі, ±1 год',
+            mapVsCloud: 'Низька хмарність: супутник і моделі, ±1 год',
             mapVsRainWet: 'супутник: опади в межах 10 км',
             mapVsRainDry: 'супутник: опадів у межах 15 км немає',
+            mapVsRainDryLowQ: 'супутник: опадів не видно, низька якість',
+            mapVsRainWetLowQ: 'супутник: опади в межах 10 км, низька якість',
             mapVsLow: 'супутник: ймовірно туман / низька хмарність',
             mapVsClear: 'супутник: низької хмарності немає',
-            mapVsAll: 'усі {n} моделей згодні',
-            mapVsDry: 'сухо',
-            mapVsLowPct: 'низька хмарність {v}%',
+            mapVsAll: 'усі моделі згодні ({n})',
+            mapVsMost: 'більшість моделей згодна',
+            mapVsMostNot: 'більшість моделей не згодна',
+            mapVsDiffer: 'моделі розходяться',
+            mapVsNoRain: 'без опадів',
+            mapVsLightRain: 'слабкі опади',
+            mapVsSomeRain: 'опади',
+            mapVsCloudPct: 'хмарність',
+            mapVsNoData: 'немає даних',
+            mapVsOf: '{g}: {k} з {n}',
             rtTool: "Калькулятор часу польоту",
             rtTitle: "Час польоту",
             rtSwap: "Поміняти A і B",
@@ -998,15 +1016,24 @@
             mapWindForecast: 'Vento previsto para {time} · imagem de satélite mais recente',
             mapWindForecastClear: 'Voltar ao horário da imagem',
             mapProbeModelsN: 'Modelos (mediana de {n})',
-            mapVsRain: 'Chuva: satélite x modelos',
-            mapVsCloud: 'Nuvem baixa: satélite x modelos',
+            mapVsRain: 'Chuva: satélite x modelos, ±1 h',
+            mapVsCloud: 'Nuvem baixa: satélite x modelos, ±1 h',
             mapVsRainWet: 'satélite: chuva a até 10 km',
             mapVsRainDry: 'satélite: sem chuva a até 15 km',
+            mapVsRainDryLowQ: 'satélite: nenhuma chuva vista, baixa qualidade',
+            mapVsRainWetLowQ: 'satélite: chuva a até 10 km, baixa qualidade',
             mapVsLow: 'satélite: provável nevoeiro / nuvem baixa',
             mapVsClear: 'satélite: sem nuvem baixa',
             mapVsAll: 'todos os {n} modelos concordam',
-            mapVsDry: 'seco',
-            mapVsLowPct: 'nuvens baixas {v}%',
+            mapVsMost: 'a maioria dos modelos concorda',
+            mapVsMostNot: 'a maioria dos modelos discorda',
+            mapVsDiffer: 'os modelos divergem',
+            mapVsNoRain: 'sem chuva',
+            mapVsLightRain: 'chuva fraca',
+            mapVsSomeRain: 'chuva',
+            mapVsCloudPct: 'nuvens',
+            mapVsNoData: 'sem dados',
+            mapVsOf: '{g}: {k} de {n}',
             rtTool: "Calculadora de tempo de voo",
             rtTitle: "Tempo de voo",
             rtSwap: "Trocar A e B",
@@ -3397,49 +3424,82 @@
         };
     }
 
-    // Each model against the satellite, an hour either side of the image:
-    // [{ check, sat, agree: [names], disagree: [{ name, note }] }].
+    // Below this quality (%) the satellite's rain rate settles nothing: no green or amber.
+    // (2026-12: 100 over clear places, about 18-35 under winter cloud.)
+    const RAIN_QUALITY_MIN = 30;
+
+    function satRainLowQuality(res) {
+        const r = res.rain && res.rain.status === 'fulfilled' && res.rain.value && res.rain.value.props;
+        const q = r ? r.Quality_index ?? r.quality_index : null;
+        return Number.isFinite(q) && q < RAIN_QUALITY_MIN;
+    }
+
+    // All models against the satellite, an hour either side of the image: [{ check, sat, lowQ,
+    // verdict, n, groups: [{ id, names, min, max }] }]. Every model is in one group (its
+    // amount in those hours; 'none': no data). verdict: 'all' | 'most' | 'not' (most
+    // contradict the satellite) | 'differ' | null (nothing to say: low quality, or all in
+    // the group that fits neither).
     function compareModels(res) {
         const m = res.model && res.model.status === 'fulfilled' ? res.model.value : null;
         if (!m || !m.ids.length) return [];
         const hours = modelHours(res.tm);
-        const inch = state.precipUnit === 'inch';
-        const mm = v => v;   // the data is in mm
-        const fmtP = v => `${(inch ? v / 25.4 : v).toLocaleString(currentLang, { maximumFractionDigits: inch ? 2 : 1, minimumFractionDigits: inch ? 2 : 1 })} ${inch ? 'in' : 'mm'}`;
-        const out = [];
-        const around = (hr, v) => {
-            const target = v === 'precipitation' ? hours.closing : hours.at;
+        const around = (hr, v, target, pick) => {
             const i = hr.time.findIndex(x => x.slice(0, 13) === target);
             if (i < 0 || !hr[v]) return null;
             const vals = [hr[v][i - 1], hr[v][i], hr[v][i + 1]].filter(Number.isFinite);
-            return vals.length ? { now: hr[v][i], min: Math.min(...vals), max: Math.max(...vals) } : null;
+            return vals.length ? pick(...vals) : null;
         };
-        const run = (check, sat, judge) => {
-            if (!sat) return;
-            const row = { check, sat, agree: [], disagree: [] };
+        // groups: [id, from] in rising order; fits / against: the ids that do and don't match.
+        const run = (check, sat, lowQ, value, groups, fits, against) => {
+            const row = { check, sat, lowQ, n: m.ids.length, groups: [] };
+            const by = {};
             m.ids.forEach(id => {
-                const verdict = judge(m.per[id]);
-                if (!verdict) return;
-                if (verdict.ok) row.agree.push(readoutModelName(id));
-                else row.disagree.push({ name: readoutModelName(id), note: verdict.note });
+                const v = value(m.per[id]);
+                const g = v === null ? 'none' : groups.filter(([, from]) => v >= from).pop()[0];
+                const e = by[g] || (by[g] = { id: g, names: [], min: v, max: v });
+                e.names.push(readoutModelName(id));
+                if (v !== null) { e.min = Math.min(e.min, v); e.max = Math.max(e.max, v); }
             });
-            if (row.agree.length || row.disagree.length) out.push(row);
+            row.groups = groups.map(([id]) => by[id]).concat(by.none).filter(Boolean);
+            const count = ids => ids.reduce((k, id) => k + (by[id] ? by[id].names.length : 0), 0);
+            const known = row.n - count(['none']);
+            if (!known) return null;
+            const yes = count(fits), no = count(against);
+            row.verdict = !lowQ && yes === row.n ? 'all' : !lowQ && yes > known / 2 ? 'most' : !lowQ && no > known / 2 ? 'not'
+                : yes <= known / 2 && row.groups.filter(g => g.id !== 'none').length > 1 ? 'differ' : null;
+            return row;
         };
-        run('rain', satRainState(res), hr => {
-            const p = around(hr, 'precipitation');
-            if (!p) return null;
-            if (satRainState(res) === 'wet') return mm(p.max) >= 0.1 ? { ok: true } : { ok: false, note: t('mapVsDry') };
-            if (mm(p.max) < 0.1) return { ok: true };
-            return Number.isFinite(p.now) && mm(p.now) >= 1 ? { ok: false, note: fmtP(p.now) } : null;
+        const rain = satRainState(res), cloud = satCloudState(res);
+        return [
+            // Light rain (under 1 mm) neither fits nor contradicts "no rain": satellites often miss it.
+            rain && run('rain', rain, satRainLowQuality(res), hr => around(hr, 'precipitation', hours.closing, Math.max),
+                [['dry', 0], ['light', 0.1], ['wet', 1]], rain === 'wet' ? ['light', 'wet'] : ['dry'], rain === 'wet' ? ['dry'] : ['wet']),
+            cloud && run('cloud', cloud, false, hr => around(hr, 'cloud_cover_low', hours.at, cloud === 'low' ? Math.max : Math.min),
+                [['little', 0], ['some', 30], ['much', 60]], [cloud === 'low' ? 'much' : 'little'], [cloud === 'low' ? 'little' : 'much'])
+        ].filter(Boolean);
+    }
+
+    // One comparison as text: the satellite, the verdict, then how many models say what.
+    function compareHtml(c) {
+        const inch = state.precipUnit === 'inch', d = inch ? 2 : 1;
+        const num = v => (inch ? v / 25.4 : v).toLocaleString(currentLang, { maximumFractionDigits: d, minimumFractionDigits: d });
+        const unit = inch ? ' in' : ' mm';
+        const sat = t(c.check === 'rain' ? (c.sat === 'wet' ? 'mapVsRainWet' : 'mapVsRainDry') + (c.lowQ ? 'LowQ' : '') : (c.sat === 'low' ? 'mapVsLow' : 'mapVsClear'));
+        const [cls, icon, key] = { all: ['text-emerald-300', 'fa-check', 'mapVsAll'], most: ['text-emerald-300', 'fa-check', 'mapVsMost'], not: ['text-amber-300 font-semibold', 'fa-xmark', 'mapVsMostNot'], differ: ['text-slate-400', 'fa-not-equal', 'mapVsDiffer'] }[c.verdict] || [];
+        const name = { dry: 'mapVsNoRain', light: 'mapVsLightRain', wet: 'mapVsSomeRain', none: 'mapVsNoData' };
+        const pct = { little: '<30%', some: '30–59%', much: '≥60%' };
+        const groups = c.groups.map((g, i) => {
+            const label = pct[g.id] ? `${i ? '' : t('mapVsCloudPct') + ' '}${pct[g.id]}` : t(name[g.id]);
+            const amounts = g.id === 'light' || g.id === 'wet' ? [...new Set([num(g.min), num(g.max)])].join('–') + unit : '';
+            // Names only where few differ from the rest.
+            const names = c.groups.length > 1 && g.names.length <= 2 ? g.names.join(', ') : '';
+            const more = [names, amounts].filter(Boolean).join(' ');
+            return (i ? `${label}: ${g.names.length}` : t('mapVsOf', { g: label, k: g.names.length, n: c.n })) + (more ? ` (${more})` : '');
         });
-        run('cloud', satCloudState(res), hr => {
-            const c = around(hr, 'cloud_cover_low');
-            if (!c) return null;
-            const note = t('mapVsLowPct', { v: Math.round(c.now ?? c.max) });
-            if (satCloudState(res) === 'low') return c.max >= 60 ? { ok: true } : c.max < 30 ? { ok: false, note } : null;
-            return c.min <= 30 ? { ok: true } : c.min >= 70 ? { ok: false, note } : null;
-        });
-        return out;
+        const dot = ' <span class="text-slate-500">·</span> ';
+        return `<span data-vs="${c.check}" data-vs-verdict="${c.verdict || ''}"><span class="text-slate-300">${h(sat)}</span>${
+            key && c.n > 1 ? `${dot}<span class="${cls}"><i class="fa-solid ${icon} mr-0.5"></i>${h(t(key, { n: c.n }))}</span>` : ''}${
+            c.verdict === 'all' && c.n > 1 ? '' : dot + groups.map(g => `<span class="text-slate-300">${h(g)}</span>`).join(dot)}</span>`;
     }
 
     function precipTimeFor(name, tm) {
@@ -3665,11 +3725,8 @@
                 if (windHtml) rows += row('fa-wind', t('mapProbeWind'), windHtml);
                 // Satellite vs each model: shown where a check could be made.
                 compareModels(res).forEach(c => {
-                    const satText = t(c.check === 'rain' ? (c.sat === 'wet' ? 'mapVsRainWet' : 'mapVsRainDry') : (c.sat === 'low' ? 'mapVsLow' : 'mapVsClear'));
-                    const agree = c.agree.length ? `<span class="text-emerald-300"><i class="fa-solid fa-check mr-0.5"></i>${h(c.disagree.length ? c.agree.join(', ') : t('mapVsAll', { n: c.agree.length }))}</span>` : '';
-                    const dis = c.disagree.length ? `<span class="text-amber-300 font-semibold"><i class="fa-solid fa-xmark mr-0.5"></i>${h(c.disagree.map(d => `${d.name} (${d.note})`).join(', '))}</span>` : '';
-                    rows += row(c.check === 'rain' ? 'fa-scale-balanced' : 'fa-scale-balanced', t(c.check === 'rain' ? 'mapVsRain' : 'mapVsCloud'),
-                        `<span class="text-slate-300">${h(satText)}</span> <span class="text-slate-500">·</span> ${[agree, dis].filter(Boolean).join(' <span class="text-slate-500">·</span> ')}`);
+                    // Long: the text runs on under its label, over the full width.
+                    rows += `<div class="flex items-start gap-2"><i class="fa-solid fa-scale-balanced w-3.5 mt-0.5 text-center text-slate-500"></i><span class="min-w-0"><span class="text-slate-400">${h(t(c.check === 'rain' ? 'mapVsRain' : 'mapVsCloud'))}:</span> ${compareHtml(c)}</span></div>`;
                 });
             }
         }

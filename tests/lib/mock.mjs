@@ -132,11 +132,12 @@ export async function routeAll(page, opts = {}) {
       const u = new URL(url);
       const lats = u.searchParams.get('latitude').split(','), lons = u.searchParams.get('longitude').split(',');
       const start = Math.floor(testNow() / 86400e3) * 86400e3 - 86400e3;
-      const series = (lat, lon) => { const time = [], c = [], v = [], pr = [], ws = [], wd = [], wg = [], ws9 = [], wd9 = [];
+      const series = (lat, lon, id) => { const time = [], c = [], v = [], pr = [], ws = [], wd = [], wg = [], ws9 = [], wd9 = [];
         for (let i = 0; i < 72; i++) { time.push(new Date(start + i * 3600e3).toISOString().slice(0, 16)); c.push(85); v.push(400); pr.push(0.2);
           ws.push(+(3 + Math.abs(lat - 48) * 1.5).toFixed(1)); wd.push(225); wg.push(9.5); ws9.push(+(8 + Math.abs(lon - 30)).toFixed(1)); wd9.push(270);
-          // opts.pointValue(variable, time) → a value for that timestamp (undefined: the default).
-          if (opts.pointValue) [['precipitation', pr], ['wind_gusts_10m', wg]].forEach(([n, a]) => { const x = opts.pointValue(n, time[i]); if (x !== undefined) a[i] = x; }); }
+          // opts.pointValue(variable, time) → a value for that timestamp (undefined: the default; null: no data);
+          // with several models also (…, model id), low cloud included.
+          if (opts.pointValue) [['precipitation', pr], ['wind_gusts_10m', wg], ['cloud_cover_low', c]].forEach(([n, a]) => { const x = opts.pointValue(n, time[i], id); if (x !== undefined) a[i] = x; }); }
         return { time, cloud_cover_low: c, visibility: v, precipitation: pr, wind_speed_10m: ws, wind_direction_10m: wd, wind_gusts_10m: wg, wind_speed_925hPa: ws9, wind_direction_925hPa: wd9 }; };
       // Wind-arrow grid (no models: best_match); the crosshair readout names its models.
       if (lats.length > 1 || !u.searchParams.get('models')) {
@@ -156,10 +157,10 @@ export async function routeAll(page, opts = {}) {
       const ids = (u.searchParams.get('models') || '').split(',').filter(Boolean);
       if (ids.length > 1) {
         const hourly = { time: series(+lats[0], +lons[0]).time };
-        ids.forEach((id, k) => { const one = series(+lats[0], +lons[0]); Object.keys(one).forEach(v => { if (v !== 'time') hourly[`${v}_${id}`] = one[v].map(x => (v === 'cloud_cover_low' ? x + (k - 2) * 2 : x)); }); });
+        ids.forEach((id, k) => { const one = series(+lats[0], +lons[0], id); Object.keys(one).forEach(v => { if (v !== 'time') hourly[`${v}_${id}`] = one[v].map(x => (v === 'cloud_cover_low' && !opts.pointValue ? x + (k - 2) * 2 : x)); }); });
         return route.fulfill({ json: { hourly } });
       }
-      return route.fulfill({ json: { hourly: series(+lats[0], +lons[0]) } });
+      return route.fulfill({ json: { hourly: series(+lats[0], +lons[0], ids[0]) } });
     }
     if (url.includes('api.open-meteo.com/v1/forecast') && url.includes('models=') && url.includes('surface_pressure')) {
       // Icing requests (icing.js): the forecast view's (one location, the app's time zone) and the flight
@@ -320,9 +321,10 @@ export async function routeAll(page, opts = {}) {
       if (p.REQUEST === 'GetLegendGraphic' || /GetLegendGraphic/i.test(url)) { log.legend++; return route.fulfill({ body: png(120, 30, x => [x * 2, 80, 255 - x * 2, 255]), contentType: 'image/png', headers: cors }); }
       if (p.REQUEST === 'GetFeatureInfo') {
         log.gfi = (log.gfi || []).concat({ layer: p.QUERY_LAYERS, time: p.TIME, bbox: p.BBOX });
-        const props = /precip/.test(p.QUERY_LAYERS) ? { Instantaneous_rain_rate: 1.24, Quality_index: 60 }
+        const props = /precip/.test(p.QUERY_LAYERS) ? opts.rainProps || { Instantaneous_rain_rate: 1.24, Quality_index: 60 }
           : /clm/.test(p.QUERY_LAYERS) ? { RED_BAND: 1, GREEN_BAND: 192, BLUE_BAND: 1 }
           : /fog/.test(p.QUERY_LAYERS) ? (opts.gfiRgb ? { RED_BAND: opts.gfiRgb[0], GREEN_BAND: opts.gfiRgb[1], BLUE_BAND: opts.gfiRgb[2] } : { RED_BAND: 160, GREEN_BAND: 205, BLUE_BAND: 214 })
+          : /microphysics/.test(p.QUERY_LAYERS) && opts.dayRgb ? { RED_BAND: opts.dayRgb[0], GREEN_BAND: opts.dayRgb[1], BLUE_BAND: opts.dayRgb[2] }
           : { RED_BAND: 121, GREEN_BAND: 121, BLUE_BAND: 121 };
         return route.fulfill({ json: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: props }] }, headers: cors });
       }
@@ -354,7 +356,7 @@ export async function routeAll(page, opts = {}) {
           return route.fulfill({ body, contentType: 'image/png', headers: cors });
         }
         const body = png(w, hgt, (x, y) => isPrecip
-          ? ((x - w / 2) ** 2 + (y - hgt / 2) ** 2 < (w / 6) ** 2 ? [30, 120, 255, 200] : [0, 0, 0, 0])
+          ? (!opts.rainDry && (x - w / 2) ** 2 + (y - hgt / 2) ** 2 < (w / 6) ** 2 ? [30, 120, 255, 200] : [0, 0, 0, 0])
           : [shade, 200 - shade / 2, 255 - shade, 255]);
         return route.fulfill({ body, contentType: 'image/png', headers: cors });
       }
