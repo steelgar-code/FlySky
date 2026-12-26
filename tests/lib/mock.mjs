@@ -121,6 +121,12 @@ export async function routeAll(page, opts = {}) {
       log.dwdReq = (log.dwdReq || []).concat(name);
       return body ? route.fulfill({ json: body, headers: { 'Access-Control-Allow-Origin': '*' } }) : route.fulfill({ status: 404, body: '404: Not Found', headers: { 'Access-Control-Allow-Origin': '*' } });
     }
+    // opts.places(name, language) → the results, or null: an error. Logged in log.geoReq.
+    if (url.includes('geocoding-api') && opts.places) {
+      const q = new URL(url).searchParams, r = opts.places(q.get('name'), q.get('language'));
+      log.geoReq = (log.geoReq || []).concat(`${q.get('name')}|${q.get('language')}`);
+      return r ? route.fulfill({ json: { results: r } }) : route.fulfill({ status: 500, json: { error: true } });
+    }
     if (url.includes('geocoding-api')) return route.fulfill({ json: { results: [{ id: 1, name: 'Kyiv', latitude: 50.45, longitude: 30.52, country: 'Ukraine' }] } });
     if (url.includes('api.open-meteo.com/v1/forecast') && url.includes('past_days')) {
       const u = new URL(url);
