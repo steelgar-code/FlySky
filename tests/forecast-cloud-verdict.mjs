@@ -59,7 +59,7 @@ const near = (a, b) => Math.abs(a - b) < 0.001;
   h = await hour(6); ok('fog: the ceiling at the ground', h.check === 'bad' && /ceiling ~0 m \(fog\)/.test(h.main) && /^~0 m/.test(h.tile), h);
   h = await hour(60); ok('past the run\'s end: the low cloud alone', h.check === 'good' && h.low.v === 20, h);
   const L = await legend();
-  ok('legend: where low clouds come from, the layers\' rule, nothing missing', /Low clouds here are from DWD ICON \+ UK Met Office/.test(L) && /layers from the ground to 600 m, until Sun[^:]*\d\d:00: from 50% \(a ceiling\) not suitable/.test(L) && !/Not included/.test(L), L);
+  ok('legend: where low clouds come from, the layers\' rule, nothing missing', /Low clouds here are from DWD ICON \+ UK Met Office/.test(L) && new RegExp(`layers from the ground to 600 m, until (${[1, 2].map(d => new Date(testNow() + (d * 24 + 2) * 3600e3).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })).join('|')})[^:]*\\d\\d:00: from 50% \\(a ceiling\\) not suitable`).test(L) && !/Not included/.test(L), L);
   ok('the file asked once', (log.dwdReq || []).length === 1, log.dwdReq);
   const d = await page.evaluate(() => { const f = FLIGHT_FACTORS.find(x => x.key === 'cloud'), e = document.createElement('div'); e.innerHTML = factorDetailHtml(f, 0); return e.innerText.replace(/\s+/g, ' '); });
   ok('breakdown: the low cloud with its models, and the ceiling', /Low Cloud Cover \(DWD ICON \+ UK Met Office\): 20%/.test(d) && /cloud ceiling ~130 m/.test(d), d);
@@ -72,6 +72,17 @@ const near = (a, b) => Math.abs(a - b) < 0.001;
     await page.selectOption('#langSelect', lang); await page.waitForTimeout(500);
     h = await hour(0); ok(`${lang}: the reason and the tile`, re.test(h.main) && tileRe.test(h.tile), h);
   }
+  await ctx.close();
+}
+// ---- As the live ensembles are: AIFS and WeatherNext 2 have low cloud, ICON-EU and IFS do not
+{
+  const { ctx, page, hour, legend } = await open({ dwdTile: () => tile(cover), ensembleCloud: { ecmwf_aifs025: 10, google_weathernext2_ensemble: 80 } });
+  const votes = () => page.evaluate(() => { const o = {}; processed.flight.hours[nowIndex()].agree.models.forEach(m => { o[m.model] = m.share; }); return o; });
+  let h = await hour(0), v = await votes(), L = await legend();
+  ok('low cloud from the ensembles\' own members, no other source named, nothing missing', h.low.v === 45 && !/Low clouds here are from/.test(L) && !/Not included/.test(L), { h, L: L.slice(-300) });
+  ok('ceiling: ICON-EU votes by its layers, AIFS and WeatherNext 2 by their own, IFS as the three see it', h.check === 'bad' && /ceiling ~130 m/.test(h.main) && near(v.icon_eu_eps, 1) && near(v.google_weathernext2_ensemble, 1) && near(v.ecmwf_aifs025, 0) && near(v.ecmwf_ifs_europe_ensemble, 2 / 3) && near(h.shares.bad, 2 / 3), { v, shares: h.shares });
+  h = await hour(6 + 2);
+  ok('no cloud in ICON\'s layers: ICON-EU takes it as the others see it', h.check === 'marginal' && near(h.shares.bad, 0.5) && near(h.shares.good, 0.5), h);
   await ctx.close();
 }
 // ---- Only stricter: 100 % low cloud stays not suitable with ICON clear below the altitude; missing data
