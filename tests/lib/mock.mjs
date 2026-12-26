@@ -258,7 +258,9 @@ export async function routeAll(page, opts = {}) {
           const mem = k ? `_member${String(k).padStart(2, '0')}` : '';
           const ph = (mi * 7 + k) * 0.37;
           vars.forEach(v => {
-            if (ens && v === 'cloud_cover_low') return;
+            // Low cloud of the ensembles: opts.ensembleCloud = { model: % } (the live API, 2026-12: AIFS and
+            // WeatherNext 2 have it, ICON-EU and IFS answer with empty columns); default: none has it.
+            if (ens && v === 'cloud_cover_low') { if (opts.ensembleCloud) hourly[v + mem + suffix] = time.map(() => opts.ensembleCloud[m] ?? null); return; }
             hourly[v + mem + suffix] = time.map((_, i) => {
               const o = opts.forecastValue && opts.forecastValue(v, i - nowIdx, m, k);
               if (o !== undefined) return o;

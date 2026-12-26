@@ -3973,7 +3973,7 @@
             return t(d.state === 'old' ? 'dwdUnusedOld' : 'dwdUnusedMissing', { n: d.age });
         }
 
-        // Low cloud (%) of the icing check's models, for forecasts without it (the ensembles):
+        // Low cloud (%) of the icing check's models, for forecasts without it (ICON-EU and ECMWF IFS ensembles alone):
         // [{ model, values }] over the given hours.
         function lowCloudBackup(times) {
             if (!ICING.result || !ICING.data.key.startsWith(locationKey(state.location) + '|')) return [];
@@ -4122,9 +4122,10 @@
             hours.forEach((h, i) => {
                 const all = {}, byCheck = {};
                 const checked = Object.values(series).map(ser => ({ ser, c: memberChecks(ser, i) }));
-                // ICON's layers are ICON's own view only: the others keep theirs.
-                const iconCheck = (model, own) => (model === 'icon_seamless' && layers[i] ? stricter(own, layers[i].check) : own);
-                if (cloud && state.mode === 'deterministic') checked.forEach(({ ser, c }) => { c.cloud = iconCheck(ser.model, c.cloud); });
+                // ICON's layers are ICON's own view only: the others keep theirs. (The ICON-EU
+                // ensemble has no low cloud: with other ensembles that do, this is its vote on it.)
+                const iconCheck = (model, own) => (/^icon_(seamless|eu_eps)$/.test(model) && layers[i] ? stricter(own, layers[i].check) : own);
+                if (cloud) checked.forEach(({ ser, c }) => { c.cloud = iconCheck(ser.model, c.cloud); });
                 // Per factor: each model's own verdicts on it.
                 checked.forEach(({ ser, c }) => CHECKS.forEach(k => {
                     if (!c[k]) return;
@@ -5221,7 +5222,7 @@
                 ${lines || `<span class="text-slate-500">${escapeHtml(t('flightNoData'))}</span>`}`;
         }
 
-        // The models low cloud comes from where the forecast has none (Ensemble mode).
+        // The models low cloud comes from where none of the selected ensembles has it.
         function cloudFromText() {
             return (processed.flight.cloudFrom || []).map(cloudModelName).join(' + ');
         }
