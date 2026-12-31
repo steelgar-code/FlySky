@@ -85,6 +85,16 @@ const once = async () => {
   ok('a tap while it plays: stops on the newest', !s.playing && s.i === 0, s);
   await x.tap('[data-map-latest]', 800); await x.tap('[data-map-prev]', 100); s = await x.see(); const at = s.i; await x.page.waitForTimeout(900);
   ok('an arrow while it plays: stops and steps from there', !s.playing && at < 0 && (await x.see()).i === at, s);
+  // Two more steps back load two more images: they are played too.
+  await x.tap('[data-map-latest]', 200); while ((await x.see()).i > -6) await x.tap('[data-map-prev]', 60);
+  await x.page.waitForTimeout(900); await x.tap('[data-map-latest]', 200); await x.page.evaluate(() => { seen.length = 0; });
+  const f0 = x.fog(); await x.tap('[data-map-latest]', 1500); const mid = await x.see(); await x.page.waitForTimeout(4200); s = await x.see();
+  ok('earlier images loaded by stepping back are played too', JSON.stringify(await x.page.evaluate(() => seen.slice(seen.indexOf(-6)))) === '[-6,-5,-4,-3,-2,-1,0]' && !s.playing && x.fog() === f0, await x.page.evaluate(() => seen));
+  ok('… and the ticks stay the same while it plays', mid.playing && mid.ticks.length === 7 && s.ticks === '---X', [mid.ticks, s.ticks]);
+  await x.tap('[data-map-hist="1"]', 200); await x.page.locator('#mapSlider').fill('0'); await x.page.waitForTimeout(2500); await x.tap('[data-map-hist="0"]', 300);
+  await x.page.evaluate(() => { seen.length = 0; window.t0 = performance.now(); }); await x.tap('[data-map-latest]', 100); await x.page.waitForFunction(() => !FlySkyMap._internals.R.playing, null, { timeout: 15000 });
+  const all = await x.page.evaluate(() => [new Set(seen).size, seen.indexOf(-24) >= 0, Math.round(performance.now() - t0)]);
+  ok('all 25 loaded: all played, within about 8 s', all[0] === 25 && all[1] && all[2] < 10500, all);
   await x.tap('[data-map-hist="1"]', 200); await x.tap('[data-map-latest]', 300);
   ok('in the full history "latest" only goes there', !(await x.see()).playing && (await x.see()).i === 0);
   await x.ctx.close();
