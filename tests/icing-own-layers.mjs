@@ -32,7 +32,7 @@ async function open(opts, view = 'forecast', heightM = 400) {
     localStorage.setItem('flysky_flight_profile', JSON.stringify({ icing: true, heightM }));
   }, [KYIV, view, heightM]);
   await page.reload(); await page.waitForTimeout(4500);
-  const row = async k => { await page.evaluate(k => selectHour(k), k); await page.waitForTimeout(150); return page.evaluate(() => document.querySelector('[data-now-icing]').innerText.replace(/\s*\n\s*/g, ' | ')); };
+  const row = async k => { await page.evaluate(k => selectHour(k), k); await page.waitForTimeout(150); return page.evaluate(() => { if (!state.icingOpen) setIcingOpen(true); return `${icingSummary(icingHour(processed.flight.hours[nowIndex()].time))} | ${document.getElementById('icingHour').innerText}`.replace(/\s*\n\s*/g, ' | '); }); };
   return { ctx, page, log, row };
 }
 const cloudAt9 = (k, l) => (k >= 9 && k < 12 && l === 5 ? 80 : 0);
@@ -48,6 +48,8 @@ const cloudAt9 = (k, l) => (k >= 9 && k < 12 && l === 5 ? 80 : 0);
   r = await row(9);
   ok('cloud in ICON\'s layer, dry by humidity: red, with the layer, its temperature between two read hours and the liquid water', /Potential icing: cloud 80 % at 300–410 m \(−3\.0 °C, liquid water confirmed by the model: 0\.12 g\/m³\) · DWD ICON only/.test(r) && /layer ~300–410 m \(−3\.0 °C\)/.test(r), r);
   const cell = await page.evaluate(() => { if (!state.icingOpen) document.getElementById('btnIcing').click(); return [...document.querySelectorAll('[data-icing-cell][data-icing-hour="9"]')].map(c => c.dataset.tip).filter(x => /☁ 80 %/.test(x)); });
+  await page.selectOption('#langSelect', 'en'); const tab = (await row(9)).replace(/(\s*\|\s*)+/g, ' | ');
+  ok('the hour\'s table: ICON\'s cloud and temperature in the cruise cell, its liquid water under the cells', /≈ 120 min \| cloud 80 % \| −\d\.\d °C/.test(tab) && /liquid water confirmed by the model: 0\.12 g\/m³/.test(tab), tab);
   ok('the profile shows ICON\'s cloud', cell.length >= 1 && /Potential icing/.test(cell[0]), cell);
   for (const [lang, re] of [['uk', /хмарність 80 % на 300–410 м \(−3,0 °C, модель підтверджує рідку воду: 0,12 г\/м³\)/], ['pt-BR', /nuvens 80 % a 300–410 m \(−3,0 °C, água líquida confirmada pelo modelo: 0,12 g\/m³\)/]]) {
     await page.selectOption('#langSelect', lang); await page.waitForTimeout(500);

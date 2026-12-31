@@ -91,7 +91,7 @@ DWD publishes no ICON-EU humidity between ~0 and ~400 m, so humidity alone can m
 
 Defaults: 400 m, climb and descent 2 m/s, 2 hours. All can be changed in the settings.
 
-**Icing risk flag:** both models red in the cruise, or freezing rain or drizzle in either.
+**Strong signal:** both models red in the cruise, or freezing rain or drizzle in either. (Until 2026-12-31 a red "Icing risk" badge beside the verdict; now only the icing line under it.)
 
 **Flight verdict:** icing changes it only with "Include icing in the flight verdict" on. It is off by default.
 

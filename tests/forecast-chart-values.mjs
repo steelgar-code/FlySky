@@ -66,8 +66,8 @@ const fits = (text, w) => text.startsWith(w.hour) && text.includes(`Median ${w.m
   ok('range view: the hour on its own line above the values, 4 px apart', lay.every(l => /\d\d:\d\d$/.test(l.hour) && !l.vals.includes(l.hour) && Math.round(l.vt - l.hb) === 4), lay);
   ok('range view: each value has its unit: "m/s" on wind, "mm/h" on precipitation (also the chart title)', /^Median [\d.]+ m\/s · 50% [\d.]+–[\d.]+ m\/s · 80% [\d.]+–[\d.]+ m\/s · Range [\d.]+–[\d.]+ m\/s · Members \d+$/.test(lay[0].vals) && /^Median [\d.]+ mm\/h · 50% [\d.]+–[\d.]+ mm\/h · 80% [\d.]+–[\d.]+ mm\/h · Range [\d.]+–[\d.]+ mm\/h · Chance \d+% · Members \d+$/.test(lay[1].vals) && lay[1].title === 'mm/h', lay);
   // The card's hour moves the charts.
-  await page.locator('#flightStrip').scrollIntoViewIfNeeded();
-  await page.click('#flightStrip [data-flight-hour="7"]'); await page.waitForTimeout(400);
+  await page.locator('#nowStrip').scrollIntoViewIfNeeded();
+  await page.click('#nowStrip [data-flight-hour="7"]'); await page.waitForTimeout(400);
   const all = await page.evaluate(() => PARAMS.filter(p => processed.params[p.key].members.length).map(p => [p.key, chartInstances[p.key].$hour, document.getElementById(`chartValues-${p.key}`).innerText.startsWith(formatDateHour(processed.times[7]))]));
   ok('pin hour 7 on the flight bar: every chart shows hour 7', all.every(([k, h, t]) => h === 7 && t), all);
   // A chart can be moved off it; unpinning follows the card again.

@@ -25,7 +25,7 @@ const s2 = await I(() => { const r = document.getElementById('nowStrip').getBoun
 strip.y = s2.y;
 
 ok('opens on the current hour', await sel() === 0 && /Can I fly now\?/.test(await title()) && !(await page.isVisible('[data-now-back]')));
-ok('strip: one cell per hour, stacked by share', await I(() => document.querySelectorAll('#nowStrip [data-now-shares] > div').length) === n && await I(() => /linear-gradient/.test(document.querySelector('#nowStrip [data-now-shares] > div').style.background)));
+ok('strip: one cell per hour, and one column of the confidence chart under each', await I(() => ['#nowStrip [data-flight-hour]', '#nowConf [data-conf-level]'].map(s => document.querySelectorAll(s).length).join()) === `${n},${n}`);
 
 // Slide with the mouse: the selection follows step by step, also past the strip's end.
 await page.mouse.move(xOf(0), strip.y); await page.mouse.down();
@@ -37,10 +37,10 @@ await page.mouse.move(xOf(10), strip.y + 60, { steps: 3 }); seen.push(await sel(
 await page.mouse.up();
 ok('strip stays under the pointer while the card changes', Math.max(...tops) - Math.min(...tops) <= 1, tops);
 ok('mouse slide: follows the pointer (also off the strip)', JSON.stringify(seen) === JSON.stringify([3, 7, 12, 20, n - 1, 10]), seen);
-const st = await I(() => { const i = 10, h = processed.flight.hours[i]; return { time: formatDayHour(h.time), status: t(FLIGHT_STATUS[h.status].labelKey), pinned: [...document.querySelectorAll('#flightStrip [data-flight-hour]')].findIndex(c => c.hasAttribute('data-pinned')) }; });
+const st = await I(() => { const i = 10, h = processed.flight.hours[i]; return { time: formatDayHour(h.time), status: t(FLIGHT_STATUS[h.status].labelKey) }; });
 const main = await page.locator('#nowMain').innerText();
 ok('card shows the selected hour', /Can I fly then\?/.test(await title()) && main.includes(st.time) && main.includes(st.status), { st, head: main.slice(0, 120) });
-ok('flight bar pins the same hour', st.pinned === 10, st.pinned);
+ok('every chart shows the same hour', await I(() => PARAMS.filter(p => processed.params[p.key].members.length).every(p => chartSelected(p.key) === 10)));
 ok('"Now" button shown', await page.isVisible('[data-now-back]'));
 // Tiles follow the hour
 const tileOk = await I(() => { const h = processed.flight.hours[10]; const v = h.values.gust; return [...document.querySelectorAll('#nowMain .grid > button')][2].innerText.includes(formatValue(v, PARAMS.find(p => p.key === 'wind_speed_10m'))); });
@@ -71,14 +71,15 @@ ok('End → last hour', await sel() === n - 1);
 await page.keyboard.press('Home');
 ok('Home → now', await sel() === 0 && /Can I fly now\?/.test(await title()));
 
-// Flight bar → card
-await page.evaluate(() => document.getElementById('flightCard').scrollIntoView());
-await page.click('#flightStrip [data-flight-hour="15"]');
-ok('pin on the flight bar moves the card', await sel() === 15);
+// The verdict cells, the day band and the axis are as wide as the bar
+ok('bar: a verdict per hour; band and axis as wide', await I(() => { const w = s => document.querySelector(s).getBoundingClientRect(), a = w('#nowStrip'); return [...document.querySelectorAll('#nowStrip [data-now-verdict]')].map(e => e.dataset.nowVerdict).join() === processed.flight.hours.map(h => h.status).join() && ['#nowScrub [data-daynight]', '#flightAxis'].every(s => Math.abs(w(s).left - a.left) < 1 && Math.abs(w(s).width - a.width) < 1) && document.querySelectorAll('#flightAxis > *').length > 2; }));
+await page.click('#nowStrip [data-flight-hour="15"]');
+ok('a cell of the bar selects its hour', await sel() === 15);
+{ const p = await I(() => { const e = document.querySelectorAll('#nowConf > [data-conf-level]')[8].getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }); await page.mouse.click(...p); ok('so does a column of the confidence chart', await sel() === 8); await page.click('#nowStrip [data-flight-hour="15"]'); }
 // Now
 await page.locator('[data-now-back]').scrollIntoViewIfNeeded();
 await page.click('[data-now-back]');
-ok('"Now": back to the current hour, flight bar unpinned', await sel() === 0 && await I(() => !document.querySelector('#flightStrip [data-pinned]')) && !(await page.isVisible('[data-now-back]')));
+ok('"Now": back to the current hour', await sel() === 0 && !(await page.isVisible('[data-now-back]')));
 
 // Map button for the selected hour
 await page.focus('#nowStrip'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');

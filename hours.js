@@ -7,8 +7,7 @@
 const HOURS_STEP_FROM = 72;   // windows from this long on: 3-hour columns
 const HOURS_STEP = 3;
 const HOURS_TINT = { good: '38', marginal: '4d', bad: '8c', none: '40' };   // alpha over the card
-let hoursIcingOpen = false;
-let hoursOpen = '';           // the name opened under the table: a chart's parameter, or 'icing'
+let hoursOpen = '';           // the name opened under the table: a chart's parameter, 'icing' or 'temp'
 let hoursPlanOpen = loadFromStorage('flysky_hours_plan_open', false) === true;
 let hoursKey = '';            // place, window and mode the table was last drawn for
 
@@ -100,7 +99,7 @@ function hoursTableHtml(hours) {
     let icing = '';
     if (icingOn() && ICING.result) {
         const rank = i => { const hr = icingHour(hours[i].time); return hr ? ICING_RANK[hr.state] : -1; };
-        icing = row('data-hv="icing"', name('data-hv-icing', t('icingTitle'), '', t('icingDetailsLink')), (col, k) => {
+        icing = row('data-hv="icing"', name('data-hv-icing="icing"', t('icingTitle'), '', t('icingDetailsLink')), (col, k) => {
             const i = col.reduce((a, x) => (rank(x) > rank(a) ? x : a), col[0]), hr = icingHour(hours[i].time), st = hr ? hr.state : 'unknown';
             const signs = st === 'red' || st === 'marginal', one = hr && st !== 'unknown' && hr.combined.known < hr.combined.total;
             const bg = st === 'unknown' ? icingFill(st) : `${one ? ICING_ONE_MODEL + ', ' : ''}linear-gradient(${icingColor(st)}${signs ? (st === 'red' ? '8c' : '4d') : '30'} 0 100%)`;
@@ -108,7 +107,7 @@ function hoursTableHtml(hours) {
                 signs ? '<i class="fa-solid fa-snowflake"></i>' : st === 'none' ? '–' : '', ` data-st="${st}"`);
         });
         const temp = i => icingTempAt(hours[i].time);
-        if (hours.some((h, i) => temp(i) !== null)) icing += row('data-hv="temp"', name('data-hv-icing="temp"', t('hoursTemp'), '°C', t('icingDetailsLink')), (col, k) => {
+        if (hours.some((h, i) => temp(i) !== null)) icing += row('data-hv="temp"', name('data-hv-icing="temp"', t('hoursTemp'), '°C', t('icingTempTitle')), (col, k) => {
             const v = col.map(temp).filter(x => x !== null);
             const lo = v.length ? Math.min(...v) : null, digits = lo !== null && Math.abs(lo) >= 9.95 ? 0 : 1;
             return td(k, '', lo === null ? t('flightNoData') : fmtTemp(lo), lo === null ? '–' : (lo < 0 ? '−' : '') + escapeHtml(Math.abs(lo).toLocaleString(currentLang, { minimumFractionDigits: digits, maximumFractionDigits: digits })));
@@ -128,19 +127,6 @@ function hoursNextHtml(hours) {
     return `${none} <span data-hv-uncertain style="color: ${FLIGHT_STATUS.marginal.color}">${escapeHtml(t('hoursUncertain', { when: span.when, n: windowLabel(span.n) }))}</span>${conf ? ` <span class="text-slate-400">· ${escapeHtml(confShort(conf, 'marginal'))}</span>` : ''}`;
 }
 
-// Icing in one line; a tap opens the layers and the "not in the verdict" warning.
-function hoursIcingHtml(h) {
-    if (!icingOn()) return '';
-    const hr = icingHour(h.time), signs = hr && (hr.state === 'red' || hr.state === 'marginal');
-    const flagged = !icingVerdictOn() ? icingStrongAt(h.time) : null;
-    const more = [flagged ? `<p class="font-semibold text-rose-300">${escapeHtml(t('icingFlagLine_' + flagged))}</p>` : '',
-        hr && icingLayerText(hr) ? `<p>${escapeHtml(icingLayerText(hr))}</p>` : '',
-        hr && icingLead(h.time) > ICING_FAR_H ? `<p>${escapeHtml(t('icingFar'))}</p>` : ''].join('');
-    const line = `<i class="fa-solid fa-snowflake hv-ico" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}"></i><span class="${signs ? 'font-semibold' : ''}" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}">${escapeHtml(`${t('icingTitle')}: ${hr ? icingSummary(hr) : icingStatusText()}`)}</span>${signs && !icingVerdictOn() ? ` <span data-hv-notcounted class="text-amber-300">· ${escapeHtml(t('hoursNotCounted'))}</span>` : ''}`;
-    if (!more) return `<div data-hv-icingline>${line}</div>`;
-    return `<div data-hv-icingline><button type="button" data-hv-more class="text-left w-full" aria-expanded="${hoursIcingOpen}">${line} <i class="fa-solid fa-chevron-${hoursIcingOpen ? 'up' : 'down'} text-[10px] text-slate-500"></i></button>${hoursIcingOpen ? `<div class="mt-1 pl-5 text-xs text-slate-400 space-y-1">${more}</div>` : ''}</div>`;
-}
-
 function renderHoursAnswer() {
     const el = document.getElementById('hoursMain'), f = processed && processed.flight, hours = f ? f.hours : [];
     const i = nowIndex(), h = hours[i];
@@ -150,14 +136,14 @@ function renderHoursAnswer() {
     }
     const btn = (attr, icon, label, title, look) => `<button type="button" ${attr} class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition ${look}" title="${escapeHtml(title)}"><i class="fa-solid ${icon}"></i>${escapeHtml(label)}</button>`;
     el.innerHTML = `<div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">${nowVerdictHtml(h, i === 0, false)}</div>
+            <div class="min-w-0">${nowVerdictHtml(h, i === 0)}</div>
             <div class="shrink-0 flex items-center gap-1.5">
                 ${i ? btn('data-hv-now', 'fa-rotate-left', t('nowBack'), t('nowBackTitle'), 'bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300') : ''}
                 ${btn(`data-hv-map="${escapeHtml(h.time)}"`, 'fa-satellite', t('flightOnMap'), t('flightOnMapTitle'), 'bg-slate-800 hover:bg-slate-700 text-slate-300')}
             </div>
         </div>
         ${nowLimitingHtml(h, f)}
-        ${hoursIcingHtml(h)}
+        ${icingOn() ? `<div data-hv-icingline>${icingHeadHtml(h.time)}</div>` : ''}
         <div data-hv-next>${hoursNextHtml(hours)}</div>`;
 }
 
@@ -190,8 +176,8 @@ function renderHoursSelection() {
     const d = table.getBoundingClientRect().top - top;
     if (d) page.scrollTop += d;
     markHoursColumn(true);
-    icingSel = hours[nowIndex()].time;
     if (hoursOpen === 'icing') renderIcingHour();
+    else if (hoursOpen === 'temp') renderTempHour();
     else if (hoursOpen) applyChartHour(hoursOpen);
     renderCloudHour();
 }
@@ -215,28 +201,28 @@ function returnHoursParts() {
     PARAMS.forEach(p => { delete chartHour[p.key]; });
 }
 
-// The chart of the name tapped (or the icing section), under the table.
+// The chart of the name tapped (or the icing or temperature section), under the table.
 function renderHoursChart() {
     const slot = document.getElementById('hoursChartSlot'), hours = processed && processed.flight ? processed.flight.hours : [];
-    if (!hours.length || (hoursOpen === 'icing' && !(icingOn() && ICING.result))) hoursOpen = '';
+    if (!hours.length || ((hoursOpen === 'icing' || hoursOpen === 'temp') && !(icingOn() && ICING.result))) hoursOpen = '';
     const param = PARAMS.find(p => p.key === hoursOpen);
-    const el = hoursOpen === 'icing' ? document.getElementById('icingSection') : param ? document.getElementById(`chartWrap-${param.key}`) : null;
+    const el = hoursOpen === 'icing' || hoursOpen === 'temp' ? document.getElementById(`${hoursOpen}Section`) : param ? document.getElementById(`chartWrap-${param.key}`) : null;
     [...slot.children].forEach(x => { if (x !== el) returnHoursPart(x); });
     document.getElementById('hoursChart').classList.toggle('hidden', !el);
     document.body.classList.toggle('hours-chart', !!param);
-    document.querySelectorAll('#hoursScroll tbody th button').forEach(b => b.setAttribute('aria-expanded', String(!!hoursOpen && (b.dataset.hvChart || 'icing') === hoursOpen)));
+    document.querySelectorAll('#hoursScroll tbody th button').forEach(b => b.setAttribute('aria-expanded', String(!!hoursOpen && (b.dataset.hvChart || b.dataset.hvIcing) === hoursOpen)));
     const limits = document.getElementById('hoursLimits');
     limits.classList.toggle('hidden', !param || !chartLimits(param).length);
     limits.textContent = t('hoursLimits');
     if (!el) return;
     borrowForHours(el, slot);
     if (param) renderChart(param);
-    else { icingSel = hours[nowIndex()].time; renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
+    else { renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
 }
 
-function toggleHoursChart(key) {
+function toggleHoursChart(key, open) {
     const box = document.getElementById('hoursChart');
-    hoursOpen = hoursOpen === key ? '' : key;
+    hoursOpen = hoursOpen === key && !open ? '' : key;
     renderHoursChart();
     if (!hoursOpen) return;
     const room = document.getElementById('forecastView').clientHeight - 120;   // above the bottom bar
@@ -278,7 +264,8 @@ function setupHours() {
         if (e.target.closest('[data-hv-now]')) { selectHour(0); return; }
         const map = e.target.closest('[data-hv-map]');
         if (map) { openMapAt(map.dataset.hvMap); return; }
-        if (e.target.closest('[data-hv-more]')) { hoursIcingOpen = !hoursIcingOpen; renderHoursAnswer(); document.querySelector('[data-hv-more]').focus({ preventScroll: true }); }
+        // The icing line: its section under the table.
+        if (e.target.closest('[data-icing-details]')) toggleHoursChart('icing', true);
     });
     const box = document.getElementById('hoursScroll');
     box.addEventListener('click', e => {
@@ -286,7 +273,8 @@ function setupHours() {
         if (!hours.length) return;
         const chart = e.target.closest('[data-hv-chart]');
         if (chart) { toggleHoursChart(chart.dataset.hvChart); return; }
-        if (e.target.closest('[data-hv-icing]')) { toggleHoursChart('icing'); return; }
+        const own = e.target.closest('[data-hv-icing]');
+        if (own) { toggleHoursChart(own.dataset.hvIcing); return; }
         const cell = e.target.closest('[data-c]');
         if (cell) selectHour(hoursWorst(hours, hoursColumns(hours)[Number(cell.dataset.c)]));
     });
