@@ -82,7 +82,7 @@ ok('lightning nearest NW', /Lightning:\s*\|?\s*2\d km NW/.test(card.replace(/\n/
 ok('fire at latest: only the latest image counts', /Fires:\s*\|?\s*none within 50 km/.test(card.replace(/\n/g, ' | ')), card.match(/Fires[^|]*\|[^|]*/)?.[0]);
 ok('wind (model) row', /Wind \(model\):\s*\|?\s*from SW · 6\.\d m\/s, gusts 9\.5 m\/s/.test(card.replace(/\n/g, ' | ')));
 // go back 4 h: fire seen then; lightning not
-await page.locator('#mapSlider').fill('8'); await page.waitForTimeout(3000);
+await page.click('[data-map-hist="1"]'); await page.locator('#mapSlider').fill('8'); await page.waitForTimeout(3000);
 card = (await page.locator('#mapProbe').innerText()).replace(/\n/g, ' | ');
 ok('4 h ago: no lightning within 50 km', /Lightning:\s*\|?\s*none within 50 km/.test(card), card.match(/Lightning[^|]*\|[^|]*/)?.[0]);
 ok('4 h ago: fire SW', /Fires:\s*\|?\s*(3[0-9]|4[0-9]) km SW/.test(card), card.match(/Fires[^|]*\|[^|]*/)?.[0]);

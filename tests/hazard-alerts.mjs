@@ -77,7 +77,7 @@ const I = (page, fn, arg) => page.evaluate(fn, arg);
     const { ctx, page, errors } = await open('map', { product: 'fog', productAt: Date.now(), wind: { on: false }, hazardMin: true, view: { center: [50.45, 30.52], zoom: 8 } });
     await page.waitForFunction(() => window.FlySkyMap && FlySkyMap._internals.R.frames.length > 5, null, { timeout: 20000 });
     await page.waitForTimeout(800);
-    await page.locator('#mapSlider').fill('2'); await page.waitForTimeout(600);
+    await page.click('[data-map-hist="1"]'); await page.locator('#mapSlider').fill('2'); await page.waitForTimeout(600);
     await page.click('[data-map-play]'); await page.waitForTimeout(300);
     await page.click('#mapRouteBtn'); await page.waitForTimeout(400);
     ok('calculator: playback stopped, time bar hidden', await I(page, () => !FlySkyMap._internals.R.playing && document.getElementById('mapBar').classList.contains('hidden')));

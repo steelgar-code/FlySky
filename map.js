@@ -71,6 +71,8 @@
         requestTimeoutMs: 45000,
         maxImageSide: 2048,
         windows: [6, 12],
+        // The images before the newest one that load by themselves, for stepping back.
+        backFrames: 3,
         speeds: [0.5, 1, 2, 4],
         baseFrameMs: 650,
         settingsKey: 'flysky_map_settings',
@@ -349,6 +351,10 @@
             mapPrev: 'Previous frame',
             mapNext: 'Next frame',
             mapLatest: 'Latest frame',
+            mapHistory: 'Full history and animation',
+            mapHistoryClose: 'Close, back to the newest image',
+            mapNewest: 'newest · {age} old',
+            mapBeforeNewest: '{age} before newest',
             mapLatestShort: 'latest',
             mapImageAge: 'Image {time} · {age} ago',
             mapImageTime: 'Time of the satellite image shown',
@@ -648,6 +654,10 @@
             mapPrev: 'Попередній кадр',
             mapNext: 'Наступний кадр',
             mapLatest: 'Останній кадр',
+            mapHistory: 'Уся історія та анімація',
+            mapHistoryClose: 'Закрити, до найновішого знімка',
+            mapNewest: 'найновіший · {age}',
+            mapBeforeNewest: 'на {age} раніше',
             mapLatestShort: 'останній',
             mapImageAge: 'Знімок {time} · {age} тому',
             mapImageTime: 'Час показаного супутникового знімка',
@@ -947,6 +957,10 @@
             mapPrev: 'Quadro anterior',
             mapNext: 'Próximo quadro',
             mapLatest: 'Último quadro',
+            mapHistory: 'Histórico completo e animação',
+            mapHistoryClose: 'Fechar, voltar à imagem mais recente',
+            mapNewest: 'mais recente · {age}',
+            mapBeforeNewest: '{age} antes',
             mapLatestShort: 'mais recente',
             mapImageAge: 'Imagem {time} · há {age}',
             mapImageTime: 'Hora da imagem de satélite mostrada',
@@ -1119,9 +1133,15 @@
             .fs-seg-full .seg { display: flex; width: 100%; }
             .fs-seg-full .seg > button { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 0.125rem; padding-right: 0.125rem; }
             /* No time bar: the notes and panels move down. */
+            /* The bar with two large arrows; the full history is a little taller. */
+            #mapBar.fs-bar-simple { width: min(26rem, calc(100vw - 1rem)); }
+            .fs-step { flex: 1 1 0; min-width: 3rem; }
+            /* As wide as its longest text: the arrows keep their place. */
+            .fs-now { flex: 0 0 7.5rem; }
+            .fs-hist #mapSide { bottom: 8.25rem; max-height: calc(50% - 8.25rem - 1.75rem); }
             .fs-nobar #mapSide { bottom: 1.75rem; }
             /* The notes and readout never reach the crosshair (they scroll instead). */
-            #mapSide { max-height: calc(50% - 7.75rem - 1.75rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+            #mapSide { max-height: calc(50% - 7rem - 1.75rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
             /* Scrollable once taller than that (pointer events for the scroll). */
             #mapSide.fs-scroll { pointer-events: auto; }
             .fs-nobar #mapSide { max-height: calc(50% - 1.75rem - 1.75rem); }
@@ -1131,12 +1151,14 @@
             @media (max-height: 520px) and (orientation: landscape) {
                 #mapBar { left: 0.5rem; bottom: 0.5rem; transform: none; translate: none; width: min(26rem, calc(50vw - 1rem)); padding: 0.375rem; border-radius: 0.875rem; }
                 #mapBar #mapTicks { margin-bottom: 0.25rem; }
-                #mapBar button { width: 2rem; height: 2rem; }
+                #mapBar button:not(.fs-step, .fs-now) { width: 2rem; height: 2rem; }
+                #mapBar.fs-bar-simple { width: min(22rem, calc(50vw - 1rem)); }
+                .fs-step, .fs-now { height: 3rem; }
                 #mapSide { left: auto; right: 3.5rem; bottom: 0.5rem; transform: none; translate: none; width: min(22rem, calc(50vw - 4.5rem)); max-height: calc(100% - 1rem); overflow-y: auto; pointer-events: auto; scrollbar-width: thin; }
                 #mapPanelBtn { top: 0.5rem; left: 0.5rem; }
                 #mapView .leaflet-top.leaflet-right .leaflet-control-zoom { margin-top: 0.5rem; }
                 #mapTools { top: 5rem; }
-                .fs-nobar #mapSide { bottom: 0.5rem; max-height: calc(100% - 1rem); }
+                .fs-nobar #mapSide, .fs-hist #mapSide { bottom: 0.5rem; max-height: calc(100% - 1rem); }
                 #mapTimePill { top: 3rem; left: 0.5rem; }
             }`;
         document.head.appendChild(st);
@@ -1332,6 +1354,8 @@
     // ================= Runtime state =================
     const R = {
         map: null, built: false, visible: false,
+        hist: false,              // the full history (slider, play) open instead of the two arrows
+        backOn: false, backTimer: 0,   // the images before the newest one: asked, timer
         catalog: null,            // { at, layers: [...] } (matched layers only)
         catalogStatus: 'idle',    // idle | loading | ok | error
         catalogError: '',
@@ -1921,8 +1945,9 @@
 
         const wanted = new Set(R.frames.map(f => f.key).concat(...Object.values(R.ovFrames).map(l => l.map(f => f.key))));
         cancelExcept(wanted);
-        // Opens on the latest image; only it is loaded until another time
-        // is picked (showFrame() then loads from there forward).
+        // Opens on the latest image; it is loaded, then the few before it
+        // (loadBack()), until another time is picked (showFrame() then loads
+        // from there forward).
         const timeline = timelineFrames();
         let idx = prevT === undefined || wasLatest ? timeline.length - 1 : timeline.findIndex(f => f.t === prevT);
         if (idx < 0) idx = timeline.length - 1;
@@ -1947,11 +1972,12 @@
     }
 
     // Loads the selected frame first, then the following ones in time order.
-    // Earlier frames are never preloaded; queued requests that are no longer
-    // ahead of the selection are dropped (ones already sent may finish).
+    // Of the earlier frames only the few before the newest are preloaded
+    // (loadBack()); queued requests that are no longer ahead of the selection
+    // are dropped (ones already sent may finish).
     function loadFrom(from) {
         const want = framesFrom(from);
-        const keys = new Set(want.map(f => f.key));
+        const keys = new Set(want.concat(R.backOn ? backFrames() : []).map(f => f.key));
         for (let i = queue.length - 1; i >= 0; i--) {
             if (!keys.has(queue[i].key)) { cache.delete(queue[i].key); queue.splice(i, 1); }
         }
@@ -1961,6 +1987,42 @@
             else if (e.status === 'queued') { queue.splice(queue.indexOf(e), 1); queue.push(e); }
         });
         renderProgress();
+    }
+
+    // The few images before the newest one, latest first, each with the overlay
+    // images it shows when stepped back to.
+    function backFrames() {
+        const tl = timelineFrames(), out = [], n = tl.length - 1;
+        for (let i = n - 1; i >= Math.max(0, n - MAP_CONFIG.backFrames); i--) {
+            if (tl[i].t === null) continue;
+            out.push(tl[i]);
+            activeOverlays().forEach(o => {
+                const f = o.show === 'nearest' ? overlayFramesFor(o, tl[i].t)[0] : (R.ovFrames[o.id] || []).filter(x => x.t !== null && x.t <= tl[i].t + 5 * 60e3).pop();
+                if (f && !out.includes(f)) out.push(f);
+            });
+        }
+        return out;
+    }
+
+    // Loads them once the newest image is there and the map has settled, so
+    // they never slow it down. Not with the phone's data saver on.
+    function loadBack() {
+        clearTimeout(R.backTimer);
+        R.backOn = false;
+        const tl = timelineFrames(), f = tl[tl.length - 1];
+        if (R.index !== tl.length - 1 || !f || R.playing || S.route.on || (navigator.connection && navigator.connection.saveData)) return;
+        const gen = R.gen, e = cache.get(f.key);
+        if (!e) return;
+        whenReady(e).then(() => {
+            if (gen !== R.gen || R.index !== tl.length - 1) return;
+            clearTimeout(R.backTimer);
+            R.backTimer = setTimeout(() => {
+                if (gen !== R.gen || !R.visible || R.playing || S.route.on) return;
+                R.backOn = true;
+                backFrames().forEach(x => ensureFrame(x, false));
+                renderProgress();
+            }, 400);
+        });
     }
 
     function styleOf(layer) {
@@ -2027,6 +2089,7 @@
         if (R.shownProduct !== shownProduct()) { R.shownProduct = shownProduct(); renderPanel(); }
         if (windShown() && windHour() !== W.hour) updateWind();
         if (!R.playing) scheduleProbe();
+        if (R.index === tl.length - 1) loadBack();
     }
 
     function setOverlay(which, url) {
@@ -2124,9 +2187,11 @@
 
     // ================= Playback =================
     function play(on) {
+        const changed = R.playing !== on;
         R.playing = on;
+        if (on) R.hist = true;
         clearTimeout(R.playTimer);
-        renderControls();
+        if (changed) renderControls();
         if (on) tick();
         scheduleProbe();
     }
@@ -2155,7 +2220,14 @@
         clearForecastHour();
         play(false);
         const tl = timelineFrames();
-        if (tl.length) { const n = (R.index + d + tl.length) % tl.length; showFrame(n, d > 0 && n !== 0); }
+        const n = R.index + d;   // stops at both ends
+        if (n >= 0 && n < tl.length) showFrame(n, d > 0);
+    }
+
+    function showLatest() {
+        clearForecastHour();
+        play(false);
+        showFrame(timelineFrames().length - 1);
     }
 
     // ================= Formatting =================
@@ -2205,7 +2277,7 @@
                 <button type="button" id="mapRouteBtn" class="w-[34px] h-[34px] rounded-lg border-2 border-black/20 bg-white text-slate-800 hover:bg-slate-100 transition"><i class="fa-solid fa-stopwatch"></i></button>
                 <div id="mapHazardIcons" class="contents"></div>
             </div>
-            <div id="mapSide" class="absolute bottom-[7.75rem] left-1/2 -translate-x-1/2 z-[450] w-[min(30rem,calc(100vw-1rem))] flex flex-col gap-1.5 pointer-events-none">
+            <div id="mapSide" class="absolute bottom-28 left-1/2 -translate-x-1/2 z-[450] w-[min(30rem,calc(100vw-1rem))] flex flex-col gap-1.5 pointer-events-none">
                 <div id="mapStatus" class="space-y-1.5"></div>
                 <div id="mapRoute" class="hidden pointer-events-auto rounded-xl bg-slate-900/95 border border-slate-700 shadow-xl text-[11px] text-slate-300"></div>
                 <div id="mapProbe" class="hidden pointer-events-auto rounded-xl bg-slate-900/95 border border-slate-700 shadow-xl text-[11px] text-slate-300"></div>
@@ -2893,19 +2965,38 @@
         const bar = $('mapBar');
         if (!bar) return;
         const tl = timelineFrames();
-        const btn = (attr, icon, key, extra = '') => `<button type="button" ${attr} class="w-9 h-9 shrink-0 rounded-xl text-slate-200 hover:bg-slate-800 disabled:opacity-30 transition ${extra}" title="${h(t(key))}" aria-label="${h(t(key))}" ${tl.length < 2 ? 'disabled' : ''}><i class="fa-solid ${icon}"></i></button>`;
-        bar.innerHTML = `
-            <div class="flex items-center justify-between gap-2 px-1 mb-1.5 text-[11px]">
-                <span id="mapTime" class="font-mono text-slate-100 truncate"></span>
+        const off = tl.length < 2 ? 'disabled' : '';
+        const btn = (attr, icon, key, extra = '') => `<button type="button" ${attr} class="shrink-0 rounded-xl text-slate-200 disabled:opacity-30 transition ${extra}" title="${h(t(key))}" aria-label="${h(t(key))}" ${off}><i class="fa-solid ${icon}"></i></button>`;
+        bar.classList.toggle('fs-bar-simple', !R.hist);
+        $('mapView').classList.toggle('fs-hist', R.hist);
+        if (!R.hist) {
+            // The newest images: two large arrows, the image time between them (a tap: the newest).
+            const big = 'fs-step h-14 text-xl bg-slate-800 hover:bg-slate-700 border border-slate-600';
+            bar.innerHTML = `
+            <div class="flex items-center gap-1.5">
+                ${btn('data-map-prev', 'fa-chevron-left', 'mapPrev', big)}
+                <button type="button" data-map-latest class="fs-now min-w-0 h-14 flex flex-col items-center justify-center rounded-xl text-center">
+                    <span id="mapTime" class="max-w-full truncate font-mono text-[17px] leading-5 font-semibold text-slate-100"></span>
+                    <span id="mapProgress" class="max-w-full truncate text-[11px] leading-4 text-slate-400"></span>
+                    <span id="mapTicks" class="flex gap-1 h-1 w-20 mt-1"></span>
+                </button>
+                ${btn('data-map-next', 'fa-chevron-right', 'mapNext', big)}
+                <button type="button" data-map-hist="1" class="shrink-0 w-11 h-11 rounded-xl text-slate-200 hover:bg-slate-800 border border-slate-700 transition" title="${h(t('mapHistory'))}" aria-label="${h(t('mapHistory'))}"><i class="fa-solid fa-film"></i></button>
+            </div>`;
+        } else bar.innerHTML = `
+            <div class="flex items-center gap-2 pl-1 mb-1 text-[11px]">
+                <span id="mapTime" class="flex-1 font-mono text-slate-100 truncate"></span>
                 <span id="mapProgress" class="text-slate-500 shrink-0"></span>
+                <select data-map-windowsel class="unit-select !py-0.5 !px-1.5 shrink-0" title="${h(t('mapHistory'))}" aria-label="${h(t('mapHistory'))}">${MAP_CONFIG.windows.map(n => `<option value="${n}" ${n === S.windowH ? 'selected' : ''}>${h(t('mapWindowHours', { n }))}</option>`).join('')}</select>
+                <button type="button" data-map-hist="0" class="shrink-0 w-9 h-7 rounded-lg text-base text-slate-200 hover:bg-slate-800 transition" title="${h(t('mapHistoryClose'))}" aria-label="${h(t('mapHistoryClose'))}"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="mapTicks" class="flex gap-px h-1 mx-1 mb-1.5 rounded overflow-hidden"></div>
             <div class="flex items-center gap-1">
-                ${btn('data-map-prev', 'fa-backward-step', 'mapPrev')}
-                ${btn('data-map-play', R.playing ? 'fa-pause' : 'fa-play', R.playing ? 'mapPause' : 'mapPlay', 'bg-cyan-500 hover:bg-cyan-400 text-slate-950')}
-                ${btn('data-map-next', 'fa-forward-step', 'mapNext')}
-                <input id="mapSlider" type="range" min="0" max="${Math.max(0, tl.length - 1)}" step="1" value="${Math.max(0, R.index)}" class="flex-1 min-w-0 accent-cyan-500" ${tl.length < 2 ? 'disabled' : ''} aria-label="${h(t('mapTimeTitle'))}">
-                ${btn('data-map-latest', 'fa-forward-fast', 'mapLatest')}
+                ${btn('data-map-prev', 'fa-chevron-left', 'mapPrev', 'w-10 h-9 hover:bg-slate-800')}
+                ${btn('data-map-play', R.playing ? 'fa-pause' : 'fa-play', R.playing ? 'mapPause' : 'mapPlay', 'w-10 h-9 bg-cyan-500 hover:bg-cyan-400 !text-slate-950')}
+                ${btn('data-map-next', 'fa-chevron-right', 'mapNext', 'w-10 h-9 hover:bg-slate-800')}
+                <input id="mapSlider" type="range" min="0" max="${Math.max(0, tl.length - 1)}" step="1" value="${Math.max(0, R.index)}" class="flex-1 min-w-0 accent-cyan-500" ${off} aria-label="${h(t('mapTimeTitle'))}">
+                ${btn('data-map-latest', 'fa-forward-fast', 'mapLatest', 'w-9 h-9 hover:bg-slate-800')}
                 <select data-map-speed class="unit-select !py-1 !px-1.5 shrink-0" title="${h(t('mapSpeed'))}" aria-label="${h(t('mapSpeed'))}">${MAP_CONFIG.speeds.map(s => `<option value="${s}" ${s === S.speed ? 'selected' : ''}>${s}×</option>`).join('')}</select>
             </div>`;
         renderSlider();
@@ -2943,6 +3034,11 @@
     function renderSlider() {
         const s = $('mapSlider');
         if (s) s.value = Math.max(0, R.index);
+        // The arrows stop at the ends.
+        const n = timelineFrames().length, set = (q, off) => { const b = $('mapBar').querySelector(q); if (b) b.disabled = off; };
+        set('[data-map-prev]', n < 2 || R.index <= 0);
+        set('[data-map-next]', n < 2 || R.index >= n - 1);
+        if (!R.hist) set('[data-map-latest]', R.index >= n - 1);
     }
 
     function renderTimeLabel() {
@@ -2953,8 +3049,10 @@
         if (!f) { el.textContent = R.catalogStatus === 'loading' ? t('mapLoadingCatalog') : t('mapDiagNone'); return; }
         const d = drivingOverlay();
         const name = activeLayer() ? (S.product === 'auto' ? `${t('mapRole_auto')}: ${t('mapProduct_' + (f.product || shownProduct()))}` : t('mapProduct_' + S.product)) : d ? t('mapOv_' + d.id) : '';
-        el.textContent = `${f.t === null ? t('mapNow') : fmtTime(f.t)} · ${name}`;
-        el.title = `${t('mapFrameOf', { i: R.index + 1, n: tl.length })}`;
+        const full = `${f.t === null ? t('mapNow') : fmtTime(f.t)} · ${name}`;
+        el.textContent = R.hist ? full : f.t === null ? t('mapNow') : fmtClock(f.t);
+        const of = t('mapFrameOf', { i: R.index + 1, n: tl.length });
+        el.title = R.hist ? of : `${full} · ${of}`;
         renderTimePill();
     }
 
@@ -2966,19 +3064,30 @@
         if (!ticks || !prog) return;
         // Loaded / loading / not requested / failed; the current frame is
         // the bright one (outlined while it is still loading).
+        // The arrows' bar: only the last few, or from the image shown.
+        const first = R.hist ? 0 : Math.max(0, Math.min(R.index, tl.length - 1 - MAP_CONFIG.backFrames));
         let done = 0, failed = 0, pending = 0;
-        ticks.innerHTML = tl.map((f, i) => {
+        ticks.innerHTML = tl.slice(first).map((f, k) => {
+            const i = first + k;
             const e = cache.get(f.key);
             const st = e ? e.status : 'idle';
             if (st === 'ok') done++;
             else if (st === 'error') failed++;
             else if (st !== 'idle') pending++;
             const current = i === R.index;
-            const color = st === 'ok' ? (current ? '#22d3ee' : '#155e75') : st === 'error' ? '#d03b3b' : st === 'idle' ? '#1e293b' : '#475569';
+            const color = st === 'ok' ? (current ? '#22d3ee' : '#155e75') : st === 'error' ? '#d03b3b' : st === 'idle' ? (R.hist ? '#1e293b' : '#334155') : '#475569';
             const mark = current && st !== 'ok' ? 'box-shadow: inset 0 0 0 1px #22d3ee;' : '';
             const what = S.product === 'auto' && f.product ? ` · ${t('mapProduct_' + f.product)}` : '';
-            return `<span class="flex-1" ${current ? 'data-current' : ''} style="background:${color};${mark}" title="${h(fmtTime(f.t) + what)}${e && e.error ? ' — ' + h(e.error) : ''}"></span>`;
+            return `<span class="flex-1 rounded-sm" ${current ? 'data-current' : ''} style="background:${color};${mark}" title="${h(fmtTime(f.t) + what)}${e && e.error ? ' — ' + h(e.error) : ''}"></span>`;
         }).join('');
+        if (!R.hist) {
+            const f = tl[R.index], last = tl[tl.length - 1], e = f && cache.get(f.key);
+            const age = !f || f.t === null ? '' : R.index === tl.length - 1 ? `<span class="text-emerald-300">${h(t('mapNewest', { age: fmtAge(Date.now() - f.t) }))}</span>` : h(t('mapBeforeNewest', { age: fmtAge(last.t - f.t) }));
+            prog.innerHTML = e && e.status === 'error' ? `<span class="text-rose-300">${h(t('mapFailedFrames', { n: 1 }))}</span>`
+                : `${e && e.status !== 'ok' ? '<i class="fa-solid fa-circle-notch fa-spin text-cyan-400 mr-1"></i>' : ''}${age}`;
+            if (S.diagOpen) renderDiagnostics();
+            return;
+        }
         const parts = [t('mapFrameOf', { i: Math.max(1, R.index + 1), n: tl.length })];
         if (pending) parts.push(`<i class="fa-solid fa-circle-notch fa-spin text-cyan-400"></i> ${h(t('mapLoadingFrames', { done: done + failed, n: done + failed + pending }))}`);
         if (failed) parts.push(`<span class="text-rose-300">${h(t('mapFailedFrames', { n: failed }))}</span>`);
@@ -3063,7 +3172,10 @@
         // Map controls live both on the map and in the side menu.
         [view, $('drawerMap')].filter(Boolean).forEach(root => bindUi(root));
         document.addEventListener('keydown', e => {
-            if (!R.visible || e.target.closest('input, select, textarea, button, a')) return;
+            if (!R.visible || e.target.closest('input, select, textarea, a')) return;
+            // On a button of the time bar the arrow keys still step.
+            const b = e.target.closest('button');
+            if (b && !(b.closest('#mapBar') && e.key.startsWith('Arrow'))) return;
             if (!$('settingsDrawer').classList.contains('-translate-x-full')) return;
             if (e.key === 'Escape' && R.drawing) stopDrawing();
             else if (e.key === ' ') { e.preventDefault(); clearForecastHour(); play(!R.playing); }
@@ -3089,7 +3201,13 @@
             else if (q('[data-map-play]')) { clearForecastHour(); play(!R.playing); }
             else if (q('[data-map-prev]')) step(-1);
             else if (q('[data-map-next]')) step(1);
-            else if (q('[data-map-latest]')) { clearForecastHour(); play(false); showFrame(timelineFrames().length - 1); }
+            else if (q('[data-map-latest]')) showLatest();
+            else if ((el = q('[data-map-hist]'))) {
+                R.hist = el.dataset.mapHist === '1';
+                if (R.hist) renderControls(); else showLatest();
+                const f = $('mapBar').querySelector(R.hist ? '[data-map-play]' : '[data-map-hist]');
+                if (f) f.focus({ preventScroll: true });
+            }
             else if (q('[data-map-windclear]')) clearForecastHour();
             else if (q('[data-route-close]')) setRouteOn(false);
             else if (q('[data-route-clear]')) { RT.a = R.map.getCenter(); RT.pts = []; RT.edit = null; RT.editMsg = ''; renderRoute(); routeChanged(false); }
@@ -3150,6 +3268,8 @@
                 S.route.depart = Number(el.value); save(); renderRouteResult();
             } else if (el.matches('[data-map-speed]')) {
                 S.speed = Number(el.value); save();
+            } else if (el.matches('[data-map-windowsel]')) {
+                S.windowH = Number(el.value); save(); renderPanel(); reloadFrames();
             }
         });
         view.addEventListener('input', e => {
@@ -3886,7 +4006,7 @@
         setRouteZoom();
         renderProbe();
         renderStatus();
-        if (!on) scheduleProbe(0);
+        if (!on) { scheduleProbe(0); loadBack(); }
         renderRoute();
         updateRouteLayer();
         if (on) loadRouteWind();
@@ -4704,6 +4824,7 @@
 
     function hide() {
         R.visible = false;
+        R.hist = false;   // opens with the two arrows
         play(false);
         clearInterval(R.refreshTimer);
         if (R.drawing) stopDrawing();
