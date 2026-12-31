@@ -1,12 +1,15 @@
 // FlySky — the Hours view: the short answer for one hour on top, then one table
 // with the hours across and the factors down. It draws what the forecast view has
-// already worked out (processed.flight, icing) and asks for nothing of its own.
+// already worked out (processed.flight, icing) and asks for nothing of its own. Under the
+// table: the chart of a name tapped, the flight windows and the cloud by height.
 // It shares index.html's globals: state, processed, t(), selectHour(), nowIndex() …
 
 const HOURS_STEP_FROM = 72;   // windows from this long on: 3-hour columns
 const HOURS_STEP = 3;
 const HOURS_TINT = { good: '38', marginal: '4d', bad: '8c', none: '40' };   // alpha over the card
 let hoursIcingOpen = false;
+let hoursOpen = '';           // the name opened under the table: a chart's parameter, or 'icing'
+let hoursPlanOpen = loadFromStorage('flysky_hours_plan_open', false) === true;
 let hoursKey = '';            // place, window and mode the table was last drawn for
 
 // Columns: lists of hour indexes. 3-hour columns begin at 00, 03, 06 …, so the
@@ -59,7 +62,7 @@ function hoursTableHtml(hours) {
     const dayOf = c => hours[c[0]].time.slice(0, 10);
     const cls = k => (k > 0 && dayOf(cols[k]) !== dayOf(cols[k - 1]) ? ' hv-day' : '');
     const row = (attr, head, cell) => `<tr ${attr}>${head}${cols.map((c, k) => cell(c, k)).join('')}</tr>`;
-    const name = (attr, label, unit, title) => `<th scope="row"><button type="button" ${attr} title="${escapeHtml(title)}">${escapeHtml(label)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ''}</button></th>`;
+    const name = (attr, label, unit, title) => `<th scope="row"><button type="button" ${attr} aria-expanded="false" aria-controls="hoursChart" title="${escapeHtml(title)}">${escapeHtml(label)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ''}<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button></th>`;
     const plain = (label, title) => `<th scope="row"><span title="${escapeHtml(title || '')}">${escapeHtml(label)}</span></th>`;
     const td = (k, style, title, body, extra = '') => `<td data-c="${k}" class="${cls(k).trim()}" style="${style}" title="${escapeHtml(title)}"${extra}>${body}</td>`;
 
@@ -105,7 +108,7 @@ function hoursTableHtml(hours) {
                 signs ? '<i class="fa-solid fa-snowflake"></i>' : st === 'none' ? '–' : '', ` data-st="${st}"`);
         });
         const temp = i => icingTempAt(hours[i].time);
-        if (hours.some((h, i) => temp(i) !== null)) icing += row('data-hv="temp"', name('data-hv-icing', t('hoursTemp'), '°C', t('icingDetailsLink')), (col, k) => {
+        if (hours.some((h, i) => temp(i) !== null)) icing += row('data-hv="temp"', name('data-hv-icing="temp"', t('hoursTemp'), '°C', t('icingDetailsLink')), (col, k) => {
             const v = col.map(temp).filter(x => x !== null);
             const lo = v.length ? Math.min(...v) : null, digits = lo !== null && Math.abs(lo) >= 9.95 ? 0 : 1;
             return td(k, '', lo === null ? t('flightNoData') : fmtTemp(lo), lo === null ? '–' : (lo < 0 ? '−' : '') + escapeHtml(Math.abs(lo).toLocaleString(currentLang, { minimumFractionDigits: digits, maximumFractionDigits: digits })));
@@ -176,19 +179,91 @@ function markHoursColumn(reveal) {
     else if (box.scrollLeft < right) box.scrollLeft = right;
 }
 
+// Another hour: the answer above can change its height, but the table (and what is
+// under the finger) stays where it is.
 function renderHoursSelection() {
+    const hours = processed.flight.hours, main = document.getElementById('hoursMain');
+    const table = document.getElementById('hoursTableCard'), page = document.getElementById('forecastView'), top = table.getBoundingClientRect().top;
+    main.style.minHeight = `${main.offsetHeight}px`;   // it only grows until the next forecast
     renderHoursAnswer();
+    renderNowCheck();
+    const d = table.getBoundingClientRect().top - top;
+    if (d) page.scrollTop += d;
     markHoursColumn(true);
+    icingSel = hours[nowIndex()].time;
+    if (hoursOpen === 'icing') renderIcingHour();
+    else if (hoursOpen) applyChartHour(hoursOpen);
+    renderCloudHour();
+}
+
+// ---- Blocks of the forecast view shown here: moved, not copied, so both views have the
+// same ones. A comment keeps each one's place for the way back.
+const hoursHomes = new Map();
+function borrowForHours(el, slot) {
+    if (!el || el.parentNode === slot) return;
+    if (!hoursHomes.has(el)) { const home = document.createComment('in the Hours view'); el.before(home); hoursHomes.set(el, home); }
+    slot.append(el);
+}
+
+function returnHoursPart(el) {
+    const home = hoursHomes.get(el);
+    if (home) { home.replaceWith(el); hoursHomes.delete(el); }
+}
+
+function returnHoursParts() {
+    [...hoursHomes.keys()].forEach(returnHoursPart);
+    PARAMS.forEach(p => { delete chartHour[p.key]; });
+}
+
+// The chart of the name tapped (or the icing section), under the table.
+function renderHoursChart() {
+    const slot = document.getElementById('hoursChartSlot'), hours = processed && processed.flight ? processed.flight.hours : [];
+    if (!hours.length || (hoursOpen === 'icing' && !(icingOn() && ICING.result))) hoursOpen = '';
+    const param = PARAMS.find(p => p.key === hoursOpen);
+    const el = hoursOpen === 'icing' ? document.getElementById('icingSection') : param ? document.getElementById(`chartWrap-${param.key}`) : null;
+    [...slot.children].forEach(x => { if (x !== el) returnHoursPart(x); });
+    document.getElementById('hoursChart').classList.toggle('hidden', !el);
+    document.body.classList.toggle('hours-chart', !!param);
+    document.querySelectorAll('#hoursScroll tbody th button').forEach(b => b.setAttribute('aria-expanded', String(!!hoursOpen && (b.dataset.hvChart || 'icing') === hoursOpen)));
+    const limits = document.getElementById('hoursLimits');
+    limits.classList.toggle('hidden', !param || !chartLimits(param).length);
+    limits.textContent = t('hoursLimits');
+    if (!el) return;
+    borrowForHours(el, slot);
+    if (param) renderChart(param);
+    else { icingSel = hours[nowIndex()].time; renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
+}
+
+function toggleHoursChart(key) {
+    const box = document.getElementById('hoursChart');
+    hoursOpen = hoursOpen === key ? '' : key;
+    renderHoursChart();
+    if (!hoursOpen) return;
+    const room = document.getElementById('forecastView').clientHeight - 120;   // above the bottom bar
+    box.scrollIntoView({ behavior: 'smooth', block: box.offsetHeight > room ? 'start' : 'end' });
+}
+
+function setHoursPlanOpen(open) {
+    hoursPlanOpen = open;
+    saveToStorage('flysky_hours_plan_open', open);
+    renderPlanner();
 }
 
 function renderHours() {
     const f = processed && processed.flight, hours = f ? f.hours : [];
     renderFlightSun();
     renderNowCheck();
+    document.getElementById('hoursMain').style.minHeight = '';
     renderHoursAnswer();
+    ensureChartCards();
+    borrowForHours(document.getElementById('plannerSection'), document.getElementById('hoursPlans'));
+    borrowForHours(document.getElementById('cloudH'), document.getElementById('hoursClouds'));
+    renderPlanner();
+    renderCloudHeights();
     const box = document.getElementById('hoursScroll'), left = box.scrollLeft;
     document.getElementById('hoursTableCard').classList.toggle('hidden', !hours.length);
     box.innerHTML = hours.length ? hoursTableHtml(hours) : '';
+    renderHoursChart();
     if (!hours.length) return;
     const step = hours.length >= HOURS_STEP_FROM;
     document.getElementById('hoursNote').textContent = (step ? t('hoursNoteStep') + ' ' : '') + t('hoursNote');
@@ -199,7 +274,6 @@ function renderHours() {
 }
 
 function setupHours() {
-    const open = then => { setView('forecast'); requestAnimationFrame(then); };
     document.getElementById('hoursMain').addEventListener('click', e => {
         if (e.target.closest('[data-hv-now]')) { selectHour(0); return; }
         const map = e.target.closest('[data-hv-map]');
@@ -211,10 +285,15 @@ function setupHours() {
         const hours = processed && processed.flight ? processed.flight.hours : [];
         if (!hours.length) return;
         const chart = e.target.closest('[data-hv-chart]');
-        if (chart) { open(() => gotoChart(chart.dataset.hvChart, nowIndex())); return; }
-        if (e.target.closest('[data-hv-icing]')) { open(() => showIcingHour(hours[nowIndex()].time, true)); return; }
+        if (chart) { toggleHoursChart(chart.dataset.hvChart); return; }
+        if (e.target.closest('[data-hv-icing]')) { toggleHoursChart('icing'); return; }
         const cell = e.target.closest('[data-c]');
         if (cell) selectHour(hoursWorst(hours, hoursColumns(hours)[Number(cell.dataset.c)]));
+    });
+    document.getElementById('btnHoursChartClose').addEventListener('click', () => {
+        const name = box.querySelector('tbody th button[aria-expanded="true"]');
+        toggleHoursChart(hoursOpen);
+        if (name) name.focus({ preventScroll: true });
     });
     box.addEventListener('keydown', e => {
         const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key], th = e.target.closest('thead [data-c]');

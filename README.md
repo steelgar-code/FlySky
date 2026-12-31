@@ -6,7 +6,7 @@ Weather for drone/UAV pilots. Instead of a single "best guess", FlySky shows the
 
 The app has three views, switched with the buttons in the header: **Hours**, **Forecast** and **Satellite map**. It opens on the one used last.
 
-**Hours** (new, on trial beside Forecast) is the short version of the forecast: the answer for one hour (verdict, what limits it, icing, the next window), then one table with the hours across and the factors down, coloured by your limits. A tap on an hour selects it, a tap on a name opens its chart in Forecast. *Votes* shows how the members or models split. For 72 h and a week each column is 3 hours and shows the worst of them. It uses the same data, limits and verdict as Forecast and asks for nothing extra.
+**Hours** (new, on trial beside Forecast) is the short version of the forecast: the answer for one hour (verdict, what limits it, icing, the next window), then one table with the hours across and the factors down, coloured by your limits. A tap on an hour selects it, a tap on a name opens its chart (or the icing section) under the table, with your limits as dashed lines; the flight windows and the cloud by height are folded below it. *Votes* shows how the members or models split. For 72 h and a week each column is 3 hours and shows the worst of them. It uses the same data, limits and verdict as Forecast and asks for nothing extra.
 
 ## Forecast
 
