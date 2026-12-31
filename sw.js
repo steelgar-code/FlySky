@@ -18,12 +18,12 @@
 // its own copy of the last forecast in localStorage for offline viewing.
 
 const CACHE_PREFIX = 'flysky-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v40';
+const CACHE_NAME = CACHE_PREFIX + 'v41';
 
 const APP_FILES = [
     './',
     './index.html',
-    './map.js?v=30',
+    './map.js?v=31',
     './hazard.js?v=8',
     './icing.js?v=6',
     './manifest.json',

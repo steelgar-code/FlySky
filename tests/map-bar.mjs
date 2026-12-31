@@ -38,6 +38,11 @@ const main = async () => {
   ok('a tap on the time: the newest image', s.i === 0 && /newest/.test(s.line) && x.fog() === 5, s);
   await x.tap('[data-map-hist="1"]', 800); s = await x.see();
   ok('film button: slider, play and all the images, nothing loaded for it', s.hist && s.play && s.ticks.length === s.n && x.fog() === 5 && /frame 25 of 25/.test(s.line), s);
+  await x.tap('[data-map-hist="0"]', 300); s = await x.see();
+  ok('✕ without playing: the two arrows again', !s.hist && !s.play && s.ticks.length <= 5 && s.sizePrev[1] >= 56 && s.i === 0, s);
+  await x.tap('[data-map-hist="1"]', 300); await x.page.locator('#mapSlider').fill('10'); await x.page.waitForTimeout(300); await x.tap('[data-map-hist="0"]', 300); s = await x.see();
+  ok('✕ from an earlier image: the two arrows, on the newest image', !s.hist && s.i === 0 && s.ticks === '---X', s);
+  await x.tap('[data-map-hist="1"]', 300);
   await x.page.selectOption('[data-map-windowsel]', '12'); await x.page.waitForTimeout(1200); s = await x.see();
   ok('12 h: more images, still on the newest, history stays open', s.n > 40 && s.i === 0 && s.hist && await x.page.evaluate(() => FlySkyMap._internals.S.windowH) === 12, s);
   await x.page.selectOption('[data-map-windowsel]', '6'); await x.page.waitForTimeout(800);
@@ -50,6 +55,8 @@ const main = async () => {
   ok('space plays, with the history open', (s = await x.see()).playing && s.hist, s);
   await x.page.evaluate(() => { FlySkyMap.hide(); FlySkyMap.show(); }); await x.page.waitForTimeout(800);
   ok('the map opens with the arrows again', !(await x.see()).hist);
+  await x.tap('[data-map-hist="1"]', 200); await x.page.evaluate(() => FlySkyMap.hide());
+  ok('… also when it was left without playing', !(await x.see()).hist);
   await x.ctx.close();
 };
 const slow = async () => {
