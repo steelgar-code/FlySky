@@ -90,13 +90,14 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "ICON-EU run $RUN"
           git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" cloud-data
       # One chain only: nothing is booked while another run is waiting (or if that can't be read).
+      # From the plain list: the count for ?status=waiting lags some seconds behind.
       - name: Book the next start?
         id: book
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dwd-clouds.yml/runs?status=waiting" --jq .total_count || echo unknown)
+          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dwd-clouds.yml/runs?per_page=50" --jq '[.workflow_runs[] | select(.status == "waiting")] | length' || echo unknown)
           echo "waiting runs: $waiting"
           if [ "$waiting" = 0 ]; then echo "book=yes" >> "$GITHUB_OUTPUT"; else echo "book=no" >> "$GITHUB_OUTPUT"; fi
           echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
