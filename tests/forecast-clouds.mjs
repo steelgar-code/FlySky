@@ -113,7 +113,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   // ---- Folded for a new user; opened: one request
   const fold = await I(() => ({ body: document.getElementById('cloudHBody').offsetHeight, exp: document.getElementById('btnCloudH').getAttribute('aria-expanded'), head: document.getElementById('btnCloudH').innerText.replace(/\s+/g, ' ').trim(), after: document.querySelector('#chartWrap-cloud_cover_low .chart-box').compareDocumentPosition(document.getElementById('cloudH')) & Node.DOCUMENT_POSITION_FOLLOWING, saved: localStorage.getItem('flysky_cloud_heights_open'), cards: document.querySelectorAll('#cloudH').length }));
   ok('folded by default under the Low clouds chart, nothing asked', fold.body === 0 && fold.exp === 'false' && /^Cloud by height test$/i.test(fold.head) && fold.after && fold.saved === null && fold.cards === 1 && reqs() === 0, { fold, n: reqs() });
-  const verdict = () => I(() => JSON.stringify([processed.flight.hours, document.getElementById('nowMain').innerText, document.getElementById('flightStrip').innerHTML]));
+  const verdict = () => I(() => JSON.stringify([processed.flight.hours, document.getElementById('nowMain').innerText, document.getElementById('nowStrip').innerHTML]));
   const before = await verdict();
   const icingBefore = (log.icingReq || []).length;
   await toggle(page);
@@ -285,6 +285,7 @@ const shade = v => `rgb(${[[23, 241], [32, 245], [51, 249]].map(([a, c]) => Math
   }, KEY);
   let ax = await axis();
   ok('under each grid: the chart\'s hour labels and a day / night band; midnight in the grid', ax.length === 4 && ax.every(Boolean), ax);
+  await page.mouse.move(2, 2); await page.waitForTimeout(150);   // a resting mouse would point at another hour of the narrower chart
   await page.setViewportSize({ width: 900, height: 900 }); await page.waitForTimeout(900);
   ax = await axis();
   ok('the hour labels follow a resize', ax.length === 4 && ax.every(Boolean), ax);

@@ -34,7 +34,7 @@ const compare = () => {
   }));
   return { n: cells('verdict').length, bad, cells: document.querySelectorAll('.hv-table tbody td').length };
 };
-const seen = () => { const vis = id => document.getElementById(id).getClientRects().length > 0; return { hours: vis('hoursView'), now: vis('nowCard'), flight: vis('flightCard'), charts: vis('chartsContainer'), stats: vis('statsCard'), map: vis('mapView'), members: vis('btnMembers'), view: JSON.parse(localStorage.getItem('flysky_view')) }; };
+const seen = () => { const vis = id => document.getElementById(id).getClientRects().length > 0; return { hours: vis('hoursView'), now: vis('nowCard'), charts: vis('chartsContainer'), stats: vis('statsCard'), map: vis('mapView'), members: vis('btnMembers'), view: JSON.parse(localStorage.getItem('flysky_view')) }; };
 
 const main = async () => {
   const x = await open(), { I, tap, page } = x;
@@ -59,10 +59,10 @@ const main = async () => {
   ok('icing line says it is not in the verdict; a tap shows more', /not counted in the verdict/.test(line) && more.length > line.length + 20 && /should stay out/.test(more), more);
   // The hour in the forecast view.
   await I(() => selectHour(4)); await tap('[data-view="forecast"]', 1200); s = await I(seen);
-  const f = await I(() => ({ now: nowIndex(), sel: chartSelected('wind_gusts_10m'), pin: [...document.querySelectorAll('#flightStrip [data-pinned]')].map(e => e.dataset.flightHour).join(), w: PARAMS.map(p => document.getElementById('chart-' + p.key).clientWidth), drawn: Object.keys(chartInstances).length }));
+  const f = await I(() => ({ now: nowIndex(), sel: chartSelected('wind_gusts_10m'), pin: document.getElementById('nowStrip').getAttribute('aria-valuenow'), w: PARAMS.map(p => document.getElementById('chart-' + p.key).clientWidth), drawn: Object.keys(chartInstances).length }));
   ok('Forecast is on the same hour', s.now && s.charts && !s.hours && f.now === 4 && f.sel === 4 && f.pin === '4', f);
   ok('the charts have their size', f.w.every(z => z > 250) && f.drawn >= 6, f);
-  ok('chips, note and source line are back in the card, in order', await I(() => [...document.getElementById('nowCard').children].slice(-3).map(e => e.id).join()) === 'hazardChips,nowCheck,nowMeta');
+  ok('chips, note and source line are back in the card, in order', await I(() => [...document.getElementById('nowAlerts').children, document.getElementById('nowCard').lastElementChild].map(e => e.id).join()) === 'hazardChips,nowCheck,nowMeta');
   // Window, units and mode change while the Hours view is shown.
   await tap('[data-view="hours"]', 400); await tap('[data-window="24"]', 1200); c = await I(compare); ok('24 h: one column per hour, scrolls sideways', c.n === 24 && !c.bad.length && await I(() => { const e = document.getElementById('hoursScroll'); return e.scrollWidth > e.clientWidth + 200; }), c);
   await I(() => selectHour(20)); await page.waitForTimeout(100);
@@ -74,7 +74,7 @@ const main = async () => {
   c = await I(compare); ok('km/h: redrawn', !c.bad.length && /km\/h/.test(await text('[data-hv="wind"] th')), c);
   await tap('[data-mode="ensemble"]', 2500); c = await I(compare); ok('Ensemble: redrawn', !c.bad.length && c.n >= 24, c);
   await tap('[data-view="forecast"]', 900);
-  ok('Forecast caught up with the changes', await I(() => document.querySelectorAll('#flightStrip [data-flight-hour]').length === 72 && /km\/h/.test(document.getElementById('nowMain').innerText) && state.mode === 'ensemble'));
+  ok('Forecast caught up with the changes', await I(() => document.querySelectorAll('#nowStrip [data-flight-hour]').length === 72 && /km\/h/.test(document.getElementById('nowMain').innerText) && state.mode === 'ensemble'));
   await tap('[data-view="hours"]', 300); await page.reload(); await page.waitForTimeout(2500); s = await I(seen);
   ok('remembered: opens on Hours', s.hours && !s.now && await I(() => document.querySelectorAll('.hv-table tbody td').length > 100), s);
   await tap('[data-view="map"]', 1500); s = await I(seen); ok('Map from Hours', s.map && !s.hours, s);
@@ -84,8 +84,8 @@ const main = async () => {
 // What is under the table: the forecast's own blocks, borrowed and given back.
 const parts = async () => {
   const x = await open({ size: [1000, 900] }), { I, tap, page } = x;
-  await I(() => { state.chartOrder = ['visibility', 'wind_gusts_10m', 'precipitation', 'wind_speed_10m', 'cloud_cover_low', 'wind_aloft']; saveSettings(); renderAll(); }); await page.waitForTimeout(400);
-  const home = () => { const v = document.getElementById('forecastView'); return { ids: [...v.querySelectorAll('[id]')].filter(e => !e.closest('#hoursView') && !e.closest('#hazardChips')).map(e => e.id).join(), text: ['nowCard', 'statsCard', 'flightCard', 'chartsContainer'].map(k => document.getElementById(k).innerText).join('\n'), notes: v.innerHTML.split('in the Hours view').length - 1, w: PARAMS.map(p => document.getElementById('chart-' + p.key).clientWidth), limits: PARAMS.reduce((n, p) => n + chartLimits(p).length, 0) }; };
+  await I(() => { state.chartOrder = ['visibility', 'wind_gusts_10m', 'precipitation', 'wind_speed_10m', 'cloud_cover_low', 'wind_aloft']; state.plannerOpen = true; saveSettings(); renderAll(); }); await page.waitForTimeout(400);
+  const home = () => { const v = document.getElementById('forecastView'); return { ids: [...v.querySelectorAll('[id]')].filter(e => !e.closest('#hoursView') && !e.closest('#hazardChips')).map(e => e.id).join(), text: ['nowCard', 'chartsContainer'].map(k => document.getElementById(k).innerText).join('\n'), notes: v.innerHTML.split('in the Hours view').length - 1, w: PARAMS.map(p => document.getElementById('chart-' + p.key).clientWidth), limits: PARAMS.reduce((n, p) => n + chartLimits(p).length, 0) }; };
   const before = await I(home), asked = x.reqs.length;
   await tap('[data-view="hours"]', 600);
   const under = () => { const q = s => document.querySelector(s), open = q('#hoursChart'); return { open: open.getClientRects().length > 0, in: [...q('#hoursChartSlot').children].map(e => e.id).join(), below: open.getBoundingClientRect().top >= q('#hoursTableCard').getBoundingClientRect().bottom, on: [...document.querySelectorAll('.hv-table th button[aria-expanded="true"]')].map(e => e.innerText.split(' ')[0]).join(), limits: q('#hoursLimits').getClientRects().length > 0, members: q('#btnMembers').getClientRects().length > 0, canvas: [...document.querySelectorAll('#hoursChartSlot canvas')].map(c => c.clientWidth > 300 && c.clientHeight > 100).join(), arrows: [...document.querySelectorAll('#hoursChartSlot [data-chart-move]')].filter(e => e.getClientRects().length).length, now: nowIndex() }; };
@@ -119,7 +119,7 @@ const parts = async () => {
   await tap('#btnHoursChartClose', 300); ok('✕ closes', !(await I(under)).open);
   // Folded blocks.
   const vis = sel => I(sel => document.querySelector(sel).getClientRects().length > 0, sel);
-  ok('flight windows folded here, open in Forecast', !(await vis('#plannerBody')) && await I(() => state.plannerOpen));
+  ok('flight windows folded here though open in Forecast', !(await vis('#plannerBody')) && await I(() => state.plannerOpen));
   await tap('#btnPlanner', 200); ok('… and open with a tap', await vis('#hoursPlans #plannerBody') && await I(() => document.querySelectorAll('#plannerDays li').length > 0));
   ok('cloud by height folded', await vis('#hoursClouds #btnCloudH') && !(await vis('#cloudHBody')));
   await tap('#btnCloudH', 1500); ok('… opens, with hours under its grids', await I(() => { const a = [...document.querySelectorAll('#cloudHGrids .cloudh-axis')]; return a.length >= 2 && a.every(e => e.querySelectorAll('span').length >= 4) && document.querySelectorAll('#cloudHHour > .on').length === 1; }));

@@ -44,7 +44,8 @@ await page.waitForTimeout(1200);
 ok('aloft tile at hour 7 → wind aloft chart at hour 7', await inView('wind_aloft') && await tipAt('wind_aloft') === 7, await tipAt('wind_aloft'));
 ok('every tile opens a chart', await I(() => [...document.querySelectorAll('#nowMain [data-goto-chart]')].every(t => document.getElementById(`chartWrap-${t.dataset.gotoChart}`))) && await I(() => document.querySelectorAll('#nowMain [data-goto-chart]').length) === 6);
 
-// Summary card → chart, at its peak hour
+// Summary card (switched on in the settings) → chart, at its peak hour
+await page.evaluate(() => document.getElementById('statsToggle').click()); await page.waitForTimeout(300);
 await I(() => document.getElementById('forecastView').scrollTo({ top: 0 }));
 await page.locator('#statsGrid [data-goto-chart="wind_speed_10m"]').scrollIntoViewIfNeeded();
 const peak = await I(() => Number(document.querySelector('#statsGrid [data-goto-chart="wind_speed_10m"]').dataset.gotoHour));

@@ -96,7 +96,7 @@
             #forecastView { padding-bottom: 4.5rem; }
         }
         /* The Hours view (hours.js): the same page with the forecast's cards put away. */
-        body.view-hours :is(#nowCard, #statsCard, #flightCard, #chartsContainer, #legendCard, [data-chart-move], [data-chart-handle], #icingChevron), body.view-hours:not(.hours-chart) #btnMembers, body:not(.view-hours) #hoursView { display: none !important; }
+        body.view-hours :is(#nowCard, #statsCard, #chartsContainer, #legendCard, [data-chart-move], [data-chart-handle], #icingChevron, #nowIcing, #icingWarn), body.view-hours:not(.hours-chart) #btnMembers, body:not(.view-hours) #hoursView { display: none !important; }
         body.view-hours #forecastView > div > * { margin-top: 0; margin-bottom: 0.625rem; }
         body.view-hours :is(.no-favorites, #locDetails) { display: none; }
         body.view-hours section:has(> #flightSun) { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -233,8 +233,8 @@
         input:checked + .fs-switch::after { transform: translateX(14px); background: #fff; }
         input:focus-visible + .fs-switch { outline: 2px solid #22d3ee; outline-offset: 2px; }
 
-        /* Hour pinned on the main flight bar; hour the icing section details. */
-        #flightStrip [data-pinned], #icingStrip [data-selected] { box-shadow: inset 0 0 0 2px #f8fafc; }
+        /* The hour the icing section details. */
+        #icingStrip [data-selected] { box-shadow: inset 0 0 0 2px #f8fafc; }
         /* Values of the selected hour above each parameter chart: a fixed height
            (one line; two on a phone) so nothing moves between hours. */
         .chart-values { font-variant-numeric: tabular-nums; font-size: 11px; line-height: 16px; height: 36px; overflow: hidden; color: #cbd5e1; }
@@ -259,8 +259,7 @@
         @media (min-width: 640px) { .chart-legend:not(.hidden) { grid-template-columns: repeat(auto-fill, minmax(190px, 220px)); column-gap: 32px; } }
         /* Low confidence (under 60 % agreeing) on the main flight bar: a light
            hatch over the hour's colour (inline background-color stays). */
-        #flightStrip [data-low-conf], [data-hatch-swatch] { background-image: repeating-linear-gradient(135deg, rgba(248, 250, 252, 0.5) 0 1.5px, transparent 1.5px 5px) !important; }
-        [data-hatch-swatch] { background-color: #64748b; }
+        #nowAlerts:not(:has(> :not(.hidden))) { display: none; }
         /* ⓘ buttons: a tap target larger than the icon. */
         .info-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px 0; border-radius: 6px; color: #64748b; }
         .info-btn:hover, .info-btn[aria-expanded="true"] { color: #67e8f9; }
@@ -412,93 +411,39 @@
                 <section id="hoursFoot" class="px-3.5 pb-2 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
             </div>
 
-            <!-- "Can I fly now?": the current hour at a glance (renderNow) -->
+            <!-- "Can I fly now?": the selected hour, the hour bar, icing, flight windows, the causes (renderNow, renderFlight) -->
             <section id="nowCard" class="hidden px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3">
                 <div id="nowMain" class="space-y-3"></div>
-                <!-- Hour scrubber: the window's hours by share (like "Split by share"), drag to check another hour -->
-                <div id="nowScrub" class="hidden"></div>
-                <!-- Icing indicator for the selected hour (below the scrubber: its height changes with the hour) -->
-                <div id="nowIcing" class="empty:hidden"></div>
-                <p id="nowNext" class="hidden text-xs text-slate-300"></p>
-                <!-- Nearby lightning / rain (hazard.js) -->
-                <div id="hazardChips" class="hidden flex flex-wrap gap-1.5"></div>
-                <!-- Satellite now vs this hour's forecast (only when they disagree) -->
-                <div id="nowCheck" class="hidden"></div>
-                <!-- Data source; the model choice is in the side menu -->
-                <div id="nowMeta" class="flex items-start justify-between gap-2 pt-2 border-t border-slate-800/80">
-                    <p id="forecastMeta" class="min-w-0 text-[11px] text-slate-500 font-mono"></p>
-                    <!-- The label (with the model count) and the title are set by renderMeta() -->
-                    <button type="button" id="modelsButton" data-open-settings class="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition"><i class="fa-solid fa-layer-group"></i><span id="modelsButtonLabel">Models</span></button>
-                </div>
-            </section>
-
-            <!-- Empty state (no location yet) -->
-            <section id="emptyState" class="hidden p-10 rounded-2xl bg-slate-900 border border-dashed border-slate-700 text-center space-y-3">
-                <i class="fa-solid fa-map-location-dot text-4xl text-cyan-400"></i>
-                <h3 class="text-base font-semibold text-slate-200" data-i18n="emptyTitle">Pick a location to see the forecast</h3>
-                <p class="text-xs text-slate-400" data-i18n="emptyDesc">Search for a city above, or use your current position.</p>
-            </section>
-
-            <!-- Summary stat cards -->
-            <section id="statsCard" class="p-3.5 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-4">
-                <button type="button" id="btnStatsToggle" class="w-full flex items-center justify-between gap-3 text-left" aria-expanded="true" aria-controls="statsGrid">
-                    <span class="min-w-0">
-                        <span class="font-semibold text-slate-200 text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-gauge-high text-cyan-400"></i>
-                            <span data-i18n="statsTitle">Forecast Summary</span>
-                        </span>
-                        <span id="statsSummary" class="hidden block text-[11px] text-slate-400 font-mono truncate mt-0.5"></span>
-                    </span>
-                    <span class="shrink-0 w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400">
-                        <i id="statsChevron" class="fa-solid fa-chevron-up text-xs transition-transform"></i>
-                    </span>
-                </button>
-                <div id="statsGrid" class="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3"></div>
-            </section>
-
-            <!-- Flight conditions timeline -->
-            <section id="flightCard" class="p-5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="font-semibold text-slate-200 text-sm flex items-center gap-2">
-                        <i class="fa-solid fa-plane-departure text-emerald-400"></i>
-                        <span data-i18n="flightTitle">Flight Conditions</span>
-                    </h3>
-                    <!-- Main bar: one verdict per hour, or split by the share of members / models -->
-                    <button type="button" id="btnFlightSplit" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition" aria-pressed="false" data-i18n-title="flightSplitTitle" title="Split each hour by the share of members / models per verdict">
-                        <i class="fa-solid fa-chart-simple"></i><span data-i18n="flightSplitToggle">Split by share</span>
-                    </button>
-                </div>
-                <!-- One bar: the verdict per hour (hatched where the confidence is low), the day / night band, the axis -->
-                <div id="flightMain">
-                    <div class="relative">
-                        <div id="flightStrip" data-flight-bar="all" class="flex h-5 rounded-md overflow-hidden bg-slate-950 cursor-crosshair"></div>
-                        <div data-day-seps class="absolute inset-0 pointer-events-none"></div>
-                    </div>
-                    <!-- Confidence chart: one column per hour under the hour bar (same cells), 18 px high -->
-                    <div id="flightConf" role="img" class="hidden" style="position: relative; height: 18px; margin-top: 4px; border-radius: 4px; overflow: hidden; background: #020617; cursor: crosshair">
-                        <div id="flightConfCols" style="display: flex; height: 100%"></div>
-                        <div style="position: absolute; left: 0; right: 0; bottom: 60%; border-top: 1px dashed rgba(148, 163, 184, 0.35); pointer-events: none"></div>
-                        <div style="position: absolute; left: 0; right: 0; bottom: 80%; border-top: 1px dashed rgba(148, 163, 184, 0.35); pointer-events: none"></div>
-                        <div data-day-seps style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none"></div>
-                    </div>
-                    <div data-daynight class="h-1.5 mt-1 rounded-full"></div>
+                <!-- The hour bar: each hour by share, its verdict in the line under it; tap or slide to check another hour -->
+                <div id="nowScrub" class="hidden">
+                    <div id="nowBar"></div>
+                    <div data-daynight class="h-1.5 rounded-full"></div>
                     <div id="flightAxis" data-flight-axis class="relative h-5 mt-1 text-[10px] text-slate-500 font-mono"></div>
-                    <!-- One short legend line: hours per confidence level; the ⓘ explains the colours, the hatch, the chart, the band and the split -->
-                    <div class="flex items-center gap-2 text-[10px] text-slate-500">
-                        <span id="flightConfCounts" class="hidden"></span>
-                        <button type="button" id="btnFlightInfo" class="info-btn" data-info-btn aria-expanded="false" aria-controls="flightInfo" data-i18n-title="flightInfoTitle" data-i18n-aria-label="flightInfoTitle" title="What the bar shows" aria-label="What the bar shows"><i class="fa-solid fa-circle-info"></i></button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-now-step="-1" class="shrink-0 w-9 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" data-i18n-title="nowPrevHour" data-i18n-aria-label="nowPrevHour" title="Previous hour" aria-label="Previous hour"><i class="fa-solid fa-chevron-left"></i></button>
+                        <div class="flex-1 min-w-0 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                            <!-- Hours per verdict -->
+                            <span id="flightCounts" class="flex flex-wrap justify-center gap-x-2.5"></span>
+                            <button type="button" id="btnFlightInfo" class="info-btn shrink-0" data-info-btn aria-expanded="false" aria-controls="flightInfo" data-i18n-title="flightInfoTitle" data-i18n-aria-label="flightInfoTitle" title="What the bar shows" aria-label="What the bar shows"><i class="fa-solid fa-circle-info"></i></button>
+                        </div>
+                        <button type="button" data-now-step="1" class="shrink-0 w-9 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" data-i18n-title="nowNextHour" data-i18n-aria-label="nowNextHour" title="Next hour" aria-label="Next hour"><i class="fa-solid fa-chevron-right"></i></button>
                     </div>
                     <div id="flightInfo" data-info-panel class="hidden mt-1 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2 text-[11px] text-slate-400 space-y-1"></div>
                 </div>
-                <div id="flightDetail" class="text-xs text-slate-300 min-h-[1rem]"></div>
+                <div id="nowAlerts" class="space-y-2">
+                    <!-- Nearby lightning / rain (hazard.js) -->
+                    <div id="hazardChips" class="hidden flex flex-wrap gap-1.5"></div>
+                    <!-- Satellite now vs this hour's forecast (only when they disagree) -->
+                    <div id="nowCheck" class="hidden"></div>
+                </div>
 
-                <!-- Icing (experimental): the strip per hour, aligned with the bar; open: the profile and the selected hour -->
+                <!-- Icing (experimental): the selected hour in one line (#nowIcing), the strip per hour, aligned with the bar; open: the profile and the hour's details -->
                 <div id="icingSection" class="hidden pt-2 border-t border-slate-800/80">
                     <div class="flex items-center gap-1">
                         <button type="button" id="btnIcing" class="flex-1 min-w-0 flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="false" aria-controls="icingBody">
                             <i id="icingChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
-                            <i class="fa-solid fa-snowflake text-sky-300"></i><span data-i18n="icingTitle">Icing</span>
-                            <span class="text-[9px] uppercase tracking-wider text-slate-500 border border-slate-700 rounded px-1" data-i18n="icingExperimental">experimental</span>
+                            <span data-now-icing class="min-w-0"><i class="fa-solid fa-snowflake text-sky-300 mr-1.5"></i><span class="font-semibold text-slate-200" data-i18n="icingTitle">Icing</span><span id="nowIcing"></span>
+                                <span class="ml-1 align-middle text-[9px] uppercase tracking-wider text-slate-500 border border-slate-700 rounded px-1" data-i18n="icingExperimental">experimental</span></span>
                         </button>
                         <button type="button" id="btnIcingInfo" class="info-btn" data-info-btn aria-expanded="false" aria-controls="icingInfo" data-i18n-title="icingInfoTitle" data-i18n-aria-label="icingInfoTitle" title="About the icing indicator" aria-label="About the icing indicator"><i class="fa-solid fa-circle-info"></i></button>
                     </div>
@@ -510,13 +455,14 @@
                         <p data-i18n="icingInfoProfile"></p>
                         <p data-i18n="icingInfoTemp"></p>
                     </div>
-                    <div class="relative mt-1.5">
+                    <div id="icingStripRow" class="relative mt-1.5">
                         <div id="icingStrip" class="flex rounded-full overflow-hidden bg-slate-950 cursor-pointer" style="height: 10px"></div>
                         <div data-day-seps class="absolute inset-0 pointer-events-none"></div>
                     </div>
                     <!-- 2 m temperature (both models averaged): always visible, also folded -->
                     <div id="icingTemp" class="hidden mt-1.5 text-[11px] text-slate-400"></div>
                     <div id="icingBody" class="hidden space-y-2 pt-3">
+                        <div id="icingWarn" class="empty:hidden text-xs font-semibold text-rose-300"></div>
                         <div class="relative">
                             <div id="icingProfile" class="rounded-md overflow-hidden bg-slate-950 cursor-crosshair"></div>
                             <div data-day-seps class="absolute inset-0 pointer-events-none"></div>
@@ -543,28 +489,9 @@
                     </div>
                 </div>
 
-                <!-- Per-cause breakdown (collapsible) -->
-                <div class="pt-2 border-t border-slate-800/80">
-                    <button type="button" id="btnFlightDetails" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="false" aria-controls="flightDetailsBody">
-                        <i id="flightDetailsChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
-                        <span data-i18n="flightDetailsToggle">Breakdown by cause</span>
-                    </button>
-                    <div id="flightDetailsBody" class="hidden space-y-3 pt-3">
-                        <div id="flightFactorBars" class="space-y-2"></div>
-                        <div>
-                            <div data-daynight class="h-1.5 rounded-full"></div>
-                            <div data-flight-axis class="relative h-5 mt-1 text-[10px] text-slate-500 font-mono"></div>
-                        </div>
-                        <!-- Details for the hour selected in the breakdown bars (independent of the main bar) -->
-                        <div id="factorDetail" class="text-xs text-slate-300 min-h-[2.5rem] rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2"></div>
-                        <p class="text-[11px] text-slate-500" data-i18n="flightHint">Based on median values of the selected models · hover or tap a bar for details</p>
-                        <div id="flightLegend" class="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-400"></div>
-                    </div>
-                </div>
-
                 <!-- Flight Window Planner (collapsible) -->
                 <div id="plannerSection" class="pt-2 border-t border-slate-800/80">
-                    <button type="button" id="btnPlanner" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="true" aria-controls="plannerBody">
+                    <button type="button" id="btnPlanner" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="false" aria-controls="plannerBody">
                         <i id="plannerChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
                         <span data-i18n="plannerTitle">Flight Window Planner</span>
                     </button>
@@ -576,6 +503,57 @@
                         </p>
                     </div>
                 </div>
+
+                <!-- Per-cause breakdown (collapsible) -->
+                <div class="pt-2 border-t border-slate-800/80">
+                    <button type="button" id="btnFlightDetails" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="false" aria-controls="flightDetailsBody">
+                        <i id="flightDetailsChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                        <span data-i18n="flightDetailsToggle">Breakdown by cause</span>
+                    </button>
+                    <div id="flightDetailsBody" class="hidden space-y-3 pt-3">
+                        <!-- The selected hour: the split in numbers, each model's share -->
+                        <div id="confDetail" class="empty:hidden text-xs"></div>
+                        <div id="flightFactorBars" class="space-y-2"></div>
+                        <div>
+                            <div data-daynight class="h-1.5 rounded-full"></div>
+                            <div data-flight-axis class="relative h-5 mt-1 text-[10px] text-slate-500 font-mono"></div>
+                        </div>
+                        <!-- Details for the hour selected in the breakdown bars (independent of the main bar) -->
+                        <div id="factorDetail" class="text-xs text-slate-300 min-h-[2.5rem] rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2"></div>
+                        <p class="text-[11px] text-slate-500" data-i18n="flightHint">Based on median values of the selected models · hover or tap a bar for details</p>
+                        <div id="flightLegend" class="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-400"></div>
+                    </div>
+                </div>
+                <!-- Data source; the model choice is in the side menu -->
+                <div id="nowMeta" class="flex items-start justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <p id="forecastMeta" class="min-w-0 text-[11px] text-slate-500 font-mono"></p>
+                    <!-- The label (with the model count) and the title are set by renderMeta() -->
+                    <button type="button" id="modelsButton" data-open-settings class="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition"><i class="fa-solid fa-layer-group"></i><span id="modelsButtonLabel">Models</span></button>
+                </div>
+            </section>
+
+            <!-- Empty state (no location yet) -->
+            <section id="emptyState" class="hidden p-10 rounded-2xl bg-slate-900 border border-dashed border-slate-700 text-center space-y-3">
+                <i class="fa-solid fa-map-location-dot text-4xl text-cyan-400"></i>
+                <h3 class="text-base font-semibold text-slate-200" data-i18n="emptyTitle">Pick a location to see the forecast</h3>
+                <p class="text-xs text-slate-400" data-i18n="emptyDesc">Search for a city above, or use your current position.</p>
+            </section>
+
+            <!-- Summary stat cards: off unless switched on in the settings -->
+            <section id="statsCard" class="hidden p-3.5 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-4">
+                <button type="button" id="btnStatsToggle" class="w-full flex items-center justify-between gap-3 text-left" aria-expanded="true" aria-controls="statsGrid">
+                    <span class="min-w-0">
+                        <span class="font-semibold text-slate-200 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-gauge-high text-cyan-400"></i>
+                            <span data-i18n="statsTitle">Forecast Summary</span>
+                        </span>
+                        <span id="statsSummary" class="hidden block text-[11px] text-slate-400 font-mono truncate mt-0.5"></span>
+                    </span>
+                    <span class="shrink-0 w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400">
+                        <i id="statsChevron" class="fa-solid fa-chevron-up text-xs transition-transform"></i>
+                    </span>
+                </button>
+                <div id="statsGrid" class="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3"></div>
             </section>
 
             <!-- One chart card per weather parameter (built dynamically) -->
@@ -723,6 +701,14 @@
                     <span data-i18n="minSlotLabel">Minimum window</span>
                     <select id="minSlotSelect" class="unit-select"></select>
                 </label>
+            </section>
+            <section class="space-y-2">
+                <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-i18n="pageSettingsTitle">Forecast page</h3>
+                <label class="flex items-center justify-between gap-3 text-sm text-slate-300 cursor-pointer select-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-gauge-high text-cyan-400 w-4 text-center"></i><span data-i18n="statsTitle">Forecast Summary</span></span>
+                    <input type="checkbox" id="statsToggle" class="sr-only"><span class="fs-switch" aria-hidden="true"></span>
+                </label>
+                <p class="text-[11px] text-slate-500" data-i18n="statsSettingDesc">Tiles with each parameter's typical or peak value for the whole period, above the charts.</p>
             </section>
             <section class="space-y-2">
                 <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-i18n="hazardSettingsTitle">Nearby hazards</h3>
@@ -1027,6 +1013,8 @@
                 refreshTitle: "Reload forecast",
                 changeLocationTitle: "Change location",
                 statsTitle: "Forecast Summary",
+                statsSettingDesc: "Tiles with each parameter's typical or peak value for the whole period, above the charts.",
+                pageSettingsTitle: "Forecast page",
                 noLocation: "No location selected",
                 favoriteAdd: "Add to favorites",
                 favoriteRemove: "Remove from favorites",
@@ -1043,7 +1031,6 @@
                 membersToggleTitle: "Draw every ensemble member as a thin line",
                 perModelToggle: "Per model",
                 perModelToggleTitle: "Show each model's forecast as its own line instead of the combined range",
-                flightTitle: "Flight Conditions",
                 flightHint: "Based on median values of the selected models · hover or tap a bar for details",
                 flightDetailsToggle: "Breakdown by cause",
                 flightFactorRain: "Precipitation",
@@ -1065,10 +1052,7 @@
                 flightBad: "Not suitable",
                 flightNoData: "No data",
                 flightHours: "{n} h {label}",
-                flightNextGood: "next suitable: {when}",
-                flightSplitToggle: "Split by share",
                 nowTitle: "Can I fly now?",
-                nowDetails: "Details",
                 gotoChart: "Show the chart",
                 toTop: "Back to top",
                 nowTitleAt: "Can I fly then?",
@@ -1077,7 +1061,6 @@
                 nowScrubLabel: "Hour to check",
                 nowPrevHour: "Previous hour",
                 nowNextHour: "Next hour",
-                nowStart: "now",
                 nowAllGood: "Everything is within your limits.",
                 nowGoodSoFar: "What was checked is within your limits.",
                 nowUnchecked: "Not checked: {params}.",
@@ -1099,7 +1082,6 @@
                 flightCloudLayers: "Low clouds are also checked by DWD ICON's layers from the ground to {h}\u00a0m, until {until}: from 50% (a ceiling) not suitable, 10–49% at least uncertain.",
                 nowTile_vis: "Visibility",
                 nowTileRange: "80% range {range}",
-                nowTilesNote: "Strip under each tile: that factor over 6 hours from this one. Slide the bar below to check another hour: it shows how the forecasts split, the line under it each hour's verdict.",
                 nowSuitableUntil: "Suitable now until {time} ({n})",
                 nowNextSuitable: "Next suitable: {when} ({n})",
                 nowNoSuitable: "No suitable window in the next {window}.",
@@ -1108,20 +1090,16 @@
                 nowCloudLow: "Satellite now: likely fog / low cloud at your location — forecast for this hour: low clouds {v}%.",
                 nowCloudClear: "Satellite now: no cloud at your location — forecast for this hour: low clouds {v}%.",
                 nowCaution: "The forecast is off right now — treat the next hours with caution.",
-                flightSplitTitle: "Split each hour by the share of members / models per verdict",
                 confWhatMembers: "members",
                 confWhatModels: "models",
                 flightInfoTitle: "What the bar shows",
-                flightInfoColours: "Each cell is an hour: green suitable, yellow uncertain, red not suitable — the median of the selected models checked against your limits.",
-                flightInfoHatch: "Hatched: low confidence — fewer than 60 % of the {what} agree on one verdict. The exact share is in the hour's details.",
+                flightInfoColours: "The line under it: each hour's verdict — green suitable, yellow uncertain, red not suitable: the median of the selected models checked against your limits. It can differ from the largest share.",
                 flightInfoBand: "The thin band under the bar: sky blue daylight, indigo night; dotted lines mark midnight.",
-                flightInfoSplit: "“Split by share” stacks each hour by the share of {what} per verdict: suitable at the bottom, then uncertain, then not suitable. Tap an hour to pin its details.",
-                confLabel: "Confidence",
-                confChartTitle: "Confidence: how many {what} are in each hour's largest group",
+                flightInfoTiles: "The strip under each tile above: that factor over 6 hours from the selected one.",
+                flightInfoSplit: "The bar: each hour split by the share of {what} per verdict — suitable at the bottom, then uncertain, then not suitable. Tap it, slide along it or use the arrows to check another hour.",
                 confPart_high: "high {n} h",
                 confPart_medium: "medium {n} h",
                 confPart_low: "low {n} h",
-                flightInfoConf: "The small chart under the bar: how many of the {what} agree on the hour's largest verdict — taller is more certain; the dashed lines are 60 % and 80 %.",
                 conf_high: "high confidence",
                 conf_medium: "medium confidence",
                 conf_low: "low confidence",
@@ -1135,7 +1113,6 @@
                 confCause_gust: "gusts",
                 confCause_cloud: "low clouds",
                 confCause_vis: "visibility",
-                flightNoGood: "no suitable hours in this window",
                 settingsTitle: "Settings",
                 factorDetailHint: "Hover or tap a bar above to see that hour's values (tap to pin).",
                 dayNightTitle: "Day / night (sky blue = daylight, indigo = night)",
@@ -1332,6 +1309,7 @@
                 modelNoData: "No data from this model",
                 statPrecipValue: "{median} {unit}",
                 statPrecipSub: "80% range {lo}–{hi} {unit}",
+                chartRainTotal: "{median} {unit} in {window} (80%: {lo}–{hi})",
                 statPrecipChance: "{pct}% chance of ≥ 1 mm",
                 statWindTitle: "Peak Wind",
                 statGustTitle: "Peak Gusts",
@@ -1440,6 +1418,8 @@
                 refreshTitle: "Перезавантажити прогноз",
                 changeLocationTitle: "Змінити місце",
                 statsTitle: "Підсумок прогнозу",
+                statsSettingDesc: "Плитки з типовим або найбільшим значенням кожного параметра за весь період, над графіками.",
+                pageSettingsTitle: "Сторінка прогнозу",
                 noLocation: "Місце не вибрано",
                 favoriteAdd: "Додати в обране",
                 favoriteRemove: "Видалити з обраного",
@@ -1456,7 +1436,6 @@
                 membersToggleTitle: "Показати кожного члена ансамблю тонкою лінією",
                 perModelToggle: "По моделях",
                 perModelToggleTitle: "Показати прогноз кожної моделі окремою лінією замість загального діапазону",
-                flightTitle: "Умови для польоту",
                 flightHint: "За медіанними значеннями вибраних моделей · наведіть або торкніться смуги для деталей",
                 flightDetailsToggle: "Розбивка за причинами",
                 flightFactorRain: "Опади",
@@ -1478,10 +1457,7 @@
                 flightBad: "Непридатно",
                 flightNoData: "Немає даних",
                 flightHours: "{n} год — {label}",
-                flightNextGood: "наступне придатне: {when}",
-                flightSplitToggle: "Частки",
                 nowTitle: "Чи можна літати зараз?",
-                nowDetails: "Деталі",
                 gotoChart: "Показати графік",
                 toTop: "Нагору",
                 nowTitleAt: "Чи можна літати тоді?",
@@ -1490,7 +1466,6 @@
                 nowScrubLabel: "Година для перевірки",
                 nowPrevHour: "Попередня година",
                 nowNextHour: "Наступна година",
-                nowStart: "зараз",
                 nowAllGood: "Усе в межах ваших порогів.",
                 nowGoodSoFar: "Перевірене — в межах ваших порогів.",
                 nowUnchecked: "Не перевірено: {params}.",
@@ -1512,7 +1487,6 @@
                 flightCloudLayers: "Низька хмарність перевіряється ще й за шарами DWD ICON від землі до {h}\u00a0м, до {until}: від 50% (нижня межа хмар) — непридатно, 10–49% — щонайменше невизначено.",
                 nowTile_vis: "Видимість",
                 nowTileRange: "80% діапазон {range}",
-                nowTilesNote: "Смужка під кожною плиткою: цей чинник на 6 годин від цієї. Проведіть по смузі нижче, щоб перевірити іншу годину: вона показує, як розділилися прогнози, а лінія під нею — вердикт кожної години.",
                 nowSuitableUntil: "Придатно зараз до {time} ({n})",
                 nowNextSuitable: "Наступне придатне: {when} ({n})",
                 nowNoSuitable: "Немає придатного вікна в найближчі {window}.",
@@ -1521,20 +1495,16 @@
                 nowCloudLow: "Супутник зараз: ймовірно туман / низька хмарність над локацією — прогноз на цю годину: низька хмарність {v}%.",
                 nowCloudClear: "Супутник зараз: над локацією хмар немає — прогноз на цю годину: низька хмарність {v}%.",
                 nowCaution: "Прогноз зараз не збігається з дійсністю — до найближчих годин ставтеся обережно.",
-                flightSplitTitle: "Розділити кожну годину за часткою членів ансамблю / моделей для кожного висновку",
                 confWhatMembers: "членів ансамблю",
                 confWhatModels: "моделей",
                 flightInfoTitle: "Що показує смуга",
-                flightInfoColours: "Кожна клітинка — година: зелений — придатно, жовтий — невизначено, червоний — непридатно; це медіана вибраних моделей, перевірена за вашими межами.",
-                flightInfoHatch: "Штрихування: низька впевненість — менше 60 % {what} згодні щодо оцінки. Точна частка — у деталях години.",
+                flightInfoColours: "Лінія під нею: вердикт кожної години — зелений придатно, жовтий невизначено, червоний непридатно: медіана вибраних моделей, перевірена за вашими межами. Може відрізнятися від найбільшої частки.",
                 flightInfoBand: "Тонка смужка під нею: блакитний — день, індиго — ніч; пунктир позначає північ.",
-                flightInfoSplit: "«Частки» ділять кожну годину за часткою {what} для кожної оцінки: знизу придатно, вище невизначено, згори непридатно. Торкніться години, щоб закріпити її деталі.",
-                confLabel: "Впевненість",
-                confChartTitle: "Впевненість: скільки {what} у найбільшій групі кожної години",
+                flightInfoTiles: "Смужка під кожною плиткою вгорі: цей чинник на 6 годин від вибраної.",
+                flightInfoSplit: "Смуга: кожна година поділена за часткою {what} для кожної оцінки — знизу придатно, вище невизначено, згори непридатно. Торкніться, проведіть по ній або скористайтеся стрілками, щоб перевірити іншу годину.",
                 confPart_high: "висока {n} год",
                 confPart_medium: "середня {n} год",
                 confPart_low: "низька {n} год",
-                flightInfoConf: "Невеликий графік під смугою: скільки {what} згодні щодо найбільшої групи години — вищий стовпчик означає більшу певність; пунктир — 60 % і 80 %.",
                 conf_high: "висока впевненість",
                 conf_medium: "середня впевненість",
                 conf_low: "низька впевненість",
@@ -1548,7 +1518,6 @@
                 confCause_gust: "пориви",
                 confCause_cloud: "низька хмарність",
                 confCause_vis: "видимість",
-                flightNoGood: "немає придатних годин у цьому періоді",
                 settingsTitle: "Налаштування",
                 factorDetailHint: "Наведіть або торкніться смуги вище, щоб побачити значення за цю годину (дотик закріплює).",
                 dayNightTitle: "День / ніч (блакитний — день, індиго — ніч)",
@@ -1745,6 +1714,7 @@
                 modelNoData: "Немає даних від цієї моделі",
                 statPrecipValue: "{median} {unit}",
                 statPrecipSub: "діапазон 80%: {lo}–{hi} {unit}",
+                chartRainTotal: "{median} {unit} за {window} (80%: {lo}–{hi})",
                 statPrecipChance: "{pct}% ймовірність ≥ 1 мм",
                 statWindTitle: "Максимальний вітер",
                 statGustTitle: "Максимальні пориви",
@@ -1853,6 +1823,8 @@
                 refreshTitle: "Recarregar previsão",
                 changeLocationTitle: "Mudar local",
                 statsTitle: "Resumo da previsão",
+                statsSettingDesc: "Blocos com o valor típico ou máximo de cada parâmetro em todo o período, acima dos gráficos.",
+                pageSettingsTitle: "Página de previsão",
                 noLocation: "Nenhum local selecionado",
                 favoriteAdd: "Adicionar aos favoritos",
                 favoriteRemove: "Remover dos favoritos",
@@ -1869,7 +1841,6 @@
                 membersToggleTitle: "Desenhar cada membro do conjunto como uma linha fina",
                 perModelToggle: "Por modelo",
                 perModelToggleTitle: "Mostrar a previsão de cada modelo como uma linha própria em vez da faixa combinada",
-                flightTitle: "Condições de voo",
                 flightHint: "Com base nos valores medianos dos modelos selecionados · passe o mouse ou toque em uma barra para detalhes",
                 flightDetailsToggle: "Detalhamento por causa",
                 flightFactorRain: "Precipitação",
@@ -1891,10 +1862,7 @@
                 flightBad: "Inadequado",
                 flightNoData: "Sem dados",
                 flightHours: "{n} h {label}",
-                flightNextGood: "próximo adequado: {when}",
-                flightSplitToggle: "Dividir por fração",
                 nowTitle: "Posso voar agora?",
-                nowDetails: "Detalhes",
                 gotoChart: "Mostrar o gráfico",
                 toTop: "Voltar ao topo",
                 nowTitleAt: "Posso voar nesse horário?",
@@ -1903,7 +1871,6 @@
                 nowScrubLabel: "Hora a verificar",
                 nowPrevHour: "Hora anterior",
                 nowNextHour: "Próxima hora",
-                nowStart: "agora",
                 nowAllGood: "Tudo dentro dos seus limites.",
                 nowGoodSoFar: "O que foi verificado está dentro dos seus limites.",
                 nowUnchecked: "Não verificado: {params}.",
@@ -1925,7 +1892,6 @@
                 flightCloudLayers: "As nuvens baixas também são verificadas pelas camadas do DWD ICON do solo a {h}\u00a0m, até {until}: a partir de 50% (um teto) inadequado, 10–49% no mínimo incerto.",
                 nowTile_vis: "Visibilidade",
                 nowTileRange: "faixa de 80% {range}",
-                nowTilesNote: "Faixa sob cada bloco: esse fator por 6 horas a partir desta. Deslize a barra abaixo para ver outra hora: ela mostra como as previsões se dividem, e a linha sob ela, o veredito de cada hora.",
                 nowSuitableUntil: "Adequado agora até {time} ({n})",
                 nowNextSuitable: "Próximo adequado: {when} ({n})",
                 nowNoSuitable: "Nenhuma janela adequada nas próximas {window}.",
@@ -1934,20 +1900,16 @@
                 nowCloudLow: "Satélite agora: provável nevoeiro / nuvem baixa no seu local — previsão para esta hora: nuvens baixas {v}%.",
                 nowCloudClear: "Satélite agora: sem nuvens no seu local — previsão para esta hora: nuvens baixas {v}%.",
                 nowCaution: "A previsão não confere com o momento — trate as próximas horas com cautela.",
-                flightSplitTitle: "Dividir cada hora pela fração de membros / modelos em cada avaliação",
                 confWhatMembers: "membros",
                 confWhatModels: "modelos",
                 flightInfoTitle: "O que a barra mostra",
-                flightInfoColours: "Cada célula é uma hora: verde adequado, amarelo incerto, vermelho inadequado — a mediana dos modelos selecionados comparada com os seus limites.",
-                flightInfoHatch: "Hachurado: confiança baixa — menos de 60 % dos {what} concordam num veredito. A fração exata está nos detalhes da hora.",
+                flightInfoColours: "A linha sob ela: o veredito de cada hora — verde adequado, amarelo incerto, vermelho inadequado: a mediana dos modelos selecionados comparada com os seus limites. Pode diferir da maior fração.",
                 flightInfoBand: "A faixa fina abaixo da barra: azul-claro dia, índigo noite; as linhas pontilhadas marcam a meia-noite.",
-                flightInfoSplit: "“Dividir por fração” empilha cada hora pela fração dos {what} por veredito: adequado embaixo, depois incerto, depois inadequado. Toque numa hora para fixar os detalhes.",
-                confLabel: "Confiança",
-                confChartTitle: "Confiança: quantos dos {what} estão no maior grupo de cada hora",
+                flightInfoTiles: "A faixa sob cada bloco acima: esse fator por 6 horas a partir da selecionada.",
+                flightInfoSplit: "A barra: cada hora dividida pela fração dos {what} por veredito — adequado embaixo, depois incerto, depois inadequado. Toque, deslize por ela ou use as setas para ver outra hora.",
                 confPart_high: "alta {n} h",
                 confPart_medium: "média {n} h",
                 confPart_low: "baixa {n} h",
-                flightInfoConf: "O gráfico pequeno sob a barra: quantos dos {what} concordam no maior veredito da hora — mais alto é mais certo; as linhas tracejadas marcam 60 % e 80 %.",
                 conf_high: "confiança alta",
                 conf_medium: "confiança média",
                 conf_low: "confiança baixa",
@@ -1961,7 +1923,6 @@
                 confCause_gust: "rajadas",
                 confCause_cloud: "nuvens baixas",
                 confCause_vis: "visibilidade",
-                flightNoGood: "nenhuma hora adequada neste período",
                 settingsTitle: "Configurações",
                 factorDetailHint: "Passe o mouse ou toque em uma barra acima para ver os valores daquela hora (toque para fixar).",
                 dayNightTitle: "Dia / noite (azul-claro = dia, índigo = noite)",
@@ -2158,6 +2119,7 @@
                 modelNoData: "Sem dados deste modelo",
                 statPrecipValue: "{median} {unit}",
                 statPrecipSub: "faixa 80%: {lo}–{hi} {unit}",
+                chartRainTotal: "{median} {unit} em {window} (80%: {lo}–{hi})",
                 statPrecipChance: "{pct}% de chance de ≥ 1 mm",
                 statWindTitle: "Vento máximo",
                 statGustTitle: "Rajadas máximas",
@@ -2525,15 +2487,16 @@
             precipUnit: loadFromStorage('flysky_precip_unit', 'mm'),
             showMembers: loadFromStorage('flysky_show_members', false) === true,
             flightDetailsOpen: loadFromStorage('flysky_flight_details_open', false) === true,
+            // Forecast Summary: off unless switched on in the settings.
+            showStats: loadFromStorage('flysky_show_summary', false) === true,
             statsCollapsed: loadFromStorage('flysky_stats_collapsed', false) === true,
-            plannerOpen: loadFromStorage('flysky_planner_open', true) !== false,
+            // A new key: the old one was stored as open for everybody.
+            plannerOpen: loadFromStorage('flysky_flight_windows_open', false) === true,
             // The icing section (strip; open: profile and hour details). The key is
             // the earlier Icing profile's, so its open state carries over.
             icingOpen: loadFromStorage('flysky_icing_profile_open', false) === true,
             // "Cloud by height" under the Low clouds chart.
             cloudHOpen: loadFromStorage('flysky_cloud_heights_open', false) === true,
-            // Main flight bar split by the share of members / models per verdict.
-            flightSplit: loadFromStorage('flysky_flight_split', false) === true,
             flightRules: sanitizeFlightRules(loadFromStorage('flysky_flight_rules', null)),
             minSlotHours: loadFromStorage('flysky_min_slot_hours', DEFAULT_MIN_SLOT),
             // { heightM, climbMs, descentMs, durationMin, icing, … }: see "Flight profile" above.
@@ -2590,7 +2553,8 @@
             saveToStorage('flysky_show_members', state.showMembers);
             saveToStorage('flysky_flight_details_open', state.flightDetailsOpen);
             saveToStorage('flysky_stats_collapsed', state.statsCollapsed);
-            saveToStorage('flysky_planner_open', state.plannerOpen);
+            saveToStorage('flysky_flight_windows_open', state.plannerOpen);
+            saveToStorage('flysky_show_summary', state.showStats);
             saveToStorage('flysky_flight_rules', state.flightRules);
             saveToStorage('flysky_min_slot_hours', state.minSlotHours);
             saveToStorage(FLIGHT_PROFILE_KEY, state.flightProfile);
@@ -2886,37 +2850,26 @@
             return ICING.loading ? t('icingLoading') : ICING.error ? t('icingErr', { msg: ICING.error }) : t('icingState_unknown');
         }
 
-        // "Can I fly now?" card: the Icing row for the selected hour.
-        function icingRowHtml(time) {
-            if (!icingOn()) return '';
+        // The selected hour's icing, in the header of the icing section, with
+        // "not counted in the verdict" on signs the verdict leaves out.
+        function icingHeadHtml(time) {
             const hr = icingHour(time);
-            const head = `<span class="font-semibold text-slate-200 whitespace-nowrap"><i class="fa-solid fa-snowflake text-sky-300 mr-1"></i>${escapeHtml(t('icingTitle'))}</span><span class="ml-1.5 align-middle text-[9px] uppercase tracking-wider text-slate-500 border border-slate-700 rounded px-1">${escapeHtml(t('icingExperimental'))}</span>`;
-            if (!hr) return `<div data-now-icing class="rounded-lg border border-slate-800 px-2.5 py-1.5 text-xs">${head} <span class="ml-1 text-slate-400">${escapeHtml(icingStatusText())}</span></div>`;
-            const color = icingColor(hr.state);
-            const layer = icingLayerText(hr);
+            if (!hr) return `: <span class="text-slate-400">${escapeHtml(icingStatusText())}</span>`;
+            const signs = hr.state === 'red' || hr.state === 'marginal';
             const stale = ICING.error && ICING.data && Date.now() - ICING.data.fetchedAt > icingMaxAge(ICING.data)
                 ? t('icingStale', { time: new Date(ICING.data.fetchedAt).toLocaleTimeString(currentLang, { hour: '2-digit', minute: '2-digit' }) }) : '';
             const notes = [stale, icingLead(time) > ICING_FAR_H ? t('icingFar') : ''].filter(Boolean).join(' · ');
-            return `<div data-now-icing class="rounded-lg border px-2.5 py-1.5 text-xs" style="border-color: ${color}66; background: ${color}14">
-                <div>${head} <span class="ml-1 font-semibold" style="color: ${icingInk(hr.state)}">${escapeHtml(icingSummary(hr))}</span>${notes ? ` <span class="text-slate-500">· ${escapeHtml(notes)}</span>` : ''}</div>
-                ${layer ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(layer)}</div>` : ''}
-            </div>`;
+            return `: <span class="font-semibold" style="color: ${icingInk(hr.state)}">${escapeHtml(icingSummary(hr))}</span>${signs && !icingVerdictOn() ? ` <span data-icing-notcounted class="text-amber-300">· ${escapeHtml(t('hoursNotCounted'))}</span>` : ''}${notes ? ` <span class="text-slate-500">· ${escapeHtml(notes)}</span>` : ''}`;
         }
 
-        // Flight conditions: the icing summary in one line (as on the "Can I fly
-        // now?" card); with `link`, "Icing details" opening the icing section on
-        // that hour (pinned hour, the breakdown's icing bar).
+        // The breakdown's icing bar: the icing summary in one line; with `link`,
+        // "Icing details" opening the icing section on that hour.
         function icingSummaryHtml(time, link) {
             if (!icingOn()) return '';
             const hr = icingHour(time);
             const text = `${t('icingTitle')}: ${hr ? icingSummary(hr) : icingStatusText()}`;
             const btn = link && ICING.result ? ` <button type="button" data-icing-details="${escapeHtml(time)}" class="ml-1 font-semibold text-cyan-400 hover:text-cyan-300 whitespace-nowrap transition">${escapeHtml(t('icingDetailsLink'))} <i class="fa-solid fa-angle-right text-[9px]"></i></button>` : '';
             return `<div data-icing-line class="mt-1 text-[11px]" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}"><i class="fa-solid fa-snowflake mr-1"></i>${escapeHtml(text)}${btn}</div>`;
-        }
-
-        // Hovered hour: the summary, unless the verdict already counts icing.
-        function icingLineHtml(time) {
-            return icingOn() && icingHour(time) && !icingVerdictOn() ? icingSummaryHtml(time, false) : '';
         }
 
         // The icing section's hour: the flight it assumes, each model's climb,
@@ -2962,15 +2915,8 @@
             return `${head}${tempLine}<div class="mt-1 space-y-0.5">${lines.join('')}${layer ? `<div>${escapeHtml(layer)}</div>` : ''}</div>`;
         }
 
-        // The hour the icing section details: the pinned hour (hour bar or the
-        // "Can I fly now?" card) or the hour last tapped in the strip or the
-        // profile, whichever came last; else the current hour.
-        let icingSel = null;
-
-        function icingSelIndex(hours) {
-            const i = icingSel ? hours.findIndex(h => h.time === icingSel) : -1;
-            return i < 0 ? 0 : i;
-        }
+        // The icing section details the selected hour.
+        function icingSelIndex() { return nowIndex(); }
 
         // 2 m temperature (convenience data, Celsius only): the mean of the icing
         // models that have a value for the hour (one model when the other has
@@ -3139,11 +3085,16 @@
         function renderIcingSection(hours) {
             if (currentView === 'hours' && hoursOpen !== 'icing') { forecastDirty = true; return; }
             const sec = document.getElementById('icingSection');
+            // Without a result only the header stays, saying why.
             const on = icingOn() && !!ICING.result && hours.length > 0;
-            sec.classList.toggle('hidden', !on);
+            sec.classList.toggle('hidden', !icingOn() || !hours.length);
+            document.getElementById('icingStripRow').classList.toggle('hidden', !on);
+            document.getElementById('icingChevron').classList.toggle('invisible', !on);
             const strip = document.getElementById('icingStrip');
             if (!on) {
                 strip.innerHTML = '';
+                document.getElementById('icingBody').classList.add('hidden');
+                document.getElementById('btnIcing').setAttribute('aria-expanded', 'false');
                 document.getElementById('icingTemp').classList.add('hidden');
                 destroyIcingTempChart();
                 return;
@@ -3208,11 +3159,11 @@
         // strip cell outlined and its profile column marked.
         function renderIcingHour(preview) {
             const hours = processed && processed.flight ? processed.flight.hours : [];
-            if (!icingIsOpen() || !hours.length || document.getElementById('icingSection').classList.contains('hidden')) {
+            if (!icingIsOpen() || !hours.length || !ICING.result || document.getElementById('icingSection').classList.contains('hidden')) {
                 document.querySelectorAll('#icingStrip [data-selected]').forEach(c => c.removeAttribute('data-selected'));
                 return;
             }
-            const sel = icingSelIndex(hours);
+            const sel = icingSelIndex();
             const i = preview ?? sel;
             document.querySelectorAll('#icingStrip [data-icing-hour]').forEach(c => c.toggleAttribute('data-selected', Number(c.dataset.icingHour) === sel));
             const mark = document.getElementById('icingProfileMark');
@@ -3238,9 +3189,8 @@
         // opens on it (and, from elsewhere in the card, comes into view).
         function showIcingHour(time, scroll) {
             if (currentView === 'hours') { selectHour(processed.flight.hours.findIndex(h => h.time === time)); return; }
-            icingSel = time;
+            selectHour(processed.flight.hours.findIndex(h => h.time === time), true);
             if (!state.icingOpen) setIcingOpen(true);
-            else renderIcingHour();
             if (scroll) document.getElementById('icingSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
@@ -4344,10 +4294,9 @@
             renderMeta();
             const hasLocation = !!state.location;
             document.getElementById('emptyState').classList.toggle('hidden', hasLocation);
-            document.getElementById('statsCard').classList.toggle('hidden', !hasLocation);
+            document.getElementById('statsCard').classList.toggle('hidden', !hasLocation || !state.showStats);
             document.getElementById('chartsContainer').classList.toggle('hidden', !hasLocation);
             document.getElementById('legendCard').classList.toggle('hidden', !hasLocation);
-            document.getElementById('flightCard').classList.toggle('hidden', !hasLocation);
             document.getElementById('nowCard').classList.toggle('hidden', !hasLocation);
             document.getElementById('hoursView').classList.toggle('hidden', !hasLocation);
             if (hasLocation) {
@@ -4392,54 +4341,18 @@
                 .reduce((a, b) => (FLIGHT_RANK[b] > FLIGHT_RANK[a] ? b : a), 'none');
         }
 
-        // Details of an hour on the main bar, in lines: time · verdict · the
-        // "Icing risk" flag (· Map when pinned); the values, each in its own
-        // check's colour; the confidence.
-        function flightHourText(h, pinned) {
-            const st = FLIGHT_STATUS[h.status];
-            // Each value carries the colour of its own check, not the hour's.
-            const own = k => h.checks[k] === 'marginal' || h.checks[k] === 'bad' ? FLIGHT_STATUS[h.checks[k]].color : null;
-            const parts = ['rain', 'wind', 'gust', 'aloft', 'cloud', 'vis']
-                .filter(k => h.values[k] !== null && h.values[k] !== undefined && Number.isFinite(h.values[k]))
-                .map(k => {
-                    const txt = escapeHtml(flightFactorText(k, h.values[k], h));
-                    return own(k) ? `<span class="font-semibold" style="color: ${own(k)}">${txt}</span>` : txt;
-                });
-            // Icing (verdict option): its state, no value.
-            const ih = h.checks.icing ? icingHour(h.time) : null;
-            if (ih) {
-                const txt = escapeHtml(`${t('icingTitle')}: ${t('icingState_' + ih.state)}`);
-                parts.push(own('icing') ? `<span class="font-semibold" style="color: ${own('icing')}">${txt}</span>` : txt);
-            }
-            const strong = icingStrongAt(h.time);
-            const map = pinned ? ` <button type="button" data-flight-map="${escapeHtml(h.time)}" title="${escapeHtml(t('flightOnMapTitle'))}"
-                class="ml-0.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-[11px] font-semibold align-middle transition"><i class="fa-solid fa-satellite"></i>${escapeHtml(t('flightOnMap'))}</button>` : '';
-            return `<div data-hour-head><span class="font-semibold text-slate-100">${escapeHtml(formatDayHour(h.time))}</span>
-                <span class="mx-1.5 font-semibold" style="color: ${st.color}"><i class="fa-solid ${st.icon}"></i> ${escapeHtml(t(st.labelKey))}</span>${strong ? `<span data-icing-flag="${strong}" class="mr-1.5 px-1.5 rounded font-semibold text-white whitespace-nowrap" style="background: #d03b3bcc" title="${escapeHtml(t('icingFlagTitle_' + strong))}"><i class="fa-solid fa-snowflake"></i> ${escapeHtml(t('icingFlag'))}</span>` : ''}${map}</div>
-                ${parts.length ? `<div data-hour-values class="mt-0.5 text-slate-400">${parts.join(' · ')}</div>` : ''}
-                ${h.agree ? `<div data-hour-conf class="mt-0.5" style="color: ${CONF_TEXT[h.agree.level]}">${escapeHtml(confText(h))}</div>` : ''}`;
-        }
-
         // One cell per hour; a 2px gap wherever the status changes keeps
-        // neighbouring zones distinct without relying on color alone. On the
-        // main bar (`main`) low confidence is hatched (CSS, [data-low-conf]) and
-        // the title names the confidence.
-        function flightCellsHtml(hours, statusOf, main) {
+        // neighbouring zones distinct without relying on color alone.
+        function flightCellsHtml(hours, statusOf) {
             return hours.map((h, i) => {
                 const st = statusOf(h);
                 const gap = i > 0 && statusOf(hours[i - 1]) !== st ? 'margin-left: 2px;' : '';
-                const low = main && h.agree && h.agree.level === 'low';
-                const title = formatDayHour(h.time) + ' · ' + t(FLIGHT_STATUS[st].labelKey) + (main && h.agree ? ' · ' + confText(h) : '');
-                return `<div data-flight-hour="${i}"${low ? ' data-low-conf' : ''} class="flex-1 min-w-0 hover:brightness-125 transition" style="${gap} background: ${FLIGHT_STATUS[st].color}" title="${escapeHtml(title)}"></div>`;
+                return `<div data-flight-hour="${i}" class="flex-1 min-w-0 hover:brightness-125 transition" style="${gap} background: ${FLIGHT_STATUS[st].color}" title="${escapeHtml(formatDayHour(h.time) + ' · ' + t(FLIGHT_STATUS[st].labelKey))}"></div>`;
             }).join('');
         }
 
         // ---- Forecast confidence (see computeFlight)
         const CONF_TEXT = { high: '#67e8f9', medium: '#22d3ee', low: '#94a3b8' };
-        // Colours of the confidence chart's columns (one hue, so it does not
-        // compete with the verdict colours).
-        const CONF_BAR = { high: '#67e8f9', medium: '#0e7490', low: '#64748b' };
-
         // The share of the largest group, named with that group's verdict
         // (it can differ from the hour's median verdict).
         function confText(h) {
@@ -4456,23 +4369,11 @@
             return a.top === status ? t('conf_' + a.level) : confGroupText(a);
         }
 
-        // Each hour stacked by share: suitable at the bottom, then uncertain,
-        // then not suitable.
-        function splitCellsHtml(hours) {
-            const c = st => FLIGHT_STATUS[st].color;
-            return hours.map((h, i) => {
-                const a = h.agree;
-                const g = a ? a.shares.good * 100 : 0, m = a ? g + a.shares.marginal * 100 : 0;
-                const bg = a ? `linear-gradient(to top, ${c('good')} 0 ${g}%, ${c('marginal')} ${g}% ${m}%, ${c('bad')} ${m}% 100%)` : c(h.status);
-                return `<div data-flight-hour="${i}" class="flex-1 min-w-0 hover:brightness-125 transition" style="${i ? 'margin-left: 1px;' : ''} background: ${bg}" title="${escapeHtml(formatDayHour(h.time) + (a ? ' · ' + confSplitText(a) : ''))}"></div>`;
-            }).join('');
-        }
-
         function confSplitText(a) {
             return t('confSplit', { good: formatPercent(a.shares.good * 100), marginal: formatPercent(a.shares.marginal * 100), bad: formatPercent(a.shares.bad * 100) });
         }
 
-        // Pinned hour, its own block: the split, then on a line of its own each
+        // The selected hour in the breakdown: the split, then on a line of its own each
         // model's share of the largest group, labelled with that group's verdict.
         function confDetailHtml(h) {
             const a = h.agree;
@@ -4482,76 +4383,24 @@
             return `<div data-conf-split class="mt-1.5 text-[11px] text-slate-400"><div><i class="fa-solid fa-signal mr-1 text-[9px]" style="color: ${CONF_TEXT[a.level]}"></i>${escapeHtml(confSplitText(a))}</div>${byModel}</div>`;
         }
 
-        // The confidence chart: one column per hour, as high as the share
-        // agreeing on the hour's largest group. Its cells repeat the bar's
-        // margins (2 px where the verdict changes, 1 px in the split) so every
-        // column sits exactly under its hour; the cell carries data-flight-hour
-        // for hover and tap.
-        function confChartHtml(hours, split) {
-            return hours.map((h, i) => {
-                const a = h.agree;
-                const gap = i > 0 && (split || hours[i - 1].status !== h.status) ? (split ? 1 : 2) : 0;
-                const bar = a ? `<div style="position: absolute; left: 0; right: 0; bottom: 0; height: ${(a.conf * 100).toFixed(1)}%; background: ${CONF_BAR[a.level]}"></div>` : '';
-                return `<div data-flight-hour="${i}"${a ? ` data-conf-level="${a.level}"` : ''} class="hover:brightness-125 transition" style="position: relative; flex: 1 1 0; min-width: 0; margin-left: ${gap}px">${bar}</div>`;
-            }).join('');
-        }
-
-        // The legend line (hours per confidence level; the low one carries the
-        // hatch swatch in the normal view, Split by share shows the shares
-        // themselves), the chart, the ⓘ panel's text and the split button.
-        function renderConfidence(hours) {
-            const has = hours.some(h => h.agree);
-            document.getElementById('flightConf').classList.toggle('hidden', !has);
-            document.getElementById('flightConfCols').innerHTML = has ? confChartHtml(hours, state.flightSplit) : '';
-            const counts = document.getElementById('flightConfCounts');
-            counts.classList.toggle('hidden', !has);
-            counts.innerHTML = has ? escapeHtml(t('confLabel')) + ': ' + ['high', 'medium', 'low'].map(lv => ({ lv, n: hours.filter(h => h.agree && h.agree.level === lv).length })).filter(c => c.n)
-                .map(c => `<span data-conf-count="${c.lv}" class="whitespace-nowrap"><span class="legend-swatch"${c.lv === 'low' && !state.flightSplit ? ' data-hatch-swatch style="vertical-align: -1px"' : ` style="vertical-align: -1px; background: ${CONF_BAR[c.lv]}"`}></span> ${escapeHtml(t('confPart_' + c.lv, { n: c.n }))}</span>`).join(' · ') : '';
+        // Under the hour bar: how many hours have each verdict, and the ⓘ panel's text.
+        function renderBarLegend(hours) {
+            const label = c => t('flightHours', { n: c.n, label: t(FLIGHT_STATUS[c.st].labelKey).toLocaleLowerCase(currentLang) });
+            document.getElementById('flightCounts').innerHTML = ['good', 'marginal', 'bad'].map(st => ({ st, n: hours.filter(h => h.status === st).length })).filter(c => c.n)
+                .map(c => `<span data-flight-count="${c.st}" role="img" class="whitespace-nowrap" title="${escapeHtml(label(c))}" aria-label="${escapeHtml(label(c))}"><i class="fa-solid ${FLIGHT_STATUS[c.st].icon} mr-1" style="color: ${FLIGHT_STATUS[c.st].color}"></i>${escapeHtml(windowLabel(c.n))}</span>`).join('');
             const what = t(state.mode === 'ensemble' ? 'confWhatMembers' : 'confWhatModels');
-            // The chart's name: the legend's text, and what it shows on hover.
-            const chart = document.getElementById('flightConf');
-            chart.setAttribute('aria-label', counts.innerText.replace(/\s+/g, ' ').trim());
-            chart.title = t('confChartTitle', { what });
-            document.getElementById('flightInfo').innerHTML = ['flightInfoColours', 'flightInfoHatch', 'flightInfoConf', 'flightInfoBand', 'flightInfoSplit']
+            document.getElementById('flightInfo').innerHTML = [hours.some(h => h.agree) ? 'flightInfoSplit' : '', 'flightInfoColours', 'flightInfoBand', 'flightInfoTiles'].filter(Boolean)
                 .map(k => `<p>${escapeHtml(t(k, { what }))}</p>`).join('');
-            const btn = document.getElementById('btnFlightSplit');
-            btn.classList.toggle('hidden', !has);
-            btn.setAttribute('aria-pressed', state.flightSplit ? 'true' : 'false');
-            btn.classList.toggle('!border-cyan-500', state.flightSplit);
-            btn.classList.toggle('!text-cyan-300', state.flightSplit);
         }
 
-        function flightSummaryHtml() {
-            const f = processed && processed.flight;
-            if (!f || !f.hours.length) return escapeHtml(state.loading ? t('loading') : t('statNoData'));
-            const count = st => f.hours.filter(h => h.status === st).length;
-            const nextGood = f.hours.find(h => h.status === 'good');
-            const pill = (st, n) => `<span class="font-semibold" style="color: ${FLIGHT_STATUS[st].color}"><i class="fa-solid ${FLIGHT_STATUS[st].icon}"></i> ${escapeHtml(t('flightHours', { n, label: t(FLIGHT_STATUS[st].labelKey) }))}</span>`;
-            return `${pill('good', count('good'))} <span class="text-slate-600 mx-1">·</span>
-                ${pill('marginal', count('marginal'))} <span class="text-slate-600 mx-1">·</span>
-                ${pill('bad', count('bad'))} <span class="text-slate-600 mx-1">·</span>
-                <span class="text-slate-400">${escapeHtml(nextGood ? t('flightNextGood', { when: formatDayHour(nextGood.time) }) + (nextGood.agree ? ` (${confShort(nextGood.agree, 'good')})` : '') : t('flightNoGood'))}</span>`;
+        function renderConfDetail() {
+            const h = processed && processed.flight && processed.flight.hours[nowIndex()];
+            document.getElementById('confDetail').innerHTML = h && h.agree ? `<span class="font-semibold text-slate-100">${escapeHtml(formatDayHour(h.time))}</span> <span data-hour-conf style="color: ${CONF_TEXT[h.agree.level]}">${escapeHtml(confText(h))}</span>${confDetailHtml(h)}` : '';
         }
 
-        // Hour pinned on the main bar (by its local time, so it survives the
-        // window moving on): its details stay put, with a button to the map.
+        // The selected hour, unless it is the current one (by its local time, so
+        // it survives the window moving on). One for the card and the charts.
         let mainPin = null;
-
-        function mainDetailHtml(hover) {
-            const hours = processed && processed.flight ? processed.flight.hours : [];
-            const pinned = mainPin ? hours.find(h => h.time === mainPin) : null;
-            if (!pinned) mainPin = null;
-            const shown = hover || pinned;
-            if (!shown) return flightSummaryHtml();
-            if (shown !== pinned) return flightHourText(shown) + icingLineHtml(shown.time);
-            return flightHourText(shown, true) + confDetailHtml(shown) + icingSummaryHtml(shown.time, true);
-        }
-
-        function markMainPin() {
-            const hours = processed && processed.flight ? processed.flight.hours : [];
-            const i = mainPin ? hours.findIndex(h => h.time === mainPin) : -1;
-            document.querySelectorAll('#flightStrip [data-flight-hour], #flightConf [data-flight-hour]').forEach(cell => cell.toggleAttribute('data-pinned', Number(cell.dataset.flightHour) === i));
-        }
 
         // Satellite map at a forecast hour (local time of the location).
         function openMapAt(localTime) {
@@ -4616,8 +4465,7 @@
             return `<i class="fa-solid fa-calendar-check mr-1.5" style="color: ${FLIGHT_STATUS.good.color}"></i>${escapeHtml(text)}${conf}`;
         }
 
-        // The hour the card shows: the one pinned on the flight bar (shared),
-        // else the current hour.
+        // The hour the card shows: the one selected, else the current hour.
         function nowIndex() {
             const hours = processed && processed.flight ? processed.flight.hours : [];
             const i = mainPin ? hours.findIndex(h => h.time === mainPin) : -1;
@@ -4627,10 +4475,6 @@
         function renderNow() {
             renderNowMain();
             renderNowScrub();
-            const f = processed && processed.flight;
-            const next = document.getElementById('nowNext');
-            next.classList.toggle('hidden', !(f && f.hours.length));
-            next.innerHTML = f && f.hours.length ? nowNextHtml(f.hours) : '';
         }
 
         // The hour's verdict, time and confidence (also the Hours view's); flag: with "Icing risk".
@@ -4657,24 +4501,22 @@
                 : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}${h.status === 'marginal' ? unchecked : ''}</p>`;
         }
 
-        // Verdict, limiting factors and tiles for the selected hour (and the
-        // icing row under the scrubber).
+        // Verdict, limiting factors, next window and tiles for the selected hour,
+        // and its icing line (in the icing section's header).
         function renderNowMain() {
             const el = document.getElementById('nowMain');
             const f = processed && processed.flight;
             const i = nowIndex();
             const h = f && f.hours[i];
-            // Under the scrubber (its height changes from hour to hour): the icing
-            // row, led by the "not in the verdict" line on a strong signal.
             const flagged = h && !icingVerdictOn() ? icingStrongAt(h.time) : null;
-            document.getElementById('nowIcing').innerHTML = h ? (flagged ? `<p data-icing-flagline class="mb-1 text-xs font-semibold text-rose-300"><i class="fa-solid fa-snowflake mr-1"></i>${escapeHtml(t('icingFlagLine_' + flagged))}</p>` : '') + icingRowHtml(h.time) : '';
+            document.getElementById('icingWarn').textContent = flagged ? t('icingFlagLine_' + flagged) : '';
+            document.getElementById('nowIcing').innerHTML = h && icingOn() ? icingHeadHtml(h.time) : '';
             const isNow = i === 0;
             const title = `<div class="flex items-center justify-between gap-2">
                 <h3 class="min-w-0 font-semibold text-slate-200 text-sm flex items-center gap-2"><i class="fa-solid fa-plane-up text-emerald-400"></i><span class="truncate">${escapeHtml(isNow || !h ? t('nowTitle') : t('nowTitleAt'))}</span></h3>
                 <span class="shrink-0 flex items-center gap-2">
                     ${h && !isNow ? `<button type="button" data-now-back class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-[11px] font-semibold transition" title="${escapeHtml(t('nowBackTitle'))}" aria-label="${escapeHtml(t('nowBackTitle'))}"><i class="fa-solid fa-clock-rotate-left"></i><span class="hidden min-[400px]:inline">${escapeHtml(t('nowBack'))}</span></button>` : ''}
                     ${h ? `<button type="button" data-flight-map="${escapeHtml(h.time)}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition" title="${escapeHtml(t('flightOnMapTitle'))}" aria-label="${escapeHtml(t('flightOnMapTitle'))}"><i class="fa-solid fa-satellite"></i><span class="hidden min-[360px]:inline">${escapeHtml(t('flightOnMap'))}</span></button>` : ''}
-                    ${h ? `<button type="button" data-now-details class="text-[11px] text-slate-400 hover:text-slate-200 transition">${escapeHtml(t('nowDetails'))} <i class="fa-solid fa-chevron-down text-[9px]"></i></button>` : ''}
                 </span>
             </div>`;
             if (!h) {
@@ -4702,66 +4544,36 @@
                 </button>`;
             });
             el.innerHTML = `${title}${verdict}${limiting}
-                <div>
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${tiles.join('')}</div>
-                    <p class="text-[10px] text-slate-500 mt-1">${escapeHtml(t('nowTilesNote'))}</p>
-                </div>`;
+                <p id="nowNext" class="text-xs text-slate-300">${nowNextHtml(f.hours)}</p>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${tiles.join('')}</div>`;
         }
 
-        // The scrubber: one cell per hour of the window, stacked by the share
-        // of members / models per verdict (status colour without them),
-        // midnight marks and day names, and a marker on the selected hour.
+        // The hour bar: one cell per hour of the window, stacked by the share of
+        // members / models per verdict (status colour without them), the verdict
+        // in a line under it, midnight marks, and a marker on the selected hour.
         // Built when the forecast changes; selecting only moves the marker.
         function renderNowScrub() {
-            const el = document.getElementById('nowScrub');
-            const hours = processed && processed.flight ? processed.flight.hours : [];
-            el.classList.toggle('hidden', hours.length < 2);
-            RT_NOW_DAYS.width = 0;
-            if (hours.length < 2) { el.innerHTML = ''; return; }
-            const n = hours.length;
+            const hours = processed && processed.flight ? processed.flight.hours : [], n = hours.length;
+            const bar = document.getElementById('nowBar');
+            document.getElementById('nowScrub').classList.toggle('hidden', n < 2);
+            if (n < 2) { bar.innerHTML = ''; return; }
             const c = st => FLIGHT_STATUS[st].color;
-            let line = '';   // each hour's verdict, under the shares: the two can differ
+            let line = '';   // the verdicts: they can differ from the largest share
             const cells = hours.map((h, k) => {
                 const a = h.agree;
                 const g = a ? a.shares.good * 100 : 0, m = a ? g + a.shares.marginal * 100 : 0;
                 const bg = a ? `linear-gradient(to top, ${c('good')} 0 ${g}%, ${c('marginal')} ${g}% ${m}%, ${c('bad')} ${m}% 100%)` : c(h.status);
                 const gap = k && n <= 48 ? 'margin-left: 1px;' : '';
+                const title = `${formatDayHour(h.time)} · ${t(FLIGHT_STATUS[h.status].labelKey)}${a ? ` · ${confText(h)} (${confSplitText(a)})` : ''}`;
                 line += `<div data-now-verdict="${h.status}" class="flex-1 min-w-0" style="${gap} background: ${c(h.status)}"></div>`;
-                return `<div class="flex-1 min-w-0" style="${gap} background: ${bg}"></div>`;
+                return `<div data-flight-hour="${k}" class="flex-1 min-w-0 hover:brightness-125 transition" style="${gap} background: ${bg}" title="${escapeHtml(title)}"></div>`;
             }).join('');
-            const days = hours.map((h, k) => k > 0 && h.time.slice(11, 13) === '00'
-                ? `<span class="absolute top-0 whitespace-nowrap pl-1" style="left: ${(k / n * 100).toFixed(3)}%">${escapeHtml(formatTime(h.time, { weekday: 'short' }))}</span>` : '').join('');
-            const step = (attr, icon, key) => `<button type="button" ${attr} class="shrink-0 w-7 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="${escapeHtml(t(key))}" aria-label="${escapeHtml(t(key))}"><i class="fa-solid ${icon}"></i></button>`;
-            el.innerHTML = `<div class="flex items-center gap-1">
-                    ${step('data-now-step="-1"', 'fa-chevron-left', 'nowPrevHour')}
-                    <div id="nowStrip" role="slider" tabindex="0" aria-label="${escapeHtml(t('nowScrubLabel'))}" aria-valuemin="0" aria-valuemax="${n - 1}" class="relative flex-1 min-w-0 py-1.5">
-                        <div class="relative h-6 rounded-md overflow-hidden bg-slate-950 flex flex-col" style="gap: 1px"><div data-now-shares class="flex flex-1 min-h-0">${cells}</div><div class="flex shrink-0" style="height: 5px">${line}</div></div>
-                        <div class="absolute inset-x-0 top-1.5 h-6 pointer-events-none">${daySeparatorsHtml(hours)}</div>
-                        <div id="nowMarker" class="absolute top-0.5 h-8 pointer-events-none rounded-md border-2 border-white shadow-[0_0_0_1px_#020617,0_2px_6px_rgba(0,0,0,0.6)]"></div>
-                    </div>
-                    ${step('data-now-step="1"', 'fa-chevron-right', 'nowNextHour')}
-                </div>
-                <div id="nowDays" class="relative h-3.5 mx-8 text-[10px] leading-none text-slate-500">
-                    <span class="absolute top-0 left-0">${escapeHtml(t('nowStart'))}</span>${days}
-                    <span class="absolute top-0 right-0">${escapeHtml(formatDayHour(addHoursToLocal(hours[n - 1].time, 1)))}</span>
+            bar.innerHTML = `<div id="nowStrip" role="slider" tabindex="0" aria-label="${escapeHtml(t('nowScrubLabel'))}" aria-valuemin="0" aria-valuemax="${n - 1}" class="relative py-1.5">
+                    <div class="relative h-9 rounded-md overflow-hidden bg-slate-950 flex flex-col" style="gap: 3px"><div data-now-shares class="flex flex-1 min-h-0">${cells}</div><div class="flex shrink-0" style="height: 9px">${line}</div></div>
+                    <div class="absolute inset-x-0 top-1.5 h-9 pointer-events-none">${daySeparatorsHtml(hours)}</div>
+                    <div id="nowMarker" class="absolute top-0.5 h-11 pointer-events-none rounded-md border-2 border-white shadow-[0_0_0_1px_#020617,0_2px_6px_rgba(0,0,0,0.6)]"></div>
                 </div>`;
-            // The end label's width changes when the web font arrives.
-            if (RT_NOW_DAYS.ro) RT_NOW_DAYS.ro.observe(el.querySelector('#nowDays span:last-child'));
             placeNowMarker();
-        }
-
-        // Day names that would touch a neighbour (or the start / end labels) are hidden.
-        function fitNowDays() {
-            const labels = [...document.querySelectorAll('#nowDays span')];
-            if (labels.length < 3) return;
-            labels.forEach(l => { l.style.visibility = ''; });
-            const end = labels[labels.length - 1].getBoundingClientRect().left;
-            let right = labels[0].getBoundingClientRect().right;
-            labels.slice(1, -1).forEach(l => {
-                const r = l.getBoundingClientRect();
-                if (r.left < right + 6 || r.right > end - 6) l.style.visibility = 'hidden';
-                else right = r.right;
-            });
         }
 
         function placeNowMarker() {
@@ -4775,14 +4587,11 @@
             const mw = Math.max(8, cell + 4);
             marker.style.width = `${mw}px`;
             marker.style.left = `${Math.max(-2, Math.min(w - mw + 2, i * cell + cell / 2 - mw / 2))}px`;
-            if (RT_NOW_DAYS.width !== w) { RT_NOW_DAYS.width = w; fitNowDays(); }
             strip.setAttribute('aria-valuenow', i);
             strip.setAttribute('aria-valuetext', formatDayHour(hours[i].time));
         }
 
-        const RT_NOW_DAYS = { width: 0, ro: null };
-
-        // Selecting an hour (card or flight bar): one shared pin.
+        // Selecting an hour (hour bar, icing strip): one for the whole page.
         // `fromStrip`: the card above may change height (longer limiting
         // text…); the view scrolls with it so the strip stays under the finger.
         function selectHour(i, fromStrip) {
@@ -4811,11 +4620,8 @@
             renderNowMain();
             placeNowMarker();
             renderNowCheck();
-            markMainPin();
             followCardHour();
-            document.getElementById('flightDetail').innerHTML = mainDetailHtml();
-            // The icing section follows a new pin.
-            if (mainPin) icingSel = mainPin;
+            renderConfDetail();
             renderIcingHour();
         }
 
@@ -4823,8 +4629,8 @@
         // leave the strip and keep going); arrows / Home / End by keyboard.
         function setupNowScrub() {
             const scrub = document.getElementById('nowScrub');
-            // Width changes (window, styles arriving, the card shown): marker and day names follow.
-            if (window.ResizeObserver) { RT_NOW_DAYS.ro = new ResizeObserver(() => { RT_NOW_DAYS.width = 0; placeNowMarker(); }); RT_NOW_DAYS.ro.observe(scrub); }
+            // Width changes (window, styles arriving, the card shown): the marker follows.
+            if (window.ResizeObserver) new ResizeObserver(placeNowMarker).observe(scrub);
             let drag = null;
             const hourAtX = (strip, x) => {
                 const r = strip.getBoundingClientRect(), n = processed.flight.hours.length;
@@ -4889,13 +4695,11 @@
         function renderFlight() {
             // The Hours view draws its table; this card, the summary and the charts wait (forecastDirty).
             if (currentView === 'hours') { forecastDirty = true; renderHours(); return; }
-            const strip = document.getElementById('flightStrip');
-            const detail = document.getElementById('flightDetail');
             const f = processed && processed.flight;
             const hours = f ? f.hours : [];
 
-            strip.innerHTML = state.flightSplit && hours.some(h => h.agree) ? splitCellsHtml(hours) : flightCellsHtml(hours, h => h.status, true);
-            renderConfidence(hours);
+            renderBarLegend(hours);
+            renderConfDetail();
             renderNowCheck();
             renderNow();
 
@@ -4921,9 +4725,6 @@
             renderDayMarks();
             if (factorPin && factorPin.i >= hours.length) factorPin = null;
             renderFactorDetail();
-
-            detail.innerHTML = mainDetailHtml();
-            markMainPin();
 
             const windParam = PARAMS.find(p => p.key === 'wind_speed_10m');
             // Thresholds in the current wind unit, without trailing zeros (8, not 8.0).
@@ -5059,39 +4860,11 @@
                 if (currentView !== 'forecast') forecastDirty = true;   // hidden: no width to fit to
                 resizeTimer = setTimeout(() => { renderFlightAxis(); if (currentView === 'hours') alignCloudHeights(); }, 150);
             });
-            // Main bar: its own details line. Hover previews an hour; a click /
-            // tap pins it (again on the same hour to unpin).
-            const main = document.getElementById('flightMain');
-            const detail = document.getElementById('flightDetail');
-            const hourAt = e => {
-                const cell = e.target.closest('[data-flight-hour]');
-                return cell && processed && processed.flight ? processed.flight.hours[Number(cell.dataset.flightHour)] : null;
-            };
-            main.addEventListener('mousemove', e => { const h = hourAt(e); if (h) detail.innerHTML = mainDetailHtml(h); });
-            main.addEventListener('click', e => {
-                const h = hourAt(e);
-                if (!h) return;
-                mainPin = mainPin === h.time ? null : h.time;
-                pinChanged();
-                detail.innerHTML = mainDetailHtml(mainPin ? h : null);
-            });
-            main.addEventListener('mouseleave', () => { detail.innerHTML = mainDetailHtml(); });
-            detail.addEventListener('click', e => {
-                const btn = e.target.closest('[data-flight-map]');
-                if (btn) openMapAt(btn.dataset.flightMap);
-            });
             document.getElementById('nowCard').addEventListener('click', e => {
-                if (e.target.closest('[data-now-details]')) document.getElementById('flightCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                else if (e.target.closest('[data-now-back]')) selectHour(0);
+                if (e.target.closest('[data-now-back]')) selectHour(0);
                 else if (e.target.closest('[data-flight-map]')) openMapAt(e.target.closest('[data-flight-map]').dataset.flightMap);
             });
             setupNowScrub();
-            document.getElementById('btnFlightSplit').addEventListener('click', () => {
-                state.flightSplit = !state.flightSplit;
-                saveToStorage('flysky_flight_split', state.flightSplit);
-                renderFlight();
-            });
-
             // Breakdown bars: their own details block. Hover previews an hour;
             // click/tap pins it (tap again on the same cell to unpin).
             const bars = document.getElementById('flightFactorBars');
@@ -5138,8 +4911,8 @@
                 if (p.c.dataset.tip) document.getElementById('icingCell').textContent = p.c.dataset.tip;
                 showIcingHour(processed.flight.hours[p.i].time);
             });
-            // "Icing details" (pinned hour, the breakdown's icing bar).
-            document.getElementById('flightCard').addEventListener('click', e => {
+            // "Icing details" (the breakdown's icing bar).
+            document.getElementById('nowCard').addEventListener('click', e => {
                 const b = e.target.closest('[data-icing-details]');
                 if (b) showIcingHour(b.dataset.icingDetails, true);
             });
@@ -5300,12 +5073,12 @@
         function renderDayMarks() {
             const hours = processed && processed.flight ? processed.flight.hours : [];
             const bg = hours.length ? dayNightGradient(hours[0].time, addHoursToLocal(hours[hours.length - 1].time, 1)) : 'transparent';
-            document.querySelectorAll(':is(#flightCard, #hoursChart) [data-daynight]').forEach(el => {
+            document.querySelectorAll(':is(#nowCard, #hoursChart) [data-daynight]').forEach(el => {
                 el.style.background = bg;
                 el.title = t('dayNightTitle');
             });
             const seps = daySeparatorsHtml(hours);
-            document.querySelectorAll(':is(#flightCard, #hoursChart) [data-day-seps]').forEach(el => { el.innerHTML = seps; });
+            document.querySelectorAll(':is(#nowCard, #hoursChart) [data-day-seps]').forEach(el => { el.innerHTML = seps; });
         }
 
         // ================= Breakdown details (independent of the main bar) =================
@@ -5897,6 +5670,7 @@
 
         function renderStats() {
             if (currentView === 'hours') { forecastDirty = true; return; }
+            if (!state.showStats) return;
             renderStatsPanel();
             const grid = document.getElementById('statsGrid');
             if (!processed) {
@@ -6023,7 +5797,7 @@
                             <span id="chartNote-${param.key}" class="text-[10px] font-normal text-slate-500"></span>
                             <span id="chartUnit-${param.key}" class="text-[11px] font-mono text-slate-500"></span>
                         </h3>
-                        <span id="chartMembers-${param.key}" class="text-[11px] font-mono text-slate-500 whitespace-nowrap"></span>
+                        <span id="chartMembers-${param.key}" class="text-[11px] font-mono text-slate-500"></span>
                     </div>
                     <span class="shrink-0 flex items-center gap-0.5 text-slate-500">
                         <button type="button" data-chart-move="-1" data-chart-key="${param.key}" class="w-7 h-7 rounded-lg hover:bg-slate-800 hover:text-slate-200 transition disabled:opacity-30 disabled:hover:bg-transparent" aria-label="${escapeHtml(t('chartMoveUp'))}" title="${escapeHtml(t('chartMoveUp'))}"><i class="fa-solid fa-chevron-up text-xs"></i></button>
@@ -7061,6 +6835,12 @@
         }
 
         // One parameter's card: titles, legend, values and the chart (built the first time).
+        // Beside the rain chart's title: the total for the period, median and 80% range.
+        function rainTotalText(param, data) {
+            const s = param.key === 'precipitation' && data && data.summary;
+            return s ? t('chartRainTotal', { median: formatValue(s.median, param), lo: formatValue(s.p10, param), hi: formatValue(s.p90, param), unit: unitLabel(param), window: windowLabel(state.window) }) : '';
+        }
+
         function renderChart(param) {
             const data = processed ? processed.params[param.key] : null;
             const hasData = !!(data && data.members.length);
@@ -7069,7 +6849,7 @@
             document.getElementById(`chartUnit-${param.key}`).textContent =
                 param.unit === 'precip' ? `${unitLabel(param)}/h` : unitLabel(param);
             document.getElementById(`chartMembers-${param.key}`).textContent =
-                hasData ? countLabel(data.members.length) : '';
+                [hasData ? countLabel(data.members.length) : '', rainTotalText(param, data)].filter(Boolean).join(' · ');
             const legend = document.getElementById(`chartLegend-${param.key}`);
             // Per-model view: each model's value for the selected hour after its name.
             const modelItem = m => `<span><span class="legend-swatch" style="height: 3px; background: ${modelColor(m.model)}"></span><span class="chart-legend-name" title="${escapeHtml(modelName(m.model))}">${escapeHtml(modelName(m.model))}</span><span class="chart-legend-val" data-legend-model="${escapeHtml(m.model)}"></span></span>`;
@@ -7525,6 +7305,14 @@
                 if (currentView === 'map') { if (window.FlySkyMap) window.FlySkyMap.refresh(); }
                 else loadForecast({ force: true });
             });
+            const statsToggle = document.getElementById('statsToggle');
+            statsToggle.checked = state.showStats;
+            statsToggle.addEventListener('change', () => {
+                state.showStats = statsToggle.checked;
+                saveSettings();
+                document.getElementById('statsCard').classList.toggle('hidden', !state.location || !state.showStats);
+                renderStats();
+            });
             document.getElementById('btnStatsToggle').addEventListener('click', () => {
                 state.statsCollapsed = !state.statsCollapsed;
                 saveSettings();
@@ -7760,7 +7548,7 @@
             // One set of hazard chips, satellite note and source line, in the view shown.
             const chips = document.getElementById('hazardChips'), note = document.getElementById('nowCheck'), meta = document.getElementById('nowMeta');
             if (isHours) { document.getElementById('hoursAnswer').append(chips, note); document.getElementById('hoursFoot').append(meta); }
-            else document.getElementById('nowCard').append(chips, note, meta);
+            else { document.getElementById('nowAlerts').append(chips, note); document.getElementById('nowCard').append(meta); }
             // The blocks the Hours view borrowed go home, and are drawn again there.
             if (from === 'hours' && !isHours) { returnHoursParts(); forecastDirty = true; }
             if (!isMap && !fromMap && from !== currentView) page.scrollTop = 0;
@@ -7834,6 +7622,6 @@
         });
     </script>
     <!-- The Hours view (shares the globals above) -->
-    <script src="hours.js?v=2"></script>
+    <script src="hours.js?v=3"></script>
 </body>
 </html>

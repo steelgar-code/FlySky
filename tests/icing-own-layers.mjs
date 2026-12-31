@@ -32,7 +32,7 @@ async function open(opts, view = 'forecast', heightM = 400) {
     localStorage.setItem('flysky_flight_profile', JSON.stringify({ icing: true, heightM }));
   }, [KYIV, view, heightM]);
   await page.reload(); await page.waitForTimeout(4500);
-  const row = async k => { await page.evaluate(k => selectHour(k), k); await page.waitForTimeout(150); return page.evaluate(() => document.querySelector('[data-now-icing]').innerText.replace(/\s*\n\s*/g, ' | ')); };
+  const row = async k => { await page.evaluate(k => selectHour(k), k); await page.waitForTimeout(150); return page.evaluate(() => { if (!state.icingOpen) setIcingOpen(true); return `${document.querySelector('[data-now-icing]').innerText} | ${document.getElementById('icingHour').innerText}`.replace(/\s*\n\s*/g, ' | '); }); };
   return { ctx, page, log, row };
 }
 const cloudAt9 = (k, l) => (k >= 9 && k < 12 && l === 5 ? 80 : 0);

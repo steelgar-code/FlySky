@@ -20,15 +20,15 @@ const I = fn => page.evaluate(fn);
 // data + layout
 ok('one combined ensemble request', forecastReqs.length === 1 && /ensemble-api/.test(forecastReqs[0]), forecastReqs.length);
 ok('charts drawn', await I(() => document.querySelectorAll('#chartsContainer canvas').length) >= 6);
-ok('flight bar: 24 hours', await I(() => document.querySelectorAll('#flightStrip [data-flight-hour]').length) === 24);
-ok('summary cards', await I(() => document.querySelectorAll('#statsGrid > *').length) >= 6);
+ok('flight bar: 24 hours', await I(() => document.querySelectorAll('#nowStrip [data-flight-hour]').length) === 24);
+ok('Forecast Summary hidden by default', await I(() => !document.getElementById('statsCard').getClientRects().length && !document.getElementById('statsGrid').children.length));
 ok('low clouds counted in ensemble mode, from the icing check\'s models', /Low clouds here are from DWD ICON \+ UK Met Office/.test(await I(() => document.getElementById('flightLegend').innerText)) && !/Not included/.test(await I(() => document.getElementById('flightLegend').innerText)));
-const statuses = await I(() => [...new Set([...document.querySelectorAll('#flightStrip [data-flight-hour]')].map(c => c.style.background))]);
+const statuses = await I(() => [...new Set([...document.querySelectorAll('#nowStrip [data-now-verdict]')].map(c => c.style.background))]);
 ok('flight bar has several statuses', statuses.length >= 2, statuses);
 
 // time window
 await page.click('#windowButtons button:has-text("72")'); await page.waitForTimeout(2500);
-ok('72 h window', await I(() => document.querySelectorAll('#flightStrip [data-flight-hour]').length) === 72);
+ok('72 h window', await I(() => document.querySelectorAll('#nowStrip [data-flight-hour]').length) === 72);
 await page.click('#windowButtons button:has-text("24")'); await page.waitForTimeout(1500);
 
 // Models mode
@@ -38,7 +38,7 @@ ok('models mode: low clouds from the forecast itself', !/Low Cloud Cover|Low clo
 await page.click('[data-mode="ensemble"]'); await page.waitForTimeout(2500);
 
 // thresholds: a much higher wind limit makes more hours suitable
-const good = () => I(() => [...document.querySelectorAll('#flightStrip [data-flight-hour]')].filter(c => c.style.background === 'rgb(12, 163, 12)').length);
+const good = () => I(() => [...document.querySelectorAll('#nowStrip [data-now-verdict]')].filter(c => c.style.background === 'rgb(12, 163, 12)').length);
 const before = await good();
 await page.click('#btnSettings'); await page.waitForTimeout(400);
 for (const [f, v] of [['windBad', '60'], ['windGood', '50'], ['aloftBad', '60'], ['aloftGood', '50'], ['rainBad', '100'], ['rainGood', '99']]) {
@@ -55,6 +55,7 @@ await page.click('#btnSettingsClose'); await page.waitForTimeout(300);
 ok('reset restores defaults', await good() === before);
 
 // planner
+ok('planner folded at first', !(await page.isVisible('#plannerBody'))); await page.click('#btnPlanner'); await page.waitForTimeout(200);
 const plannerText = await I(() => document.getElementById('plannerBody').innerText);
 ok('planner lists windows', /\d\d:\d\d–\d\d:\d\d/.test(plannerText), plannerText.slice(0, 80));
 
@@ -63,9 +64,17 @@ await page.selectOption('#langSelect', 'uk'); await page.waitForTimeout(800);
 ok('Ukrainian UI', /Умови для польоту|Прогноз/.test(await I(() => document.body.innerText)));
 await page.selectOption('#langSelect', 'en'); await page.waitForTimeout(500);
 
+// Forecast Summary: a switch in the settings, remembered; the period's rain total stands on the rain chart
+await page.click('#btnSettings'); await page.waitForTimeout(400);
+await page.locator('label:has(#statsToggle)').click(); await page.waitForTimeout(300); await page.click('#btnSettingsClose'); await page.waitForTimeout(300);
+ok('the switch brings the Forecast Summary back, above the charts', await I(() => document.querySelectorAll('#statsGrid > *').length >= 6 && document.getElementById('statsCard').getBoundingClientRect().bottom <= document.getElementById('chartsContainer').getBoundingClientRect().top && JSON.parse(localStorage.getItem('flysky_show_summary')) === true));
+const rain = await I(() => { const s = processed.params.precipitation.summary, p = PARAMS.find(x => x.key === 'precipitation'), f = v => formatValue(v, p); return { text: document.getElementById('chartMembers-precipitation').innerText, want: `${f(s.median)} mm in 24 h (80%: ${f(s.p10)}–${f(s.p90)})`, wind: document.getElementById('chartMembers-wind_speed_10m').innerText }; });
+ok('rain chart: the total for the period beside the member count', rain.text.endsWith(' · ' + rain.want) && !/mm/.test(rain.wind), rain);
+
 // reload uses the saved forecast (no new request needed to draw)
 const n = forecastReqs.length;
 await page.reload(); await page.waitForTimeout(1500);
-ok('saved forecast shown after reload', await I(() => document.querySelectorAll('#flightStrip [data-flight-hour]').length) === 24, forecastReqs.length - n);
+ok('saved forecast shown after reload', await I(() => document.querySelectorAll('#nowStrip [data-flight-hour]').length) === 24, forecastReqs.length - n);
+ok('the summary switch and the open planner survive a reload', await page.isVisible('#statsGrid') && await page.isVisible('#plannerBody') && await page.isChecked('#statsToggle'));
 ok('no page errors', !errors.filter(e => !/tailwind/.test(e)).length, errors.filter(e => !/tailwind/.test(e)));
 await b.close();

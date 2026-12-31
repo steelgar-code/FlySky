@@ -190,7 +190,6 @@ function renderHoursSelection() {
     const d = table.getBoundingClientRect().top - top;
     if (d) page.scrollTop += d;
     markHoursColumn(true);
-    icingSel = hours[nowIndex()].time;
     if (hoursOpen === 'icing') renderIcingHour();
     else if (hoursOpen) applyChartHour(hoursOpen);
     renderCloudHour();
@@ -231,7 +230,7 @@ function renderHoursChart() {
     if (!el) return;
     borrowForHours(el, slot);
     if (param) renderChart(param);
-    else { icingSel = hours[nowIndex()].time; renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
+    else { renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
 }
 
 function toggleHoursChart(key) {
