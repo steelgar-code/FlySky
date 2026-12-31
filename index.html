@@ -96,7 +96,7 @@
             #forecastView { padding-bottom: 4.5rem; }
         }
         /* The Hours view (hours.js): the same page with the forecast's cards put away. */
-        body.view-hours :is(#nowCard, #statsCard, #flightCard, #chartsContainer, #legendCard, #btnMembers), body:not(.view-hours) #hoursView { display: none !important; }
+        body.view-hours :is(#nowCard, #statsCard, #flightCard, #chartsContainer, #legendCard, [data-chart-move], [data-chart-handle], #icingChevron), body.view-hours:not(.hours-chart) #btnMembers, body:not(.view-hours) #hoursView { display: none !important; }
         body.view-hours #forecastView > div > * { margin-top: 0; margin-bottom: 0.625rem; }
         body.view-hours :is(.no-favorites, #locDetails) { display: none; }
         body.view-hours section:has(> #flightSun) { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -105,10 +105,25 @@
         .hv-ico { width: 1.25rem; }
         #hoursMain p { font-size: 0.8125rem; line-height: 1.25rem; }
         #hoursScroll { overflow-x: auto; overscroll-behavior-x: contain; }
-        .hv-table { --hv-name: 5.75rem; table-layout: fixed; border-collapse: separate; border-spacing: 2px; width: 100%; min-width: calc(var(--hv-name) + var(--hv-n) * var(--hv-min)); max-width: calc(var(--hv-name) + var(--hv-n) * 5.5rem); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+        .hv-table { --hv-name: 6rem; table-layout: fixed; border-collapse: separate; border-spacing: 2px; width: 100%; min-width: calc(var(--hv-name) + var(--hv-n) * var(--hv-min)); max-width: calc(var(--hv-name) + var(--hv-n) * 5.5rem); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
         .hv-table th[scope="row"], .hv-table tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--hv-name); background: #0f172a; text-align: left; font-weight: 500; color: #cbd5e1; }
         .hv-table th[scope="row"] :is(button, span) { display: block; width: 100%; padding: 0 4px 0 2px; text-align: left; line-height: 0.9375rem; }
-        .hv-table th[scope="row"] button:hover { color: #67e8f9; }
+        /* The names open their chart: buttons, and they look like it. */
+        .hv-table th[scope="row"] button { position: relative; min-height: 1.75rem; padding: 0 13px 0 6px; border-radius: 6px; background: #1e293b; box-shadow: inset 0 0 0 1px #475569; color: #e2e8f0; }
+        .hv-table th[scope="row"] button > i { position: absolute; right: 4px; top: 50%; margin-top: -4px; font-size: 8px; line-height: 8px; color: #22d3ee; }
+        .hv-table th[scope="row"] button:hover, .hv-table th[scope="row"] button[aria-expanded="true"] { background: #083344; box-shadow: inset 0 0 0 1px #0891b2; color: #a5f3fc; }
+        .hv-table th[scope="row"] > span { padding-left: 6px; }
+        #hoursLimits { padding-right: 4.5rem; }   /* the "to the top" button lies there */
+        #hoursChart { scroll-margin: 0.5rem 0 7rem; }
+        #hoursChart [id^="chartWrap-"] { padding: 0.75rem; border: 0; background: none; box-shadow: none; }
+        #hoursChart [id^="chartWrap-"] h3 { min-height: 1.75rem; }
+        #hoursChart [id^="chartWrap-"] > div:first-child { padding-right: 2.25rem; }
+        #hoursChart #icingSection { padding: 0.75rem; border: 0; }
+        #hoursChart #icingSection > div:first-child { padding-right: 2.5rem; min-height: 1.75rem; }
+        #hoursChart #btnIcing { pointer-events: none; }
+        :is(#hoursPlans, #hoursClouds) > div { padding-top: 0; border: 0; }
+        :is(#hoursPlans, #hoursClouds) :is(#btnPlanner, #btnCloudH) { min-height: 2.75rem; font-size: 0.8125rem; color: #e2e8f0; }
+        :is(#hoursPlans #plannerBody, #hoursClouds #cloudHBody) { padding: 0 0 0.75rem; }
         .hv-table small { font-size: 0.625rem; color: #94a3b8; white-space: nowrap; }
         .hv-table tbody td { height: 1.75rem; padding: 0; border-radius: 4px; text-align: center; font-weight: 600; color: #f1f5f9; cursor: pointer; }
         .hv-table .hv-small { font-size: 0.625rem; white-space: nowrap; letter-spacing: -0.02em; }
@@ -385,6 +400,15 @@
                     <div id="hoursScroll"></div>
                     <p id="hoursNote" class="px-1 pt-1.5 text-[11px] text-slate-400"></p>
                 </section>
+                <!-- The chart (or the icing section) of the name tapped in the table, then folded: the flight windows
+                     and the cloud by height. All four are the forecast view's own blocks, borrowed (hours.js) -->
+                <section id="hoursChart" class="hidden relative rounded-2xl bg-slate-900 border border-cyan-800/60" aria-live="off">
+                    <button type="button" id="btnHoursChartClose" class="absolute top-1.5 right-1.5 z-10 w-10 h-10 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" data-i18n-title="closeLabel" title="Close" data-i18n-aria-label="closeLabel" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                    <div id="hoursChartSlot"></div>
+                    <p id="hoursLimits" class="hidden px-3 pb-3 text-[11px] text-slate-400"></p>
+                </section>
+                <section id="hoursPlans" class="px-3.5 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
+                <section id="hoursClouds" class="px-3.5 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
                 <section id="hoursFoot" class="px-3.5 pb-2 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
             </div>
 
@@ -539,7 +563,7 @@
                 </div>
 
                 <!-- Flight Window Planner (collapsible) -->
-                <div class="pt-2 border-t border-slate-800/80">
+                <div id="plannerSection" class="pt-2 border-t border-slate-800/80">
                     <button type="button" id="btnPlanner" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-400 hover:text-slate-200 transition" aria-expanded="true" aria-controls="plannerBody">
                         <i id="plannerChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
                         <span data-i18n="plannerTitle">Flight Window Planner</span>
@@ -992,7 +1016,8 @@
                 hoursTemp: "Temp.",
                 hoursUncertain: "Uncertain: {when} ({n})",
                 hoursNotCounted: "not counted in the verdict",
-                hoursNote: "Tap an hour to see it above, a name to open its chart.",
+                hoursNote: "Tap an hour to see it above, a name to open its chart below.",
+                hoursLimits: "Dashed lines are your limits: yellow for uncertain, red for not suitable.",
                 hoursNoteStep: "Each column is 3 hours and shows the worst of them.",
                 viewForecast: "Forecast",
                 viewMap: "Satellite map",
@@ -1404,7 +1429,8 @@
                 hoursTemp: "Темп.",
                 hoursUncertain: "Невизначено: {when} ({n})",
                 hoursNotCounted: "у вердикті не враховано",
-                hoursNote: "Торкніться години, щоб побачити її вгорі, або назви, щоб відкрити графік.",
+                hoursNote: "Торкніться години, щоб побачити її вгорі, або назви, щоб відкрити її графік нижче.",
+                hoursLimits: "Пунктирні лінії — ваші пороги: жовта — невизначено, червона — непридатно.",
                 hoursNoteStep: "Кожен стовпець — 3 години, показано найгіршу з них.",
                 viewForecast: "Прогноз",
                 viewMap: "Супутникова карта",
@@ -1816,7 +1842,8 @@
                 hoursTemp: "Temp.",
                 hoursUncertain: "Incerto: {when} ({n})",
                 hoursNotCounted: "não contado no veredito",
-                hoursNote: "Toque numa hora para vê-la acima, num nome para abrir o gráfico.",
+                hoursNote: "Toque numa hora para vê-la acima, num nome para abrir o gráfico abaixo.",
+                hoursLimits: "As linhas tracejadas são seus limites: amarela para incerto, vermelha para inadequado.",
                 hoursNoteStep: "Cada coluna são 3 horas e mostra a pior delas.",
                 viewForecast: "Previsão",
                 viewMap: "Mapa de satélite",
@@ -3055,7 +3082,7 @@
         // the plot (see icingYLabelsPlugin), so the plot spans the box's whole width.
         function renderIcingTempChart(temps, hours) {
             const box = document.getElementById('icingTempBox');
-            const show = state.icingOpen && typeof Chart !== 'undefined';
+            const show = icingIsOpen() && typeof Chart !== 'undefined';
             document.getElementById('icingTempBlock').classList.toggle('hidden', !show);
             document.getElementById('icingTempHeading').textContent = t('icingTempTitle');
             if (!show) return;
@@ -3106,8 +3133,11 @@
         // Icing section (only with the indicator on and its data there): the
         // strip and the temperature line, always; open, the profile, the
         // temperature chart and the selected hour's details.
+        // Always open in the Hours view, where a tap on its name brings it.
+        const icingIsOpen = () => state.icingOpen || currentView === 'hours';
+
         function renderIcingSection(hours) {
-            if (currentView === 'hours') { forecastDirty = true; return; }
+            if (currentView === 'hours' && hoursOpen !== 'icing') { forecastDirty = true; return; }
             const sec = document.getElementById('icingSection');
             const on = icingOn() && !!ICING.result && hours.length > 0;
             sec.classList.toggle('hidden', !on);
@@ -3118,7 +3148,7 @@
                 destroyIcingTempChart();
                 return;
             }
-            const open = state.icingOpen;
+            const open = icingIsOpen();
             document.getElementById('icingBody').classList.toggle('hidden', !open);
             document.getElementById('btnIcing').setAttribute('aria-expanded', open ? 'true' : 'false');
             document.getElementById('icingChevron').style.transform = open ? 'rotate(180deg)' : '';
@@ -3178,7 +3208,7 @@
         // strip cell outlined and its profile column marked.
         function renderIcingHour(preview) {
             const hours = processed && processed.flight ? processed.flight.hours : [];
-            if (!state.icingOpen || !hours.length || document.getElementById('icingSection').classList.contains('hidden')) {
+            if (!icingIsOpen() || !hours.length || document.getElementById('icingSection').classList.contains('hidden')) {
                 document.querySelectorAll('#icingStrip [data-selected]').forEach(c => c.removeAttribute('data-selected'));
                 return;
             }
@@ -3207,6 +3237,7 @@
         // An hour from the strip, the profile or "Icing details": the section
         // opens on it (and, from elsewhere in the card, comes into view).
         function showIcingHour(time, scroll) {
+            if (currentView === 'hours') { selectHour(processed.flight.hours.findIndex(h => h.time === time)); return; }
             icingSel = time;
             if (!state.icingOpen) setIcingOpen(true);
             else renderIcingHour();
@@ -4773,10 +4804,8 @@
         function pinChanged() {
             if (currentView === 'hours') {
                 PARAMS.forEach(p => { delete chartHour[p.key]; });
-                if (mainPin) icingSel = mainPin;
                 forecastDirty = true;
                 renderHoursSelection();
-                renderNowCheck();
                 return;
             }
             renderNowMain();
@@ -5027,8 +5056,8 @@
             let resizeTimer = null;
             window.addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
-                if (currentView !== 'forecast') { forecastDirty = true; return; }   // hidden: no width to fit to
-                resizeTimer = setTimeout(renderFlightAxis, 150);
+                if (currentView !== 'forecast') forecastDirty = true;   // hidden: no width to fit to
+                resizeTimer = setTimeout(() => { renderFlightAxis(); if (currentView === 'hours') alignCloudHeights(); }, 150);
             });
             // Main bar: its own details line. Hover previews an hour; a click /
             // tap pins it (again on the same hour to unpin).
@@ -5271,12 +5300,12 @@
         function renderDayMarks() {
             const hours = processed && processed.flight ? processed.flight.hours : [];
             const bg = hours.length ? dayNightGradient(hours[0].time, addHoursToLocal(hours[hours.length - 1].time, 1)) : 'transparent';
-            document.querySelectorAll('#flightCard [data-daynight]').forEach(el => {
+            document.querySelectorAll(':is(#flightCard, #hoursChart) [data-daynight]').forEach(el => {
                 el.style.background = bg;
                 el.title = t('dayNightTitle');
             });
             const seps = daySeparatorsHtml(hours);
-            document.querySelectorAll('#flightCard [data-day-seps]').forEach(el => { el.innerHTML = seps; });
+            document.querySelectorAll(':is(#flightCard, #hoursChart) [data-day-seps]').forEach(el => { el.innerHTML = seps; });
         }
 
         // ================= Breakdown details (independent of the main bar) =================
@@ -5438,7 +5467,7 @@
 
         function renderPlanner() {
             const body = document.getElementById('plannerBody');
-            const open = state.plannerOpen;
+            const open = currentView === 'hours' ? hoursPlanOpen : state.plannerOpen;   // folded there unless opened
             body.classList.toggle('hidden', !open);
             document.getElementById('btnPlanner').setAttribute('aria-expanded', open ? 'true' : 'false');
             document.getElementById('plannerChevron').style.transform = open ? 'rotate(180deg)' : '';
@@ -5679,6 +5708,7 @@
                 showToast(t('toastSettingsReset'), 'success');
             });
             document.getElementById('btnPlanner').addEventListener('click', () => {
+                if (currentView === 'hours') { setHoursPlanOpen(!hoursPlanOpen); return; }
                 state.plannerOpen = !state.plannerOpen;
                 saveSettings();
                 renderPlanner();
@@ -6146,6 +6176,18 @@
             applyChartHour(key);
         }
 
+        // From a pointer. In the Hours view there is one hour for everything: a tap or click selects it,
+        // the mouse over a chart only previews it there, and a finger passing by does nothing.
+        function pickChartHour(key, i, type) {
+            if (currentView !== 'hours') { if (i !== chartSelected(key)) selectChartHour(key, i); return; }
+            if (type === 'click') { delete chartHour[key]; selectHour(i); applyChartHour(key); }
+            else if ((type === 'mousemove' || type === 'mouseover') && i !== chartSelected(key)) selectChartHour(key, i);
+        }
+
+        function endHoursPreview(key) {
+            if (currentView === 'hours') delete chartHour[key];
+        }
+
         // The card's hour changed: every chart follows it.
         function followCardHour() {
             PARAMS.forEach(p => { delete chartHour[p.key]; applyChartHour(p.key); });
@@ -6153,8 +6195,48 @@
 
         function chartPointerHour(chart, key, e) {
             const els = chart.getElementsAtEventForMode(e, 'index', { intersect: false }, false);
-            if (els.length && els[0].index !== chartSelected(key)) selectChartHour(key, els[0].index);
+            if (els.length) pickChartHour(key, els[0].index, e.native ? e.native.type : e.type);
         }
+
+        // Hours view: the user's limits as dashed lines, yellow from "uncertain", red from "not suitable".
+        // [{ v: in the chart's unit, st, axis }]; rain's are chances, so only where the chart has that axis.
+        function chartLimits(param) {
+            const R = state.flightRules, wind = v => v / (WIND_TO_MS[state.windUnit] || 1), same = v => v;
+            const row = { precipitation: ['rain', same], wind_speed_10m: ['wind', wind], wind_gusts_10m: ['wind', wind], wind_aloft: ['aloft', wind], cloud_cover_low: ['cloud', same], visibility: ['vis', same] }[param.key];
+            if (currentView !== 'hours' || !row || (param.probability && perModelView())) return [];
+            return [['Good', 'marginal'], ['Bad', 'bad']].map(([k, st]) => ({ v: row[1](R[row[0] + k]), st, axis: param.probability ? 'yChance' : 'y' })).filter(x => x.v > 0);
+        }
+
+        // The axis reaches the first limit at least, so a calm hour shows how far it is.
+        function limitsMax(param) {
+            const y = chartLimits(param).filter(x => x.axis === 'y').map(x => x.v);
+            return y.length ? Math.min(...y) * 1.08 : undefined;
+        }
+
+        const limitLinesPlugin = {
+            id: 'limitLines',
+            afterDatasetsDraw(chart) {
+                if (currentView !== 'hours') return;
+                const param = PARAMS.find(p => chartInstances[p.key] === chart || chart.canvas.id === `chart-${p.key}`), { ctx, chartArea: a, scales } = chart;
+                chartLimits(param).forEach(({ v, st, axis }) => {
+                    const y = scales[axis].getPixelForValue(v);
+                    if (!(y >= a.top - 0.5 && y <= a.bottom + 0.5)) return;
+                    ctx.save();
+                    ctx.strokeStyle = ctx.fillStyle = st === 'bad' ? '#f87171' : FLIGHT_STATUS[st].color;
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath(); ctx.moveTo(a.left, y); ctx.lineTo(a.right, y); ctx.stroke();
+                    const text = `${v.toLocaleString(currentLang, { maximumFractionDigits: 1 })}${param.probability ? '%' : param.unit === 'percent' ? '%' : ' ' + unitLabel(param)}`;
+                    ctx.setLineDash([]);
+                    ctx.font = '600 10px Inter, system-ui, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.lineWidth = 3; ctx.strokeStyle = '#0f172a';
+                    const ty = y - 4 < a.top + 9 ? y + 11 : y - 4;
+                    ctx.strokeText(text, a.right - 3, ty); ctx.fillText(text, a.right - 3, ty);
+                    ctx.restore();
+                });
+            }
+        };
 
         // Thin vertical line at the selected hour.
         const selectedHourPlugin = {
@@ -6655,7 +6737,7 @@
 
         function renderCloudHeights() {
             const el = document.getElementById('cloudH');
-            if (!el || currentView !== 'forecast') return;   // drawn with the charts on the way back
+            if (!el || currentView === 'map') return;   // drawn with the charts on the way back
             const open = state.cloudHOpen;
             document.getElementById('cloudHBody').classList.toggle('hidden', !open);
             document.getElementById('btnCloudH').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -6689,6 +6771,7 @@
         // The grids take the plot area of the chart above them.
         function alignCloudHeights(chart = chartInstances[CLOUDH_CHART]) {
             const el = document.getElementById('cloudHGrids');
+            if (el && currentView === 'hours') { alignCloudsAlone(el); return; }
             if (!el || !chart || !chart.chartArea || !(chart.chartArea.right > chart.chartArea.left)) return;
             el.style.setProperty('--cloudh-left', `${chart.chartArea.left}px`);
             el.style.setProperty('--cloudh-right', `${chart.width - chart.chartArea.right}px`);
@@ -6696,10 +6779,24 @@
             placeCloudValues();
         }
 
+        // In the Hours view the block stands alone: its own margins and hour labels.
+        function alignCloudsAlone(el) {
+            el.style.setProperty('--cloudh-left', '34px');
+            el.style.setProperty('--cloudh-right', '12px');
+            const times = CLOUDH.times || [], n = times.length, step = [1, 2, 3, 4, 6, 12, 24].find(s => (n - 1) / s <= 7) || 24;
+            const ticks = times.map((tm, i) => ({ at: n > 1 ? i / (n - 1) : 0.5, label: formatHour(tm) }));
+            putCloudTicks(ticks.filter((x, i) => i % step === 0));
+            placeCloudValues();
+        }
+
         // The chart's own hour labels, at the same places under each grid.
         function placeCloudTicks(chart) {
             const { left, right } = chart.chartArea, x = chart.scales.x;
-            const labels = x.ticks.map((k, i) => `<span style="left: ${((x.getPixelForTick(i) - left) / (right - left) * 100).toFixed(3)}%">${escapeHtml(k.label)}</span>`).join('');
+            putCloudTicks(x.ticks.map((k, i) => ({ at: (x.getPixelForTick(i) - left) / (right - left), label: k.label })));
+        }
+
+        function putCloudTicks(ticks) {
+            const labels = ticks.map(k => `<span style="left: ${(k.at * 100).toFixed(3)}%">${escapeHtml(k.label)}</span>`).join('');
             document.querySelectorAll('#cloudHGrids .cloudh-axis').forEach(a => {
                 a.querySelectorAll('span').forEach(s => s.remove());
                 a.insertAdjacentHTML('beforeend', labels);
@@ -6803,9 +6900,10 @@
             const pick = e => {
                 const cell = e.target.closest('[data-cloudh-hour]');
                 const i = cell ? Number(cell.dataset.cloudhHour) : -1;
-                if (cell && i !== chartSelected(CLOUDH_CHART)) selectChartHour(CLOUDH_CHART, i);
+                if (cell) pickChartHour(CLOUDH_CHART, i, e.type);
             };
             el.addEventListener('mouseover', pick);
+            el.addEventListener('mouseleave', () => { if (currentView === 'hours') { endHoursPreview(CLOUDH_CHART); applyChartHour(CLOUDH_CHART); } });
             el.addEventListener('click', e => {
                 if (e.target.closest('[data-cloudh-icing]')) setFlightProfile({ icing: true });
                 else pick(e);
@@ -6910,6 +7008,7 @@
             if (typeof Chart === 'undefined') return;
             resetCharts();
             renderCharts();
+            if (currentView === 'hours') renderHours();
             // The icing section's temperature chart, on its new canvas too.
             renderIcingSection(processed && processed.flight ? processed.flight.hours : []);
         }
@@ -6933,8 +7032,8 @@
 
         let rebuildTimer = null;
         function rebuildChartsSoon() {
-            // Hidden (map, Hours view): rebuild when they are shown.
-            if (currentView !== 'forecast') { chartsNeedRebuild = true; return; }
+            // On the map the charts are hidden: rebuild when they are shown.
+            if (currentView === 'map') { chartsNeedRebuild = true; return; }
             clearTimeout(rebuildTimer);
             rebuildTimer = setTimeout(() => requestAnimationFrame(rebuildAllCharts), 60);
         }
@@ -6961,105 +7060,116 @@
             window.addEventListener('resize', soon);
         }
 
-        function renderCharts() {
-            if (currentView === 'hours') { forecastDirty = true; return; }
-            const container = document.getElementById('chartsContainer');
-            PARAMS.forEach(param => {
-                if (!document.getElementById(`chartWrap-${param.key}`)) {
-                    container.insertAdjacentHTML('beforeend', chartCardHtml(param));
-                    if (param.key === CLOUDH_CHART) setupCloudHeights();
-                }
-                const data = processed ? processed.params[param.key] : null;
-                const hasData = !!(data && data.members.length);
-                document.getElementById(`chartTitle-${param.key}`).textContent = paramTitle(param);
-                document.getElementById(`chartNote-${param.key}`).textContent = paramNote(param);
-                document.getElementById(`chartUnit-${param.key}`).textContent =
-                    param.unit === 'precip' ? `${unitLabel(param)}/h` : unitLabel(param);
-                document.getElementById(`chartMembers-${param.key}`).textContent =
-                    hasData ? countLabel(data.members.length) : '';
-                const legend = document.getElementById(`chartLegend-${param.key}`);
-                // Per-model view: each model's value for the selected hour after its name.
-                const modelItem = m => `<span><span class="legend-swatch" style="height: 3px; background: ${modelColor(m.model)}"></span><span class="chart-legend-name" title="${escapeHtml(modelName(m.model))}">${escapeHtml(modelName(m.model))}</span><span class="chart-legend-val" data-legend-model="${escapeHtml(m.model)}"></span></span>`;
-                const showLegend = hasData && perModelView();
-                legend.classList.toggle('hidden', !showLegend);
-                legend.innerHTML = showLegend ? data.members.map(modelItem).join('') : '';
+        // One parameter's card: titles, legend, values and the chart (built the first time).
+        function renderChart(param) {
+            const data = processed ? processed.params[param.key] : null;
+            const hasData = !!(data && data.members.length);
+            document.getElementById(`chartTitle-${param.key}`).textContent = paramTitle(param);
+            document.getElementById(`chartNote-${param.key}`).textContent = paramNote(param);
+            document.getElementById(`chartUnit-${param.key}`).textContent =
+                param.unit === 'precip' ? `${unitLabel(param)}/h` : unitLabel(param);
+            document.getElementById(`chartMembers-${param.key}`).textContent =
+                hasData ? countLabel(data.members.length) : '';
+            const legend = document.getElementById(`chartLegend-${param.key}`);
+            // Per-model view: each model's value for the selected hour after its name.
+            const modelItem = m => `<span><span class="legend-swatch" style="height: 3px; background: ${modelColor(m.model)}"></span><span class="chart-legend-name" title="${escapeHtml(modelName(m.model))}">${escapeHtml(modelName(m.model))}</span><span class="chart-legend-val" data-legend-model="${escapeHtml(m.model)}"></span></span>`;
+            const showLegend = hasData && perModelView();
+            legend.classList.toggle('hidden', !showLegend);
+            legend.innerHTML = showLegend ? data.members.map(modelItem).join('') : '';
 
-                const overlay = document.getElementById(`chartOverlay-${param.key}`);
-                const overlayText = state.loading ? t('loading') : hasData ? '' :
-                    paramVars(param).every(v => unsupportedVars[state.mode].has(v)) ? t('chartNotInMode') : t('chartNoData');
-                overlay.classList.toggle('hidden', !overlayText);
-                overlay.innerHTML = overlayText
-                    ? `${state.loading ? '<i class="fa-solid fa-circle-notch fa-spin text-cyan-400 mr-2"></i>' : ''}${escapeHtml(overlayText)}`
-                    : '';
+            const overlay = document.getElementById(`chartOverlay-${param.key}`);
+            const overlayText = state.loading ? t('loading') : hasData ? '' :
+                paramVars(param).every(v => unsupportedVars[state.mode].has(v)) ? t('chartNotInMode') : t('chartNoData');
+            overlay.classList.toggle('hidden', !overlayText);
+            overlay.innerHTML = overlayText
+                ? `${state.loading ? '<i class="fa-solid fa-circle-notch fa-spin text-cyan-400 mr-2"></i>' : ''}${escapeHtml(overlayText)}`
+                : '';
 
-                renderChartValues(param);
-                if (typeof Chart === 'undefined') return;
-                const times = processed ? processed.times : [];
-                const labels = times.map(formatHour);
-                const datasets = buildDatasets(param, hasData ? data : null);
+            renderChartValues(param);
+            if (typeof Chart === 'undefined') return;
+            const times = processed ? processed.times : [];
+            const labels = times.map(formatHour);
+            const datasets = buildDatasets(param, hasData ? data : null);
 
-                let chart = chartInstances[param.key];
-                if (chart) {
-                    chart.$times = times;
-                    chart.data.labels = labels;
-                    chart.data.datasets = datasets;
-                    chart.options.scales.yChance.display = !!param.probability && !perModelView();
-                    chart.update('none');
-                    applyChartHour(param.key);
-                    return;
-                }
-                try {
-                    const ctx = document.getElementById(`chart-${param.key}`).getContext('2d');
-                    chart = new Chart(ctx, {
-                        type: 'line',
-                        data: { labels, datasets },
-                        plugins: param.key === CLOUDH_CHART ? [dayDividerPlugin, selectedHourPlugin, cloudAlignPlugin] : [dayDividerPlugin, selectedHourPlugin],
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            animation: false,
-                            interaction: { mode: 'index', intersect: false },
-                            // Hover or tap selects the hour whose values are shown above the chart.
-                            onHover: (e, active, c) => chartPointerHour(c, param.key, e),
-                            onClick: (e, active, c) => chartPointerHour(c, param.key, e),
-                            plugins: {
-                                legend: { display: false },
-                                tooltip: { enabled: false }
+            let chart = chartInstances[param.key];
+            if (chart) {
+                chart.$times = times;
+                chart.data.labels = labels;
+                chart.data.datasets = datasets;
+                chart.options.scales.yChance.display = !!param.probability && !perModelView();
+                chart.options.scales.y.suggestedMax = limitsMax(param);
+                chart.update('none');
+                applyChartHour(param.key);
+                return;
+            }
+            try {
+                const ctx = document.getElementById(`chart-${param.key}`).getContext('2d');
+                chart = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels, datasets },
+                    plugins: param.key === CLOUDH_CHART ? [dayDividerPlugin, limitLinesPlugin, selectedHourPlugin, cloudAlignPlugin] : [dayDividerPlugin, limitLinesPlugin, selectedHourPlugin],
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        interaction: { mode: 'index', intersect: false },
+                        // Hover or tap selects the hour whose values are shown above the chart.
+                        onHover: (e, active, c) => chartPointerHour(c, param.key, e),
+                        onClick: (e, active, c) => chartPointerHour(c, param.key, e),
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { enabled: false }
+                        },
+                        scales: {
+                            x: {
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 12, font: { size: 10 }, padding: 12 }
                             },
-                            scales: {
-                                x: {
-                                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                                    ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 12, font: { size: 10 }, padding: 12 }
-                                },
-                                y: {
-                                    beginAtZero: !!param.beginAtZero,
-                                    max: param.max,
-                                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                                    ticks: { color: '#94a3b8', font: { size: 10 } }
-                                },
-                                yChance: {
-                                    display: !!param.probability && !perModelView(),
-                                    position: 'right',
-                                    min: 0,
-                                    max: 100,
-                                    grid: { display: false },
-                                    ticks: { color: '#64748b', font: { size: 10 }, stepSize: 25, callback: v => `${v}%` }
-                                }
+                            y: {
+                                beginAtZero: !!param.beginAtZero,
+                                max: param.max,
+                                suggestedMax: limitsMax(param),
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                                ticks: { color: '#94a3b8', font: { size: 10 } }
+                            },
+                            yChance: {
+                                display: !!param.probability && !perModelView(),
+                                position: 'right',
+                                min: 0,
+                                max: 100,
+                                grid: { display: false },
+                                ticks: { color: '#64748b', font: { size: 10 }, stepSize: 25, callback: v => `${v}%` }
                             }
                         }
-                    });
-                    chart.$times = times;
-                    chartInstances[param.key] = chart;
-                    if (chartBoxObserver) chartBoxObserver.observe(ctx.canvas.parentNode);
-                    // Fires when the browser gives back a canvas it had discarded.
-                    ctx.canvas.addEventListener('contextrestored', rebuildChartsSoon);
-                    // The chart clears its highlighted points when the pointer leaves: the selected hour keeps them.
-                    ctx.canvas.addEventListener('mouseout', () => requestAnimationFrame(() => requestAnimationFrame(() => applyChartHour(param.key))));
-                    applyChartHour(param.key);
-                } catch (err) {
-                    console.error('FlySky: chart initialization failed.', err);
-                }
+                    }
+                });
+                chart.$times = times;
+                chartInstances[param.key] = chart;
+                if (chartBoxObserver) chartBoxObserver.observe(ctx.canvas.parentNode);
+                // Fires when the browser gives back a canvas it had discarded.
+                ctx.canvas.addEventListener('contextrestored', rebuildChartsSoon);
+                // The chart clears its highlighted points when the pointer leaves: the selected hour keeps them.
+                ctx.canvas.addEventListener('mouseout', () => requestAnimationFrame(() => requestAnimationFrame(() => { endHoursPreview(param.key); applyChartHour(param.key); })));
+                applyChartHour(param.key);
+            } catch (err) {
+                console.error('FlySky: chart initialization failed.', err);
+            }
+        }
+
+        function ensureChartCards() {
+            const container = document.getElementById('chartsContainer');
+            PARAMS.forEach(param => {
+                if (document.getElementById(`chartWrap-${param.key}`)) return;
+                container.insertAdjacentHTML('beforeend', chartCardHtml(param));
+                if (param.key === CLOUDH_CHART) setupCloudHeights();
             });
+        }
+
+        function renderCharts() {
+            // The Hours view draws the one it has open.
+            if (currentView === 'hours') { forecastDirty = true; return; }
+            ensureChartCards();
+            PARAMS.forEach(renderChart);
             renderCloudHeights();
             applyChartOrder();
         }
@@ -7409,7 +7519,7 @@
                 saveSettings();
                 renderModeAndWindow();
                 renderModelChips();
-                renderCharts();
+                if (currentView === 'hours') renderHours(); else renderCharts();
             });
             document.getElementById('btnRefresh').addEventListener('click', () => {
                 if (currentView === 'map') { if (window.FlySkyMap) window.FlySkyMap.refresh(); }
@@ -7481,7 +7591,7 @@
             setupFavorites();
             setupControls();
             setupFlightStrip();
-            setupHours();
+            if (typeof setupHours === 'function') setupHours();
             setupChartJumps();
             setupChartReorder();
             setupChartResizing();
@@ -7641,7 +7751,7 @@
         function setView(view) {
             if (!document.getElementById('settingsDrawer').classList.contains('-translate-x-full')) setSettingsDrawer(false);
             const from = currentView, fromMap = from === 'map';
-            currentView = viewOr(view);
+            currentView = view === 'hours' && typeof renderHours !== 'function' ? 'forecast' : viewOr(view);
             saveToStorage(VIEW_KEY, currentView);
             const isMap = currentView === 'map';
             const isHours = currentView === 'hours', page = document.getElementById('forecastView');
@@ -7651,6 +7761,8 @@
             const chips = document.getElementById('hazardChips'), note = document.getElementById('nowCheck'), meta = document.getElementById('nowMeta');
             if (isHours) { document.getElementById('hoursAnswer').append(chips, note); document.getElementById('hoursFoot').append(meta); }
             else document.getElementById('nowCard').append(chips, note, meta);
+            // The blocks the Hours view borrowed go home, and are drawn again there.
+            if (from === 'hours' && !isHours) { returnHoursParts(); forecastDirty = true; }
             if (!isMap && !fromMap && from !== currentView) page.scrollTop = 0;
             renderToTop();
             document.getElementById('modeDock').classList.toggle('hidden', isMap);
@@ -7669,7 +7781,7 @@
                 // Catch up with what changed while on the map: charts that
                 // need fresh canvases, a redraw that was put off, and the
                 // current hour (or a fetch, if the forecast got old).
-                if (chartsNeedRebuild && !isHours) { chartsNeedRebuild = false; resetCharts(); forecastDirty = true; }
+                if (chartsNeedRebuild) { chartsNeedRebuild = false; resetCharts(); forecastDirty = true; }
                 if (forecastDirty) { forecastDirty = false; renderAll(); }
                 else if (isHours) renderHours();
                 if (fromMap) loadForecast();
@@ -7722,6 +7834,6 @@
         });
     </script>
     <!-- The Hours view (shares the globals above) -->
-    <script src="hours.js?v=1"></script>
+    <script src="hours.js?v=2"></script>
 </body>
 </html>
