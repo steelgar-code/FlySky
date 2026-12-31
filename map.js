@@ -1358,7 +1358,7 @@
     const R = {
         map: null, built: false, visible: false,
         hist: false,              // the full history (slider, play) open instead of the two arrows
-        once: false,              // playing the last few images one time
+        once: false, onceT: null, onceMs: 0,   // playing the loaded images one time: from, per image
         backOn: false, backTimer: 0,   // the images before the newest one: asked, timer
         catalog: null,            // { at, layers: [...] } (matched layers only)
         catalogStatus: 'idle',    // idle | loading | ok | error
@@ -2201,17 +2201,24 @@
         scheduleProbe();
     }
 
-    // One pass over the last few images (the ones loaded with the newest), ending
-    // on the newest. The readout keeps the newest image's values meanwhile.
+    // One pass ending on the newest image: from the earliest image loaded without a
+    // gap before it, at least the last few (they load with the newest). The readout
+    // keeps the newest image's values meanwhile.
     function playOnce() {
-        const n = timelineFrames().length;
+        const tl = timelineFrames(), n = tl.length;
         if (n < 2) return;
+        let from = n - 1;
+        while (from > 0 && ['ok', 'error'].includes((cache.get(tl[from - 1].key) || {}).status)) from--;
+        from = Math.max(0, Math.min(from, n - 1 - MAP_CONFIG.backFrames));
+        R.onceT = tl[from].t;
+        // Many images: quicker, about 8 s in all.
+        R.onceMs = Math.max(250, Math.min(MAP_CONFIG.baseFrameMs, 8000 / (n - from)));
         clearForecastHour();
         clearTimeout(R.playTimer);
         R.playing = R.once = true;
-        showFrame(Math.max(0, n - 1 - MAP_CONFIG.backFrames));
+        showFrame(from);
         renderControls();
-        R.playTimer = setTimeout(tick, MAP_CONFIG.baseFrameMs);
+        R.playTimer = setTimeout(tick, R.onceMs);
     }
 
     function tick() {
@@ -2228,7 +2235,7 @@
                 showFrame(next, true);
             }
             if (next >= tl.length - 1) play(false);
-            else R.playTimer = setTimeout(tick, MAP_CONFIG.baseFrameMs);
+            else R.playTimer = setTimeout(tick, R.onceMs);
             return;
         }
         // Next frame that has loaded; failed ones are skipped, pending ones
@@ -3101,8 +3108,10 @@
         if (!ticks || !prog) return;
         // Loaded / loading / not requested / failed; the current frame is
         // the bright one (outlined while it is still loading).
-        // The arrows' bar: only the last few, or from the image shown.
-        const first = R.hist ? 0 : Math.max(0, Math.min(R.index, tl.length - 1 - MAP_CONFIG.backFrames));
+        // The arrows' bar: only the last few, or from the image shown (while
+        // playing: from where it began).
+        const began = R.once ? tl.findIndex(f => f.t === R.onceT) : -1;
+        const first = R.hist ? 0 : Math.max(0, Math.min(began >= 0 ? began : R.index, R.index, tl.length - 1 - MAP_CONFIG.backFrames));
         let done = 0, failed = 0, pending = 0;
         ticks.innerHTML = tl.slice(first).map((f, k) => {
             const i = first + k;
