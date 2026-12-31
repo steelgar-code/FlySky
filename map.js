@@ -3204,7 +3204,8 @@
             else if (q('[data-map-latest]')) showLatest();
             else if ((el = q('[data-map-hist]'))) {
                 R.hist = el.dataset.mapHist === '1';
-                if (R.hist) renderControls(); else showLatest();
+                renderControls();
+                if (!R.hist) showLatest();
                 const f = $('mapBar').querySelector(R.hist ? '[data-map-play]' : '[data-map-hist]');
                 if (f) f.focus({ preventScroll: true });
             }
@@ -4826,6 +4827,7 @@
         R.visible = false;
         R.hist = false;   // opens with the two arrows
         play(false);
+        if (R.built) renderControls();
         clearInterval(R.refreshTimer);
         if (R.drawing) stopDrawing();
     }
