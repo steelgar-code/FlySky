@@ -529,7 +529,7 @@
                         <span data-i18n="flightDetailsToggle">Breakdown by cause</span>
                     </button>
                     <div id="flightDetailsBody" class="hidden space-y-3 pt-3">
-                        <!-- The selected hour: the split in numbers, each model's share -->
+                        <!-- The selected hour: each model's vote -->
                         <div id="confDetail" class="empty:hidden text-xs"></div>
                         <div id="flightFactorBars" class="space-y-2"></div>
                         <div>
@@ -1127,6 +1127,9 @@
                 confShare_members: "{pct} of members: {status}",
                 confShare_models: "{pct} of models: {status}",
                 confSplit: "suitable {good} · uncertain {marginal} · not suitable {bad}",
+                votesModels: "each model's own verdict and what limits it",
+                votesMembers: "how each model's members vote",
+                votesBorrowed: "* no data from this model: taken as the other models see it",
                 confCause: "{conf} — {cause} uncertain",
                 confCause_rain: "rain",
                 confCause_wind: "wind",
@@ -1542,6 +1545,9 @@
                 confShare_members: "{pct} членів ансамблю: {status}",
                 confShare_models: "{pct} моделей: {status}",
                 confSplit: "придатно {good} · невизначено {marginal} · непридатно {bad}",
+                votesModels: "вердикт кожної моделі й що його обмежує",
+                votesMembers: "як голосують члени кожної моделі",
+                votesBorrowed: "* немає даних від цієї моделі: взято так, як бачать інші",
                 confCause: "{conf} — невизначеність: {cause}",
                 confCause_rain: "опади",
                 confCause_wind: "вітер",
@@ -1957,6 +1963,9 @@
                 confShare_members: "{pct} dos membros: {status}",
                 confShare_models: "{pct} dos modelos: {status}",
                 confSplit: "adequado {good} · incerto {marginal} · inadequado {bad}",
+                votesModels: "o veredito de cada modelo e o que o limita",
+                votesMembers: "como votam os membros de cada modelo",
+                votesBorrowed: "* sem dados deste modelo: usado como os outros o veem",
                 confCause: "{conf} — incerteza: {cause}",
                 confCause_rain: "chuva",
                 confCause_wind: "vento",
@@ -4353,7 +4362,7 @@
                             return sh ? p * STATUSES.filter(x => rank[x] <= rank[st]).reduce((q, x) => q + sh[x], 0) : p;
                         }, 1);
                     });
-                    const m = all[ser.model] || (all[ser.model] = { n: 0, good: 0, marginal: 0, bad: 0 });
+                    const m = all[ser.model] || (all[ser.model] = { n: 0, good: 0, marginal: 0, bad: 0, c });
                     m.n++;
                     m.good += atMost[0];
                     m.marginal += atMost[1] - atMost[0];
@@ -4371,7 +4380,13 @@
                     shares, top, conf, checkConf,
                     level: confLevel(conf),
                     members: Object.values(all).reduce((s, c) => s + c.n, 0),
-                    models: Object.entries(all).map(([model, c]) => ({ model, n: c.n, share: c[top] / c.n }))
+                    models: Object.entries(all).map(([model, m]) => {
+                        const own = Object.fromEntries(STATUSES.map(st => [st, m[st] / m.n])), vote = largestGroup(own, h.status);
+                        // What limits it (Models mode): its own checks as bad as its vote, else those it takes from the others.
+                        const borrowed = !CHECKS.some(k => m.c[k] === vote);
+                        const limits = vote === 'good' ? [] : CHECKS.filter(k => (borrowed ? !m.c[k] && checkShares[k] && checkShares[k][vote] > 0 : m.c[k] === vote));
+                        return { model, n: m.n, share: own[top], shares: own, vote, limits, borrowed: borrowed && limits.length > 0 };
+                    })
                 };
             });
             return { hours, missing, dwdAt: (dwdTile() || {}).fetchedAt, cloudFrom: backup.map(b => b.model), dwd: dwdUse() };
@@ -4505,14 +4520,30 @@
             return t('confSplit', { good: formatPercent(a.shares.good * 100), marginal: formatPercent(a.shares.marginal * 100), bad: formatPercent(a.shares.bad * 100) });
         }
 
-        // The selected hour in the breakdown: the split, then on a line of its own each
-        // model's share of the largest group, labelled with that group's verdict.
-        function confDetailHtml(h) {
-            const a = h.agree;
-            if (!a) return '';
-            const byModel = a.models.length > 1 ? `<div data-conf-models><span class="text-slate-500">${escapeHtml(t(FLIGHT_STATUS[a.top].labelKey))}:</span> ${a.models.map(m =>
-                `<span class="whitespace-nowrap">${escapeHtml(modelName(m.model))} ${escapeHtml(formatPercent(m.share * 100))}</span>`).join(' · ')}</div>` : '';
-            return `<div data-conf-split class="mt-1.5 text-[11px] text-slate-400"><div><i class="fa-solid fa-signal mr-1 text-[9px]" style="color: ${CONF_TEXT[a.level]}"></i>${escapeHtml(confSplitText(a))}</div>${byModel}</div>`;
+        // The selected hour's votes. Models mode: the models under their own verdict, with
+        // what limits each; Ensemble mode: a bar per model, its members by verdict.
+        const VOTE_ORDER = ['bad', 'marginal', 'good'];
+        function votesHtml(h) {
+            const a = h.agree, S = FLIGHT_STATUS, members = state.mode === 'ensemble';
+            const icon = st => `<i class="fa-solid ${S[st].icon}" style="color: ${S[st].color}"></i>`, label = st => escapeHtml(t(S[st].labelKey));
+            const head = `<div class="mb-2"><span class="font-semibold text-slate-100">${escapeHtml(formatDayHour(h.time))}</span> <span class="text-slate-400">· ${escapeHtml(t(members ? 'votesMembers' : 'votesModels'))}</span></div>`;
+            if (members) {
+                const rows = a.models.slice().sort((x, y) => y.shares.bad - x.shares.bad || y.shares.marginal - x.shares.marginal).map(m =>
+                    `<span data-vote-model="${escapeHtml(m.model)}" class="text-slate-200">${escapeHtml(modelName(m.model))}</span>
+                    <span class="flex rounded-sm overflow-hidden bg-slate-950" style="height: 12px; gap: 1px" title="${escapeHtml(confSplitText(m))}">${VOTE_ORDER.filter(st => m.shares[st] > 0).map(st => `<span data-vote="${st}" style="width: ${(m.shares[st] * 100).toFixed(1)}%; background: ${S[st].color}"></span>`).join('')}</span>
+                    <span class="text-slate-200 whitespace-nowrap" data-vote-top="${m.vote}">${icon(m.vote)} ${escapeHtml(formatPercent(m.shares[m.vote] * 100))}</span>`).join('');
+                return `${head}<div class="grid items-center text-[11px]" style="grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px 10px">${rows}</div>
+                    <div class="mt-2 flex flex-wrap gap-x-3 text-[10px] text-slate-400">${VOTE_ORDER.map(st => `<span>${icon(st)} ${label(st).toLocaleLowerCase(currentLang)}</span>`).join('')}</div>`;
+            }
+            const n = a.models.length, factor = k => { const x = NOW_TILES.find(f => f.key === k); return x ? t(k === 'aloft' ? 'flightFactorWindAloft' : x.labelKey).toLocaleLowerCase(currentLang) : t('factorIcing'); };
+            const groups = VOTE_ORDER.map(st => {
+                const list = a.models.filter(m => m.vote === st), c = S[st].color;
+                return `<div data-vote-group="${st}" class="pl-2.5 py-1${list.length ? '' : ' opacity-50'}" style="border-left: 3px solid ${c}">
+                    <div class="flex items-center gap-2">${icon(st)}<span class="font-semibold text-slate-100">${label(st)}</span><span class="text-slate-400">${escapeHtml(t('icingModelsN', { n: list.length, of: n }))}</span>
+                        <span class="ml-auto flex shrink-0" style="gap: 3px" aria-hidden="true">${a.models.map((m, i) => `<span style="width: 8px; height: 8px; border-radius: 2px; background: ${i < list.length ? c : '#1e293b'}"></span>`).join('')}</span></div>
+                    ${list.length ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${list.map(m => `<span data-vote-model="${escapeHtml(m.model)}" class="rounded-md px-2 py-0.5 text-[11px] text-slate-200" style="background: ${c}26; border: 1px solid ${c}66">${escapeHtml(modelName(m.model))}${m.limits.length ? ` <span class="text-slate-400">${escapeHtml(m.limits.map(factor).join(', '))}${m.borrowed ? '*' : ''}</span>` : ''}</span>`).join('')}</div>` : ''}</div>`;
+            }).join('');
+            return `${head}<div class="space-y-2">${groups}</div>${a.models.some(m => m.borrowed) ? `<p class="mt-1.5 text-[10px] text-slate-500">${escapeHtml(t('votesBorrowed'))}</p>` : ''}`;
         }
 
         // The confidence chart: one column per hour, as high as the share agreeing on
@@ -4541,7 +4572,7 @@
 
         function renderConfDetail() {
             const h = processed && processed.flight && processed.flight.hours[nowIndex()];
-            document.getElementById('confDetail').innerHTML = h && h.agree ? `<span class="font-semibold text-slate-100">${escapeHtml(formatDayHour(h.time))}</span> <span data-hour-conf style="color: ${CONF_TEXT[h.agree.level]}">${escapeHtml(confText(h))}</span>${confDetailHtml(h)}` : '';
+            document.getElementById('confDetail').innerHTML = h && h.agree ? votesHtml(h) : '';
         }
 
         // The selected hour, unless it is the current one (by its local time, so

@@ -212,14 +212,22 @@ ok('English again: the Models label is not overwritten by the static string', /^
   ok('icing ⓘ: each part begins with its name in bold', ic.map(x => x[1]).join('|') === 'What this shows:|Detection method:|DWD ICON:|Humidity-based assessment:|Important:|Colours:|Profile:', ic.map(x => x[1]));
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
 
-  // The breakdown: the selected hour's split, then the models' shares on a line of their
-  // own named by the largest group's verdict; it follows the hour.
+  // The breakdown: how each model votes in the selected hour. Ensemble mode: a bar per model.
   await p2.tap('#btnFlightDetails'); await p2.waitForTimeout(300);
   for (const i of [1, 4]) {
     await J(i => selectHour(i), i);
-    const c = await J(i => { const d = document.getElementById('confDetail'), h = processed.flight.hours[i]; return { text: d.innerText, time: formatDayHour(h.time), conf: confText(h), split: d.querySelector('[data-conf-split]').firstElementChild.innerText, models: d.querySelector('[data-conf-models]').innerText, top: t(FLIGHT_STATUS[h.agree.top].labelKey) }; }, i);
-    ok(`breakdown, hour ${i}: time, share, split, each model's share`, c.text.startsWith(`${c.time} ${c.conf}`) && /^suitable \d+% · uncertain \d+% · not suitable \d+%$/.test(c.split) && new RegExp(`^${c.top}: DWD ICON-EU \\d+% · `).test(c.models), c);
+    const c = await J(i => { const d = document.getElementById('confDetail'), h = processed.flight.hours[i], rows = [...d.querySelectorAll('[data-vote-model]')].map(e => ({ id: e.dataset.voteModel, name: e.innerText, w: Object.fromEntries([...e.nextElementSibling.children].map(x => [x.dataset.vote, parseFloat(x.style.width)])), end: e.nextElementSibling.nextElementSibling }));
+      return { head: d.innerText.split('\n')[0], time: formatDayHour(h.time), n: h.agree.models.length, rows: rows.map(r => ({ name: r.name, w: r.w, end: [r.end.dataset.voteTop, r.end.innerText.trim()] })), mean: ['good', 'marginal', 'bad'].every(st => Math.abs(rows.reduce((s, r) => s + (r.w[st] || 0), 0) / rows.length - h.agree.shares[st] * 100) < 0.2), wide: d.scrollWidth <= d.clientWidth }; }, i);
+    ok(`breakdown, hour ${i}: a bar per model with its members by verdict, its largest group at the end; together they make the hour's split`, c.head === `${c.time} · how each model's members vote` && c.rows.length === c.n && c.n > 1 && c.mean && c.wide && c.rows.every(r => { const top = Math.max(...Object.values(r.w)); return Math.abs(Object.values(r.w).reduce((a, b) => a + b, 0) - 100) < 0.3 && r.w[r.end[0]] === top && r.end[1] === `${Math.round(top)}%`; }) && c.rows.every((r, k) => !k || (r.w.bad || 0) <= (c.rows[k - 1].w.bad || 0)), c);
   }
+  // Models mode: the models under their own verdict, with what limits each.
+  await J(() => document.querySelector('[data-mode="deterministic"]').click()); await p2.waitForTimeout(2500);
+  for (const i of [1, 4, 9]) {
+    await J(i => selectHour(i), i);
+    const c = await J(i => { const d = document.getElementById('confDetail'), h = processed.flight.hours[i]; return { head: d.innerText.split('\n')[0], groups: [...d.querySelectorAll('[data-vote-group]')].map(g => ({ st: g.dataset.voteGroup, text: g.innerText.replace(/\s*\n\s*/g, ' | '), n: g.querySelectorAll('[data-vote-model]').length })), models: h.agree.models, pct: /%/.test(d.innerText), sw: document.documentElement.scrollWidth }; }, i);
+    ok(`breakdown in Models mode, hour ${i}: each model once, under its verdict, with its reason and no percentages`, /each model's own verdict and what limits it$/.test(c.head) && c.groups.map(g => g.st).join() === 'bad,marginal,good' && c.groups.reduce((s, g) => s + g.n, 0) === c.models.length && c.groups.every(g => g.n === c.models.filter(m => m.vote === g.st).length && g.text.includes(`${g.n} of ${c.models.length} models`)) && c.models.every(m => m.shares[m.vote] === Math.max(...Object.values(m.shares)) && (m.vote === 'good' ? !m.limits.length : m.limits.length > 0)) && !c.pct && c.sw <= 390, c);
+  }
+  await J(() => document.querySelector('[data-mode="ensemble"]').click()); await p2.waitForTimeout(2000);
   await p2.tap('#btnFlightDetails'); await J(() => selectHour(0));
 
   // Three languages: the ⓘ text.
