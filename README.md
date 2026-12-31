@@ -4,7 +4,9 @@ English · [Українська](README.uk.md) · [Português (BR)](README.pt-B
 
 Weather for drone/UAV pilots. Instead of a single "best guess", FlySky shows the full spread of answers from several weather models, so you can see how likely rain, strong wind, gusts, low clouds or poor visibility really are over the coming hours or week — and checks it against live satellite imagery. Runs entirely in your browser, no backend required.
 
-The app has two views, switched with the buttons in the header: **Forecast** and **Satellite map**.
+The app has three views, switched with the buttons in the header: **Hours**, **Forecast** and **Satellite map**. It opens on the one used last.
+
+**Hours** (new, on trial beside Forecast) is the short version of the forecast: the answer for one hour (verdict, what limits it, icing, the next window), then one table with the hours across and the factors down, coloured by your limits. A tap on an hour selects it, a tap on a name opens its chart in Forecast. *Votes* shows how the members or models split. For 72 h and a week each column is 3 hours and shows the worst of them. It uses the same data, limits and verdict as Forecast and asks for nothing extra.
 
 ## Forecast
 

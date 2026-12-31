@@ -77,7 +77,12 @@
             #appHeader { padding-left: 0.75rem; padding-right: 0.75rem; }
             #appHeader > div { gap: 0.5rem; }
             #appHeader .brand-word { display: none; }
-            #appHeader .lang-select { max-width: 6.75rem; }
+            #appHeader .lang-select { max-width: 6.25rem; }
+            #appHeader .view-btn { padding-left: 0.7rem; padding-right: 0.7rem; }
+        }
+        @media (max-width: 385px) {
+            #appHeader .brand-tile { display: none; }
+            #appHeader .lang-select { max-width: 5.25rem; }
         }
         /* Phones in landscape (short screens): a slimmer header and a
            smaller mode bar in the corner, so the content keeps the room.
@@ -90,6 +95,39 @@
             #modeDock .seg button { padding-top: 0.25rem; padding-bottom: 0.25rem; }
             #forecastView { padding-bottom: 4.5rem; }
         }
+        /* The Hours view (hours.js): the same page with the forecast's cards put away. */
+        body.view-hours :is(#nowCard, #statsCard, #flightCard, #chartsContainer, #legendCard, #btnMembers), body:not(.view-hours) #hoursView { display: none !important; }
+        body.view-hours #forecastView > div > * { margin-top: 0; margin-bottom: 0.625rem; }
+        body.view-hours :is(.no-favorites, #locDetails) { display: none; }
+        body.view-hours section:has(> #flightSun) { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        body.view-hours section:has(> #flightSun) > * { margin-top: 0; }
+        body.view-hours section:has(> #flightSun) > * + * { margin-top: 0.375rem; }
+        .hv-ico { width: 1.25rem; }
+        #hoursMain p { font-size: 0.8125rem; line-height: 1.25rem; }
+        #hoursScroll { overflow-x: auto; overscroll-behavior-x: contain; }
+        .hv-table { --hv-name: 5.75rem; table-layout: fixed; border-collapse: separate; border-spacing: 2px; width: 100%; min-width: calc(var(--hv-name) + var(--hv-n) * var(--hv-min)); max-width: calc(var(--hv-name) + var(--hv-n) * 5.5rem); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+        .hv-table th[scope="row"], .hv-table tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--hv-name); background: #0f172a; text-align: left; font-weight: 500; color: #cbd5e1; }
+        .hv-table th[scope="row"] :is(button, span) { display: block; width: 100%; padding: 0 4px 0 2px; text-align: left; line-height: 0.9375rem; }
+        .hv-table th[scope="row"] button:hover { color: #67e8f9; }
+        .hv-table small { font-size: 0.625rem; color: #94a3b8; white-space: nowrap; }
+        .hv-table tbody td { height: 1.75rem; padding: 0; border-radius: 4px; text-align: center; font-weight: 600; color: #f1f5f9; cursor: pointer; }
+        .hv-table .hv-small { font-size: 0.625rem; white-space: nowrap; letter-spacing: -0.02em; }
+        .hv-table [data-hv="verdict"] td { font-size: 0.875rem; color: #020617; }
+        .hv-table [data-hv="verdict"] :is([data-st="bad"], [data-st="none"]) { color: #fff; }
+        .hv-table [data-hv="verdict"] th { font-weight: 700; color: #f1f5f9; }
+        .hv-table [data-hv="votes"] td { height: 1rem; background: #1e293b; }
+        .hv-table [data-hv="temp"] td { font-weight: 500; color: #cbd5e1; }
+        .hv-table [data-st="none"] { color: #94a3b8; }
+        .hv-days td { padding: 0; height: 1rem; text-align: left; white-space: nowrap; overflow: visible; font-size: 0.6875rem; color: #94a3b8; }
+        .hv-days td span { position: sticky; left: calc(var(--hv-name) + 4px); }
+        .hv-hours th[scope="col"] { padding: 0; font-weight: 600; color: #cbd5e1; }
+        .hv-hours button { display: block; width: 100%; height: 1.75rem; border-radius: 4px; }
+        .hv-hours i { display: block; height: 4px; margin-top: 2px; border-radius: 2px; }
+        .hv-table .hv-day { box-shadow: -2px 0 0 -0.5px rgba(203, 213, 225, 0.75); }
+        .hv-table td.hv-sel { outline: 1.5px solid rgba(248, 250, 252, 0.8); outline-offset: -1px; }
+        .hv-hours .hv-sel button { background: #f1f5f9; color: #020617; }
+        @media (max-width: 480px) { body.view-hours #forecastView { padding-left: 0.5rem; padding-right: 0.5rem; padding-top: 0.5rem; } }
+
         .lang-select, .unit-select {
             background: rgb(30 41 59 / 0.6);
             border: 1px solid rgb(51 65 85 / 0.5);
@@ -258,7 +296,7 @@
             <button id="btnSettings" type="button" class="text-slate-400 hover:text-white p-2 -ml-2 rounded-lg transition" data-i18n-title="settingsTitle" data-i18n-aria-label="settingsTitle" title="Settings" aria-label="Settings" aria-controls="settingsDrawer" aria-expanded="false">
                 <i class="fa-solid fa-bars text-lg"></i>
             </button>
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-cyan-500/20">
+            <div class="brand-tile w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-cyan-500/20">
                 <i class="fa-solid fa-cloud-sun-rain text-lg"></i>
             </div>
             <div class="brand-word">
@@ -269,8 +307,9 @@
 
         <div class="flex items-center gap-2 sm:gap-3">
             <div id="viewSwitch" class="flex items-center gap-1" role="group" data-i18n-aria-label="viewSwitchLabel" aria-label="View">
-                <button type="button" data-view="forecast" class="view-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition" data-i18n-title="viewForecast" title="Forecast"><i class="fa-solid fa-chart-area"></i><span class="hidden md:inline" data-i18n="viewForecast">Forecast</span></button>
-                <button type="button" data-view="map" class="view-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition" data-i18n-title="viewMap" title="Satellite map"><i class="fa-solid fa-satellite"></i><span class="hidden md:inline" data-i18n="viewMap">Satellite map</span></button>
+                <button type="button" data-view="hours" class="view-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition" data-i18n-title="viewHours" title="Hours"><i class="fa-solid fa-table-cells"></i><span class="hidden lg:inline" data-i18n="viewHours">Hours</span></button>
+                <button type="button" data-view="forecast" class="view-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition" data-i18n-title="viewForecast" title="Forecast"><i class="fa-solid fa-chart-area"></i><span class="hidden lg:inline" data-i18n="viewForecast">Forecast</span></button>
+                <button type="button" data-view="map" class="view-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition" data-i18n-title="viewMap" title="Satellite map"><i class="fa-solid fa-satellite"></i><span class="hidden lg:inline" data-i18n="viewMap">Satellite map</span></button>
             </div>
             <div id="offlineBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-950/60 border border-amber-800/50 text-xs text-amber-300 font-medium">
                 <i class="fa-solid fa-triangle-exclamation"></i>
@@ -330,11 +369,24 @@
                 </div>
 
                 <!-- Favorites (always visible) -->
-                <div class="flex items-center gap-2 overflow-x-auto">
+                <div id="favoritesRow" class="flex items-center gap-2 overflow-x-auto">
                     <i class="fa-solid fa-star text-amber-400 text-[11px] shrink-0" data-i18n-title="favoritesLabel" title="Favorites"></i>
                     <div id="favoritesList" class="flex flex-wrap gap-2"></div>
                 </div>
             </section>
+
+            <!-- The Hours view (hours.js): the answer for the selected hour, then the table. The hazard chips,
+                 the satellite note and the source line move here from the card below (setView) -->
+            <div id="hoursView" class="hidden space-y-2.5">
+                <section id="hoursAnswer" class="px-3.5 py-3 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-2 text-[13px] leading-5 text-slate-300">
+                    <div id="hoursMain" class="space-y-2"></div>
+                </section>
+                <section id="hoursTableCard" class="hidden p-2 rounded-2xl bg-slate-900 border border-slate-800/80">
+                    <div id="hoursScroll"></div>
+                    <p id="hoursNote" class="px-1 pt-1.5 text-[11px] text-slate-400"></p>
+                </section>
+                <section id="hoursFoot" class="px-3.5 pb-2 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
+            </div>
 
             <!-- "Can I fly now?": the current hour at a glance (renderNow) -->
             <section id="nowCard" class="hidden px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3">
@@ -349,7 +401,7 @@
                 <!-- Satellite now vs this hour's forecast (only when they disagree) -->
                 <div id="nowCheck" class="hidden"></div>
                 <!-- Data source; the model choice is in the side menu -->
-                <div class="flex items-start justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div id="nowMeta" class="flex items-start justify-between gap-2 pt-2 border-t border-slate-800/80">
                     <p id="forecastMeta" class="min-w-0 text-[11px] text-slate-500 font-mono"></p>
                     <!-- The label (with the model count) and the title are set by renderMeta() -->
                     <button type="button" id="modelsButton" data-open-settings class="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-400 hover:text-slate-200 hover:border-slate-500 transition"><i class="fa-solid fa-layer-group"></i><span id="modelsButtonLabel">Models</span></button>
@@ -932,6 +984,16 @@
                 langSelectorAriaLabel: "Language",
                 offlineBadge: "Offline — showing cached forecast",
                 refreshBtn: "Refresh",
+                viewHours: "Hours",
+                hoursVerdict: "Verdict",
+                hoursVotes: "Votes",
+                hoursVotesMembers: "The ensemble members' own verdicts, by share",
+                hoursVotesModels: "The models' own verdicts, by share",
+                hoursTemp: "Temp.",
+                hoursUncertain: "Uncertain: {when} ({n})",
+                hoursNotCounted: "not counted in the verdict",
+                hoursNote: "Tap an hour to see it above, a name to open its chart.",
+                hoursNoteStep: "Each column is 3 hours and shows the worst of them.",
                 viewForecast: "Forecast",
                 viewMap: "Satellite map",
                 viewSwitchLabel: "View",
@@ -1334,6 +1396,16 @@
                 langSelectorAriaLabel: "Мова",
                 offlineBadge: "Офлайн — показано збережений прогноз",
                 refreshBtn: "Оновити",
+                viewHours: "Години",
+                hoursVerdict: "Вердикт",
+                hoursVotes: "Голоси",
+                hoursVotesMembers: "Власні вердикти членів ансамблю, за часткою",
+                hoursVotesModels: "Власні вердикти моделей, за часткою",
+                hoursTemp: "Темп.",
+                hoursUncertain: "Невизначено: {when} ({n})",
+                hoursNotCounted: "у вердикті не враховано",
+                hoursNote: "Торкніться години, щоб побачити її вгорі, або назви, щоб відкрити графік.",
+                hoursNoteStep: "Кожен стовпець — 3 години, показано найгіршу з них.",
                 viewForecast: "Прогноз",
                 viewMap: "Супутникова карта",
                 viewSwitchLabel: "Вигляд",
@@ -1736,6 +1808,16 @@
                 langSelectorAriaLabel: "Idioma",
                 offlineBadge: "Offline — mostrando previsão salva",
                 refreshBtn: "Atualizar",
+                viewHours: "Horas",
+                hoursVerdict: "Veredito",
+                hoursVotes: "Votos",
+                hoursVotesMembers: "Vereditos próprios dos membros do conjunto, por parcela",
+                hoursVotesModels: "Vereditos próprios dos modelos, por parcela",
+                hoursTemp: "Temp.",
+                hoursUncertain: "Incerto: {when} ({n})",
+                hoursNotCounted: "não contado no veredito",
+                hoursNote: "Toque numa hora para vê-la acima, num nome para abrir o gráfico.",
+                hoursNoteStep: "Cada coluna são 3 horas e mostra a pior delas.",
                 viewForecast: "Previsão",
                 viewMap: "Mapa de satélite",
                 viewSwitchLabel: "Visualização",
@@ -3025,6 +3107,7 @@
         // strip and the temperature line, always; open, the profile, the
         // temperature chart and the selected hour's details.
         function renderIcingSection(hours) {
+            if (currentView === 'hours') { forecastDirty = true; return; }
             const sec = document.getElementById('icingSection');
             const on = icingOn() && !!ICING.result && hours.length > 0;
             sec.classList.toggle('hidden', !on);
@@ -4235,6 +4318,7 @@
             document.getElementById('legendCard').classList.toggle('hidden', !hasLocation);
             document.getElementById('flightCard').classList.toggle('hidden', !hasLocation);
             document.getElementById('nowCard').classList.toggle('hidden', !hasLocation);
+            document.getElementById('hoursView').classList.toggle('hidden', !hasLocation);
             if (hasLocation) {
                 renderFlight();
                 renderStats();
@@ -4478,21 +4562,26 @@
             return t('nowTileRange', { range: `${a.v}–${b.v}${a.u ? ' ' + a.u : ''}` });
         }
 
+        // A stretch from slot i on, with its times as text; one split at midnight is followed through.
+        function slotSpan(slots, i, hours) {
+            let last = i;
+            while (slots[last + 1] && slots[last + 1].status === slots[i].status && slots[last + 1].start === slots[last].end + 1) last++;
+            const from = slots[i], to = slots[last];
+            const sameDay = to.to.slice(0, 10) === from.from.slice(0, 10) || to.to.slice(11, 16) === '00:00';
+            const end = sameDay ? formatHour(to.to) : formatDayHour(to.to);
+            const start = hours[from.start].time.slice(0, 10) === hours[0].time.slice(0, 10) ? formatHour(from.from) : formatDayHour(from.from);
+            return { from, end, n: to.end - from.start + 1, when: `${start}–${end}` };
+        }
+
         function nowNextHtml(hours) {
             const slots = computePlan(hours, state.minSlotHours);
             const i = slots.findIndex(sl => sl.status === 'good');
             if (i < 0) return escapeHtml(t('nowNoSuitable', { window: windowLabel(state.window) }));
-            // A suitable stretch can be split at midnight: follow it through.
-            let last = i;
-            while (slots[last + 1] && slots[last + 1].status === 'good' && slots[last + 1].start === slots[last].end + 1) last++;
-            const from = slots[i], to = slots[last];
-            const n = to.end - from.start + 1;
-            const sameDay = to.to.slice(0, 10) === from.from.slice(0, 10) || to.to.slice(11, 16) === '00:00';
-            const end = sameDay ? formatHour(to.to) : formatDayHour(to.to);
+            const { from, end, n, when } = slotSpan(slots, i, hours);
             const conf = from.confidence ? ` <span style="color: ${CONF_TEXT[from.confidence.level]}">· ${escapeHtml(confShort(from.confidence, 'good'))}</span>` : '';
             const text = from.start === 0
                 ? t('nowSuitableUntil', { time: end, n: windowLabel(n) })
-                : t('nowNextSuitable', { when: `${hours[from.start].time.slice(0, 10) === hours[0].time.slice(0, 10) ? formatHour(from.from) : formatDayHour(from.from)}–${end}`, n: windowLabel(n) });
+                : t('nowNextSuitable', { when, n: windowLabel(n) });
             return `<i class="fa-solid fa-calendar-check mr-1.5" style="color: ${FLIGHT_STATUS.good.color}"></i>${escapeHtml(text)}${conf}`;
         }
 
@@ -4511,6 +4600,30 @@
             const next = document.getElementById('nowNext');
             next.classList.toggle('hidden', !(f && f.hours.length));
             next.innerHTML = f && f.hours.length ? nowNextHtml(f.hours) : '';
+        }
+
+        // The hour's verdict, time and confidence (also the Hours view's); flag: with "Icing risk".
+        function nowVerdictHtml(h, isNow, flag) {
+            const st = FLIGHT_STATUS[h.status], a = h.agree;
+            const strong = flag ? icingStrongAt(h.time) : null;
+            return `<div class="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-bold border" style="color: ${st.color}; background: ${st.color}1f; border-color: ${st.color}66">
+                    <i class="fa-solid ${st.icon}"></i>${escapeHtml(t(st.labelKey))}</span>
+                <!-- The flag follows the chip so that, on a phone, chip and flag share a line and the time takes the next one -->
+                ${strong ? `<span data-icing-flag="${strong}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background: #d03b3b" title="${escapeHtml(t('icingFlagTitle_' + strong))}"><i class="fa-solid fa-snowflake"></i>${escapeHtml(t('icingFlag'))}</span>` : ''}
+                <span class="text-xs text-slate-400"><span class="font-mono text-slate-300">${escapeHtml(isNow ? formatHour(h.time) : formatDayHour(h.time))}–${escapeHtml(formatHour(addHoursToLocal(h.time, 1)))}</span>${a ? ` · <span style="color: ${CONF_TEXT[a.level]}">${escapeHtml(confText(h))}</span>` : ''}</span>
+            </div>`;
+        }
+
+        // What limits the hour, and what was not checked.
+        function nowLimitingHtml(h, f) {
+            const st = FLIGHT_STATUS[h.status];
+            // Factors without data in this hour, and ICON's layers when there should be some.
+            const noCheck = NOW_TILES.filter(x => !h.checks[x.key]).map(x => t(x.labelKey)).concat(f.dwd && f.dwd.state !== 'used' ? dwdUnusedText(f.dwd) : []);
+            const unchecked = noCheck.length ? ` <span data-now-unchecked class="text-amber-300">${escapeHtml(t('nowUnchecked', { params: noCheck.join(', ') }))}</span>` : '';
+            return h.status === 'none' ? '' : h.status === 'good'
+                ? `<p class="text-xs text-slate-300">${escapeHtml(t(unchecked ? 'nowGoodSoFar' : 'nowAllGood'))}${unchecked}</p>`
+                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}${h.status === 'marginal' ? unchecked : ''}</p>`;
         }
 
         // Verdict, limiting factors and tiles for the selected hour (and the
@@ -4537,22 +4650,7 @@
                 el.innerHTML = `${title}<p class="text-xs text-slate-500">${escapeHtml(state.loading ? t('loading') : t('statNoData'))}</p>`;
                 return;
             }
-            const st = FLIGHT_STATUS[h.status];
-            const a = h.agree;
-            const strong = icingStrongAt(h.time);
-            const verdict = `<div class="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-bold border" style="color: ${st.color}; background: ${st.color}1f; border-color: ${st.color}66">
-                    <i class="fa-solid ${st.icon}"></i>${escapeHtml(t(st.labelKey))}</span>
-                <!-- The flag follows the chip so that, on a phone, chip and flag share a line and the time takes the next one -->
-                ${strong ? `<span data-icing-flag="${strong}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background: #d03b3b" title="${escapeHtml(t('icingFlagTitle_' + strong))}"><i class="fa-solid fa-snowflake"></i>${escapeHtml(t('icingFlag'))}</span>` : ''}
-                <span class="text-xs text-slate-400"><span class="font-mono text-slate-300">${escapeHtml(isNow ? formatHour(h.time) : formatDayHour(h.time))}–${escapeHtml(formatHour(addHoursToLocal(h.time, 1)))}</span>${a ? ` · <span style="color: ${CONF_TEXT[a.level]}">${escapeHtml(confText(h))}</span>` : ''}</span>
-            </div>`;
-            // Factors without data in this hour, and ICON's layers when there should be some.
-            const noCheck = NOW_TILES.filter(x => !h.checks[x.key]).map(x => t(x.labelKey)).concat(f.dwd && f.dwd.state !== 'used' ? dwdUnusedText(f.dwd) : []);
-            const unchecked = noCheck.length ? ` <span data-now-unchecked class="text-amber-300">${escapeHtml(t('nowUnchecked', { params: noCheck.join(', ') }))}</span>` : '';
-            const limiting = h.status === 'none' ? '' : h.status === 'good'
-                ? `<p class="text-xs text-slate-300">${escapeHtml(t(unchecked ? 'nowGoodSoFar' : 'nowAllGood'))}${unchecked}</p>`
-                : `<p class="text-xs text-slate-300">${escapeHtml(t('nowLimitedBy'))} ${h.reasons.map(k => `<span class="font-semibold" style="color: ${st.color}">${escapeHtml(flightFactorText(k, h.values[k], h))}</span>`).join(', ')}${h.status === 'marginal' ? unchecked : ''}</p>`;
+            const verdict = nowVerdictHtml(h, isNow, true), limiting = nowLimitingHtml(h, f);
             const tiles = NOW_TILES.map(tile => {
                 const v = h.values[tile.key];
                 const known = v !== null && v !== undefined && Number.isFinite(v);
@@ -4673,6 +4771,14 @@
         }
 
         function pinChanged() {
+            if (currentView === 'hours') {
+                PARAMS.forEach(p => { delete chartHour[p.key]; });
+                if (mainPin) icingSel = mainPin;
+                forecastDirty = true;
+                renderHoursSelection();
+                renderNowCheck();
+                return;
+            }
             renderNowMain();
             placeNowMarker();
             renderNowCheck();
@@ -4752,6 +4858,8 @@
         }
 
         function renderFlight() {
+            // The Hours view draws its table; this card, the summary and the charts wait (forecastDirty).
+            if (currentView === 'hours') { forecastDirty = true; renderHours(); return; }
             const strip = document.getElementById('flightStrip');
             const detail = document.getElementById('flightDetail');
             const f = processed && processed.flight;
@@ -4919,6 +5027,7 @@
             let resizeTimer = null;
             window.addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
+                if (currentView !== 'forecast') { forecastDirty = true; return; }   // hidden: no width to fit to
                 resizeTimer = setTimeout(renderFlightAxis, 150);
             });
             // Main bar: its own details line. Hover previews an hour; a click /
@@ -5605,6 +5714,7 @@
 
         function renderFavorites() {
             const list = document.getElementById('favoritesList');
+            document.getElementById('favoritesRow').classList.toggle('no-favorites', !state.favorites.length);
             if (!state.favorites.length) {
                 list.innerHTML = `<span class="text-xs text-slate-500 pt-1">${escapeHtml(t('favoritesEmpty'))}</span>`;
                 return;
@@ -5756,6 +5866,7 @@
         }
 
         function renderStats() {
+            if (currentView === 'hours') { forecastDirty = true; return; }
             renderStatsPanel();
             const grid = document.getElementById('statsGrid');
             if (!processed) {
@@ -6544,7 +6655,7 @@
 
         function renderCloudHeights() {
             const el = document.getElementById('cloudH');
-            if (!el || currentView === 'map') return;   // drawn with the charts on the way back
+            if (!el || currentView !== 'forecast') return;   // drawn with the charts on the way back
             const open = state.cloudHOpen;
             document.getElementById('cloudHBody').classList.toggle('hidden', !open);
             document.getElementById('btnCloudH').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -6822,8 +6933,8 @@
 
         let rebuildTimer = null;
         function rebuildChartsSoon() {
-            // On the map the charts are hidden: rebuild when they are shown.
-            if (currentView === 'map') { chartsNeedRebuild = true; return; }
+            // Hidden (map, Hours view): rebuild when they are shown.
+            if (currentView !== 'forecast') { chartsNeedRebuild = true; return; }
             clearTimeout(rebuildTimer);
             rebuildTimer = setTimeout(() => requestAnimationFrame(rebuildAllCharts), 60);
         }
@@ -6851,6 +6962,7 @@
         }
 
         function renderCharts() {
+            if (currentView === 'hours') { forecastDirty = true; return; }
             const container = document.getElementById('chartsContainer');
             PARAMS.forEach(param => {
                 if (!document.getElementById(`chartWrap-${param.key}`)) {
@@ -7369,6 +7481,7 @@
             setupFavorites();
             setupControls();
             setupFlightStrip();
+            setupHours();
             setupChartJumps();
             setupChartReorder();
             setupChartResizing();
@@ -7400,10 +7513,10 @@
             // open. Not while the map is shown: the forecast catches up when
             // it is opened again (setView).
             setInterval(() => {
-                if (document.visibilityState === 'visible' && currentView === 'forecast') loadForecast();
+                if (document.visibilityState === 'visible' && currentView !== 'map') loadForecast();
             }, 10 * 60 * 1000);
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible' && currentView === 'forecast') loadForecast();
+                if (document.visibilityState === 'visible' && currentView !== 'map') loadForecast();
             });
             // Old calls drop out of the hour and the day as time passes.
             setInterval(() => { if (document.visibilityState === 'visible') { renderOmUsage(); renderDwdAge(); } }, 60e3);
@@ -7419,7 +7532,9 @@
         const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
         const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
         const MAP_JS = 'map.js?v=33';
-        let currentView = loadFromStorage(VIEW_KEY, 'forecast') === 'map' ? 'map' : 'forecast';
+        const VIEWS = ['hours', 'forecast', 'map'];
+        const viewOr = v => (VIEWS.includes(v) ? v : 'forecast');
+        let currentView = viewOr(loadFromStorage(VIEW_KEY, 'forecast'));
         let mapAssetsPromise = null;
 
         function loadAsset(tag, attrs) {
@@ -7525,11 +7640,18 @@
 
         function setView(view) {
             if (!document.getElementById('settingsDrawer').classList.contains('-translate-x-full')) setSettingsDrawer(false);
-            const fromMap = currentView === 'map';
-            currentView = view === 'map' ? 'map' : 'forecast';
+            const from = currentView, fromMap = from === 'map';
+            currentView = viewOr(view);
             saveToStorage(VIEW_KEY, currentView);
             const isMap = currentView === 'map';
-            document.getElementById('forecastView').classList.toggle('hidden', isMap);
+            const isHours = currentView === 'hours', page = document.getElementById('forecastView');
+            page.classList.toggle('hidden', isMap);
+            document.body.classList.toggle('view-hours', isHours);
+            // One set of hazard chips, satellite note and source line, in the view shown.
+            const chips = document.getElementById('hazardChips'), note = document.getElementById('nowCheck'), meta = document.getElementById('nowMeta');
+            if (isHours) { document.getElementById('hoursAnswer').append(chips, note); document.getElementById('hoursFoot').append(meta); }
+            else document.getElementById('nowCard').append(chips, note, meta);
+            if (!isMap && !fromMap && from !== currentView) page.scrollTop = 0;
             renderToTop();
             document.getElementById('modeDock').classList.toggle('hidden', isMap);
             document.getElementById('mapView').classList.toggle('hidden', !isMap);
@@ -7547,8 +7669,9 @@
                 // Catch up with what changed while on the map: charts that
                 // need fresh canvases, a redraw that was put off, and the
                 // current hour (or a fetch, if the forecast got old).
-                if (chartsNeedRebuild) { chartsNeedRebuild = false; resetCharts(); forecastDirty = true; }
+                if (chartsNeedRebuild && !isHours) { chartsNeedRebuild = false; resetCharts(); forecastDirty = true; }
                 if (forecastDirty) { forecastDirty = false; renderAll(); }
+                else if (isHours) renderHours();
                 if (fromMap) loadForecast();
                 resizeAllCharts();
             }
@@ -7598,5 +7721,7 @@
             try { localStorage.setItem(INSTALL_DISMISSED_KEY, 'true'); } catch (err) {}
         });
     </script>
+    <!-- The Hours view (shares the globals above) -->
+    <script src="hours.js?v=1"></script>
 </body>
 </html>

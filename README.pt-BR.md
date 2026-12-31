@@ -4,7 +4,9 @@
 
 Previsão do tempo para pilotos de drones e VANTs. Em vez de um único "melhor palpite", o FlySky mostra toda a variação de respostas de vários modelos meteorológicos, para você ver quão prováveis são chuva, vento forte, rajadas, nuvens baixas ou pouca visibilidade nas próximas horas ou na semana — e confere isso com imagens de satélite ao vivo. Roda inteiramente no navegador, sem servidor.
 
-O app tem duas telas, alternadas pelos botões do cabeçalho: **Previsão** e **Mapa de satélite**.
+O app tem três visualizações, alternadas pelos botões no cabeçalho: **Horas**, **Previsão** e **Mapa de satélite**. Ele abre na última usada.
+
+**Horas** (nova, em teste ao lado da Previsão) é a versão curta da previsão: a resposta para uma hora (veredito, o que limita, gelo, a próxima janela) e, abaixo, uma tabela com as horas na horizontal e os fatores na vertical, nas cores dos seus limites. Um toque numa hora a seleciona, um toque num nome abre o gráfico na Previsão. *Votos* mostra como os membros ou modelos se dividem. Para 72 h e uma semana, cada coluna são 3 horas e mostra a pior delas. Usa os mesmos dados, limites e veredito da Previsão e não faz pedidos extras.
 
 ## Previsão
 
