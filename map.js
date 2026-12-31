@@ -351,6 +351,7 @@
             mapPrev: 'Previous frame',
             mapNext: 'Next frame',
             mapLatest: 'Latest frame',
+            mapPlayOnce: 'Play the last images once',
             mapHistory: 'Full history and animation',
             mapHistoryClose: 'Close, back to the newest image',
             mapNewest: 'newest · {age} old',
@@ -654,6 +655,7 @@
             mapPrev: 'Попередній кадр',
             mapNext: 'Наступний кадр',
             mapLatest: 'Останній кадр',
+            mapPlayOnce: 'Програти останні знімки один раз',
             mapHistory: 'Уся історія та анімація',
             mapHistoryClose: 'Закрити, до найновішого знімка',
             mapNewest: 'найновіший · {age}',
@@ -957,6 +959,7 @@
             mapPrev: 'Quadro anterior',
             mapNext: 'Próximo quadro',
             mapLatest: 'Último quadro',
+            mapPlayOnce: 'Reproduzir as últimas imagens uma vez',
             mapHistory: 'Histórico completo e animação',
             mapHistoryClose: 'Fechar, voltar à imagem mais recente',
             mapNewest: 'mais recente · {age}',
@@ -1355,6 +1358,7 @@
     const R = {
         map: null, built: false, visible: false,
         hist: false,              // the full history (slider, play) open instead of the two arrows
+        once: false,              // playing the last few images one time
         backOn: false, backTimer: 0,   // the images before the newest one: asked, timer
         catalog: null,            // { at, layers: [...] } (matched layers only)
         catalogStatus: 'idle',    // idle | loading | ok | error
@@ -2189,6 +2193,7 @@
     function play(on) {
         const changed = R.playing !== on;
         R.playing = on;
+        R.once = false;
         if (on) R.hist = true;
         clearTimeout(R.playTimer);
         if (changed) renderControls();
@@ -2196,10 +2201,36 @@
         scheduleProbe();
     }
 
+    // One pass over the last few images (the ones loaded with the newest), ending
+    // on the newest. The readout keeps the newest image's values meanwhile.
+    function playOnce() {
+        const n = timelineFrames().length;
+        if (n < 2) return;
+        clearForecastHour();
+        clearTimeout(R.playTimer);
+        R.playing = R.once = true;
+        showFrame(Math.max(0, n - 1 - MAP_CONFIG.backFrames));
+        renderControls();
+        R.playTimer = setTimeout(tick, MAP_CONFIG.baseFrameMs);
+    }
+
     function tick() {
         if (!R.playing) return;
         const tl = timelineFrames();
         if (tl.length < 2) { play(false); return; }
+        if (R.once) {
+            const loading = f => ['loading', 'queued'].includes((cache.get(f.key) || {}).status);
+            if (loading(tl[R.index])) { R.playTimer = setTimeout(tick, 200); return; }
+            let next = R.index + 1;
+            while (next < tl.length - 1 && (cache.get(tl[next].key) || {}).status === 'error') next++;
+            if (next < tl.length) {
+                if (loading(tl[next])) { R.playTimer = setTimeout(tick, 200); return; }
+                showFrame(next, true);
+            }
+            if (next >= tl.length - 1) play(false);
+            else R.playTimer = setTimeout(tick, MAP_CONFIG.baseFrameMs);
+            return;
+        }
         // Next frame that has loaded; failed ones are skipped, pending ones
         // waited for. After the latest it wraps to the start of the window,
         // which (like any selection) loads from there forward.
@@ -2970,13 +3001,14 @@
         bar.classList.toggle('fs-bar-simple', !R.hist);
         $('mapView').classList.toggle('fs-hist', R.hist);
         if (!R.hist) {
-            // The newest images: two large arrows, the image time between them (a tap: the newest).
+            // The newest images: two large arrows, the image time between them (a tap: the
+            // newest image; on the newest: plays the last few once).
             const big = 'fs-step h-14 text-xl bg-slate-800 hover:bg-slate-700 border border-slate-600';
             bar.innerHTML = `
             <div class="flex items-center gap-1.5">
                 ${btn('data-map-prev', 'fa-chevron-left', 'mapPrev', big)}
                 <button type="button" data-map-latest class="fs-now min-w-0 h-14 flex flex-col items-center justify-center rounded-xl text-center">
-                    <span id="mapTime" class="max-w-full truncate font-mono text-[17px] leading-5 font-semibold text-slate-100"></span>
+                    <span class="relative max-w-full flex"><i id="mapOnce" class="fa-solid fa-play absolute right-full top-1/2 -translate-y-1/2 mr-1.5 text-[11px] text-cyan-400" aria-hidden="true"></i><span id="mapTime" class="min-w-0 truncate font-mono text-[17px] leading-5 font-semibold text-slate-100"></span></span>
                     <span id="mapProgress" class="max-w-full truncate text-[11px] leading-4 text-slate-400"></span>
                     <span id="mapTicks" class="flex gap-1 h-1 w-20 mt-1"></span>
                 </button>
@@ -3038,7 +3070,12 @@
         const n = timelineFrames().length, set = (q, off) => { const b = $('mapBar').querySelector(q); if (b) b.disabled = off; };
         set('[data-map-prev]', n < 2 || R.index <= 0);
         set('[data-map-next]', n < 2 || R.index >= n - 1);
-        if (!R.hist) set('[data-map-latest]', R.index >= n - 1);
+        if (!R.hist) {
+            const b = $('mapBar').querySelector('[data-map-latest]'), can = n > 1 && R.index === n - 1 && !R.playing;
+            b.disabled = n < 2;
+            b.title = t(can ? 'mapPlayOnce' : 'mapLatest');
+            $('mapOnce').style.display = can ? '' : 'none';   // Font Awesome's display wins over .hidden
+        }
     }
 
     function renderTimeLabel() {
@@ -3201,7 +3238,7 @@
             else if (q('[data-map-play]')) { clearForecastHour(); play(!R.playing); }
             else if (q('[data-map-prev]')) step(-1);
             else if (q('[data-map-next]')) step(1);
-            else if (q('[data-map-latest]')) showLatest();
+            else if (q('[data-map-latest]')) { if (!R.hist && !R.playing && R.index === timelineFrames().length - 1) playOnce(); else showLatest(); }
             else if ((el = q('[data-map-hist]'))) {
                 R.hist = el.dataset.mapHist === '1';
                 renderControls();
@@ -3689,6 +3726,7 @@
 
     async function runProbe() {
         if (!S.probe || !R.visible) return;
+        if (R.once) return;   // read again when it stops
         if (R.playing) { P.result = { playing: true }; renderProbe(); return; }
         const { ll } = probePoint();
         // Satellite reads on a ~1 km grid (its pixels are 1–5 km): small
