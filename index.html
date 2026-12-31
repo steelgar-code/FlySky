@@ -1200,6 +1200,8 @@
                 icingPhaseCruise: "cruise",
                 icingPhaseDescent: "descent",
                 icingCellNote: "Coloured cell: minutes in icing conditions in that part of the flight.",
+                icingTextVersion: "The same as text (for now, to compare)",
+                icingFlightDesc: "{dur} at {h} m above takeoff, climb {c} m/s, descent {d} m/s",
                 icingCellCloud: "cloud {v} %",
                 icingCellRh: "RH {rh} %",
                 icingCellNoData: "no data",
@@ -1611,6 +1613,8 @@
                 icingPhaseCruise: "політ",
                 icingPhaseDescent: "зниження",
                 icingCellNote: "Кольорова клітинка: хвилини в умовах обледеніння на цьому етапі польоту.",
+                icingTextVersion: "Те саме текстом (поки що, для порівняння)",
+                icingFlightDesc: "{dur} на {h} м над точкою зльоту, набір {c} м/с, зниження {d} м/с",
                 icingCellCloud: "хмари {v} %",
                 icingCellRh: "вологість {rh} %",
                 icingCellNoData: "немає даних",
@@ -2022,6 +2026,8 @@
                 icingPhaseCruise: "cruzeiro",
                 icingPhaseDescent: "descida",
                 icingCellNote: "Célula colorida: minutos em condições de gelo nessa parte do voo.",
+                icingTextVersion: "O mesmo em texto (por enquanto, para comparar)",
+                icingFlightDesc: "{dur} a {h} m acima da decolagem, subida {c} m/s, descida {d} m/s",
                 icingCellCloud: "nuvens {v} %",
                 icingCellRh: "UR {rh} %",
                 icingCellNoData: "sem dados",
@@ -2965,7 +2971,48 @@
             return `${head}<div class="ice-phases mt-2 text-center">${phases.map(([, name, icon, sub]) => `<div><div class="text-slate-300"><i class="fa-solid ${icon} mr-1 text-cyan-300"></i>${escapeHtml(t(name))}</div><div class="text-[10px] text-slate-500">${escapeHtml(sub)}</div></div>`).join('')}</div>
                 ${models}
                 ${L ? `<div data-icing-layers class="mt-3 flex flex-col items-start gap-1">${L.model ? `<span class="text-slate-500">${escapeHtml(L.model)}</span>` : ''}${L.parts.map(x => chip(x.icon, x.text, x.icon === 'fa-snowflake' ? icingColor('red') : '')).join('')}</div>` : ''}
-                ${icy(st) ? `<p class="mt-2 text-[10px] text-slate-500">${escapeHtml(t('icingCellNote'))}</p>` : ''}`;
+                ${icy(st) ? `<p class="mt-2 text-[10px] text-slate-500">${escapeHtml(t('icingCellNote'))}</p>` : ''}${icingHourText(hr)}`;
+        }
+
+        // The same hour in words, under the table: for now, to check the table against it.
+        function icingHourText(hr) {
+            const P = state.flightProfile;
+            const fmtMin = m => (Math.round(m * 10) / 10).toLocaleString(currentLang);
+            const lines = Object.entries(hr.models).map(([id, m]) => {
+                const f = m.flight;
+                let txt;
+                if (f.state === 'unknown') txt = t('icingState_unknown');
+                else {
+                    const phase = (key, mins, extra) => {
+                        const n = mins ? (mins.red || 0) + (mins.marginal || 0) : 0;
+                        return n > 0 ? t('icingPhase', { phase: t(key), min: fmtMin(n), state: t('icingStateShort_' + (mins.red ? 'red' : 'marginal')) }) + extra : null;
+                    };
+                    const cruiseSlots = st => f.cruise.slots.filter(sl => sl.levelState === st && Number.isFinite(sl.t));
+                    const cruiseSlot = icingTelling(cruiseSlots('red')) || icingTelling(cruiseSlots('marginal'));
+                    const bad = list => (list || []).filter(b => b.state === 'red' || b.state === 'marginal');
+                    const parts = [
+                        phase('icingPhaseClimb', f.climb.minutes, bandRange(bad(f.climb.bands)) + bandsNote(bad(f.climb.bands))),
+                        phase('icingPhaseCruise', f.cruise.minutes, cruiseSlot ? ' ' + icingValues(cruiseSlot, P.heightM) : ''),
+                        phase('icingPhaseDescent', f.descent.minutes, bandRange(bad(f.descent.bands)) + bandsNote(bad(f.descent.bands)))
+                    ].filter(Boolean);
+                    const cues = [f.cues.start, f.cues.end].filter(Boolean);
+                    if (cues.some(c => c.fog)) parts.push(t('icingFog'));
+                    const fzp = cues.map(c => c.freezingPrecip).concat(f.cruise.slots.map(sl => sl.freezingPrecip)).find(Boolean);
+                    if (fzp) parts.push(fzpText(fzp.source));
+                    if (cues.some(c => c.thinLayer) || f.cruise.slots.some(sl => sl.thinLayer)) parts.push(t('icingThin'));
+                    txt = parts.length ? parts.join(' · ') : t('icingState_' + f.state);
+                    if (f.partlyUnknown) txt += ' · ' + t('icingPartlyUnknown');
+                }
+                return `<div data-icing-text-model="${escapeHtml(id)}"><span class="font-semibold" style="color: ${icingInk(f.state)}">${escapeHtml(icingModelName(id))}</span>: ${escapeHtml(txt)}</div>`;
+            });
+            // From the ground up, as one line.
+            const L = icingLayers(hr), layer = L ? L.parts.slice().reverse() : [];
+            const icy = layer.filter(x => x.icon === 'fa-snowflake'), rest = layer.filter(x => x.icon !== 'fa-snowflake');
+            return `<div data-icing-text class="mt-3 pt-2 border-t border-slate-800 space-y-0.5">
+                <div class="text-slate-500">${escapeHtml(t('icingTextVersion'))}</div>
+                <div class="font-semibold" style="color: ${icingInk(hr.state)}">${escapeHtml(icingSummary(hr))}</div>
+                <div class="text-slate-500">${escapeHtml(t('icingFlightDesc', { dur: durationLabel(P.durationMin), h: P.heightM, c: P.climbMs.toLocaleString(currentLang), d: P.descentMs.toLocaleString(currentLang) }))}</div>
+                ${lines.join('')}${L ? `<div>${escapeHtml(icy.concat(rest).map(x => x.text).join(' · ') + (L.model ? ` (${L.model})` : ''))}</div>` : ''}</div>`;
         }
 
         // The icing section details the selected hour.
@@ -4644,7 +4691,7 @@
             }).join('');
             const guide = pct => `<div class="absolute inset-x-0 pointer-events-none" style="bottom: ${pct}%; border-top: 1px dashed rgba(148, 163, 184, 0.35)"></div>`;
             bar.innerHTML = `<div id="nowStrip" role="slider" tabindex="0" aria-label="${escapeHtml(t('nowScrubLabel'))}" aria-valuemin="0" aria-valuemax="${n - 1}" class="relative py-1.5">
-                    <div class="flex h-8 rounded-md overflow-hidden bg-slate-950">${cells}</div>
+                    <div class="flex rounded overflow-hidden bg-slate-950" style="height: 18px">${cells}</div>
                     ${conf ? `<div id="nowConf" title="${escapeHtml(t('confChartTitle', { what: t(state.mode === 'ensemble' ? 'confWhatMembers' : 'confWhatModels') }))}" class="relative flex mt-1 rounded overflow-hidden bg-slate-950" style="height: 18px">${confChartHtml(hours, gap)}${guide(60)}${guide(80)}</div>` : ''}
                     <div data-bar-seps class="absolute inset-x-0 inset-y-1.5 pointer-events-none">${daySeparatorsHtml(hours)}</div>
                     <div id="nowMarker" class="absolute inset-y-0.5 pointer-events-none rounded-md border-2 border-white shadow-[0_0_0_1px_#020617,0_2px_6px_rgba(0,0,0,0.6)]"></div>
