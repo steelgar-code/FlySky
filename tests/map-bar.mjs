@@ -67,7 +67,29 @@ const slow = async () => {
   await x.page.waitForTimeout(2500); ok('… then it shows', (await x.see()).shown === 'ok');
   await x.ctx.close();
 };
-const saver = async () => { const x = await open({ saver: true }); await x.page.waitForTimeout(2000); ok('data saver: only the newest image', x.fog() === 1, x.fog()); await x.ctx.close(); };
+const once = async () => {
+  const x = await open({ map: { probe: true } }); await x.page.waitForTimeout(2500);
+  const icon = () => x.page.evaluate(() => { const e = document.getElementById('mapOnce'); return !!e && e.getClientRects().length > 0; });
+  const title = () => x.page.getAttribute('#mapBar [data-map-latest]', 'title');
+  ok('on the newest image: a play sign beside the time', await icon() && await title() === 'Play the last images once', await title());
+  await x.tap('[data-map-prev]'); ok('one back: no play sign, a tap goes to the newest', !(await icon()) && await title() === 'Latest frame');
+  await x.tap('[data-map-latest]'); let s = await x.see(); ok('… without playing', s.i === 0 && !s.playing && await icon(), s);
+  const card = await x.page.innerText('#mapProbe'), before = x.fog();
+  await x.page.evaluate(() => { const { R } = FlySkyMap._internals; window.seen = []; window.iv = setInterval(() => { const i = R.index - R.frames.length + 1; if (seen.at(-1) !== i) seen.push(i); }, 20); });
+  await x.tap('[data-map-latest]', 900); s = await x.see();
+  ok('a tap on the newest plays, still with the two arrows', s.playing && !s.hist && s.i < 0 && !(await icon()), s);
+  ok('the readout stays meanwhile', await x.page.innerText('#mapProbe') === card);
+  await x.page.waitForTimeout(3000); s = await x.see();
+  ok('one pass over the last 4, then it stops on the newest; nothing asked', JSON.stringify(await x.page.evaluate(() => seen.slice(seen.indexOf(-3)))) === '[-3,-2,-1,0]' && !s.playing && s.i === 0 && await icon() && x.fog() === before, { s, seen: await x.page.evaluate(() => seen) });
+  await x.tap('[data-map-latest]', 900); await x.tap('[data-map-latest]', 100); s = await x.see();
+  ok('a tap while it plays: stops on the newest', !s.playing && s.i === 0, s);
+  await x.tap('[data-map-latest]', 800); await x.tap('[data-map-prev]', 100); s = await x.see(); const at = s.i; await x.page.waitForTimeout(900);
+  ok('an arrow while it plays: stops and steps from there', !s.playing && at < 0 && (await x.see()).i === at, s);
+  await x.tap('[data-map-hist="1"]', 200); await x.tap('[data-map-latest]', 300);
+  ok('in the full history "latest" only goes there', !(await x.see()).playing && (await x.see()).i === 0);
+  await x.ctx.close();
+};
+const saver = async () => { const x = await open({ saver: true }); await x.page.waitForTimeout(2000); ok('data saver: only the newest image', x.fog() === 1, x.fog()); await x.tap('[data-map-latest]', 5000); const s = await x.see(); ok('… a tap on the time loads the 3 before it and plays them', x.fog() === 4 && !s.playing && s.i === 0, s); await x.ctx.close(); };
 const phone = async (size, lang) => {
   const x = await open({ size, lang, map: { product: 'auto' } }); await x.page.waitForTimeout(2200);
   const fits = () => x.page.evaluate(() => { const bar = document.getElementById('mapBar'), r = bar.getBoundingClientRect(), side = document.getElementById('mapSide').getBoundingClientRect(), kids = [...bar.querySelectorAll('button, select, input')].map(e => e.getBoundingClientRect());
@@ -76,7 +98,7 @@ const phone = async (size, lang) => {
   ok(`${size.join('×')} ${lang}: everything fits, nothing cut or covered`, [a, c, d].every(v => v.inside && v.screen && v.clear) && !a.cut && !c.cut, { a, c, d });
   await x.ctx.close();
 };
-await Promise.all([main(), slow(), saver(), phone([360, 740], 'uk'), phone([390, 844], 'pt-BR'), phone([800, 380], 'en')]);
+await Promise.all([main(), slow(), once(), saver(), phone([360, 740], 'uk'), phone([390, 844], 'pt-BR'), phone([800, 380], 'en')]);
 await Promise.all([phone([390, 844], 'uk'), phone([320, 640], 'en'), phone([1280, 800], 'uk')]);
 ok('no page errors', !errors.length, errors);
 await b.close();
