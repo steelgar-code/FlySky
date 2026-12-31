@@ -198,15 +198,18 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await J(() => { setSearchPanel(false); document.activeElement.blur(); }); await p2.keyboard.press('Escape'); await p2.waitForTimeout(200);
   ok('…and with the search closed, Escape closes the panel again', !(await panel()).open);
 
-  // The icing ⓘ: the owner's four paragraphs, English word for word.
+  // The icing ⓘ: the owner's text, English word for word, each part with its bold lead.
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
-  const ic = await J(() => [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent));
-  ok('icing ⓘ: ICON\'s own cloud layers explained after the first paragraph', /^DWD ICON in Ukraine and nearby.*cloud of 50 % or more at 0 °C or colder/.test(ic.splice(1, 1)[0]));
-  ok('icing ⓘ: the four paragraphs, English exactly', JSON.stringify(ic) === JSON.stringify([
-    'What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.',
-    'Important: This is a potential icing hazard screen, not an icing forecast or a safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.',
-    'Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one model indicates a hazard. Faded = forecast is more than 3 days ahead.',
-    'Profile: Each row shows a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.']), ic);
+  const ic = await J(() => [...document.querySelectorAll('#icingInfo [data-i18n-lead]')].map(e => [e.textContent, e.querySelector('b').textContent]));
+  ok('icing ⓘ: the text, English exactly', JSON.stringify(ic.map(x => x[0])) === JSON.stringify([
+    'What this shows: Potential icing conditions during climb, cruise and descent, based on DWD ICON and UK Met Office forecasts. These include sub-zero, near-saturated air, freezing fog, and freezing rain or drizzle.',
+    'Detection method:',
+    'DWD ICON: In Ukraine and nearby areas, for approximately 2 days and up to ~1,000 m, icing is assessed using its cloud layers. Red indicates cloud cover ≥50% at temperatures ≤0°C, or any liquid water at those temperatures. Absence of liquid water does not rule out icing. “Close to icing” indicates liquid water just above freezing (up to +0.5°C). Thinner cloud, or humid air without such cloud, is classified as marginal.',
+    'Humidity-based assessment: Used for DWD ICON outside these areas, beyond the time and altitude limits above, or when its cloud data is missing or over 12 hours old, and always for UK Met Office forecasts.',
+    'Important: This is a potential icing hazard screen, not an icing forecast or safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.',
+    'Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one of the two models has data. Faded = forecast more than 3 days ahead.',
+    'Profile: Each row represents a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.']), ic);
+  ok('icing ⓘ: each part begins with its name in bold', ic.map(x => x[1]).join('|') === 'What this shows:|Detection method:|DWD ICON:|Humidity-based assessment:|Important:|Colours:|Profile:', ic.map(x => x[1]));
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
 
   // The breakdown: the selected hour's split, then the models' shares on a line of their
@@ -222,9 +225,9 @@ ok('English again: the Models label is not overwritten by the static string', /^
   // Three languages: the ⓘ text.
   for (const [lang, re] of [['uk', /Смуга: кожна година поділена за часткою членів ансамблю.* скільки членів ансамблю згодні/], ['pt-BR', /A barra: cada hora dividida pela fração dos membros.* quantos dos membros/]]) {
     await p2.selectOption('#langSelect', lang); await p2.waitForTimeout(600);
-    const tx = await J(() => ({ info: document.getElementById('flightInfo').textContent, counts: document.querySelector('#flightCounts [data-flight-count]').title, h: document.getElementById('flightCounts').offsetHeight, label: document.getElementById('btnFlightInfo').getAttribute('aria-label'), sw: document.documentElement.scrollWidth, icing: [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent.trim()) }));
+    const tx = await J(() => ({ info: document.getElementById('flightInfo').textContent, counts: document.querySelector('#flightCounts [data-flight-count]').title, h: document.getElementById('flightCounts').offsetHeight, label: document.getElementById('btnFlightInfo').getAttribute('aria-label'), sw: document.documentElement.scrollWidth, icing: [...document.querySelectorAll('#icingInfo [data-i18n-lead]')].map(e => e.textContent.trim()) }));
     ok(`${lang}: the ⓘ panel, its label, the counts on one line`, re.test(tx.info) && /придатно|невизначено|adequado|incerto/.test(tx.counts) && tx.h < 24 && tx.sw <= 390 && tx.label === (lang === 'uk' ? 'Що показує смуга' : 'O que a barra mostra'), tx);
-    ok(`${lang}: the icing note has five paragraphs, none empty`, tx.icing.length === 5 && tx.icing.every(x => x.length > 40) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[2])), tx.icing);
+    ok(`${lang}: the icing note has its seven parts, none empty`, tx.icing.length === 7 && tx.icing.every((x, i) => x.length > (i === 1 ? 10 : 40)) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[4])), tx.icing);
   }
   await ctx2.close();
 }

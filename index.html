@@ -453,12 +453,18 @@
                         </button>
                         <button type="button" id="btnIcingInfo" class="info-btn" data-info-btn aria-expanded="false" aria-controls="icingInfo" data-i18n-title="icingInfoTitle" data-i18n-aria-label="icingInfoTitle" title="About the icing indicator" aria-label="About the icing indicator"><i class="fa-solid fa-circle-info"></i></button>
                     </div>
-                    <div id="icingInfo" data-info-panel class="hidden mt-1 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2 text-[11px] text-slate-400 space-y-1">
-                        <p data-i18n="icingInfoWhat"></p>
-                        <p data-i18n="icingInfoOwn"></p>
-                        <p data-i18n="icingInfoNot"></p>
-                        <p data-i18n="icingInfoColours"></p>
-                        <p data-i18n="icingInfoProfile"></p>
+                    <div id="icingInfo" data-info-panel class="hidden mt-1 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2 text-[11px] text-slate-400 space-y-2">
+                        <p data-i18n-lead="icingInfoWhat"></p>
+                        <div>
+                            <p data-i18n-lead="icingInfoMethod"></p>
+                            <ul class="list-disc pl-4 mt-0.5 space-y-0.5">
+                                <li data-i18n-lead="icingInfoOwn"></li>
+                                <li data-i18n-lead="icingInfoRh"></li>
+                            </ul>
+                        </div>
+                        <p data-i18n-lead="icingInfoNot"></p>
+                        <p data-i18n-lead="icingInfoColours"></p>
+                        <p data-i18n-lead="icingInfoProfile"></p>
                     </div>
                     <div id="icingBody" class="hidden space-y-2 pt-3">
                         <div class="relative">
@@ -1211,11 +1217,13 @@
                 icingSpan: "{from}–{to} m",
                 icingPartlyUnknown: "partly beyond the models' data",
                 icingInfoTitle: "About the icing indicator",
-                icingInfoWhat: "What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.",
-                icingInfoOwn: "DWD ICON in Ukraine and nearby, for about 2 days and up to ~1,000 m: judged by its own cloud layers. Red = cloud of 50 % or more at 0 °C or colder, or any liquid water there; no liquid water does not mean no icing. “Close to icing” = liquid water just above 0 °C (up to +0.5 °C). Humid air without such cloud is only marginal. Elsewhere, later and higher, and always for UK Met Office: judged by humidity.",
-                icingInfoNot: "Important: This is a potential icing hazard screen, not an icing forecast or a safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.",
-                icingInfoColours: "Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one model indicates a hazard. Faded = forecast is more than 3 days ahead.",
-                icingInfoProfile: "Profile: Each row shows a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.",
+                icingInfoWhat: "What this shows: Potential icing conditions during climb, cruise and descent, based on DWD ICON and UK Met Office forecasts. These include sub-zero, near-saturated air, freezing fog, and freezing rain or drizzle.",
+                icingInfoMethod: "Detection method:",
+                icingInfoOwn: "DWD ICON: In Ukraine and nearby areas, for approximately 2 days and up to ~1,000 m, icing is assessed using its cloud layers. Red indicates cloud cover ≥50% at temperatures ≤0°C, or any liquid water at those temperatures. Absence of liquid water does not rule out icing. “Close to icing” indicates liquid water just above freezing (up to +0.5°C). Thinner cloud, or humid air without such cloud, is classified as marginal.",
+                icingInfoRh: "Humidity-based assessment: Used for DWD ICON outside these areas, beyond the time and altitude limits above, or when its cloud data is missing or over 12 hours old, and always for UK Met Office forecasts.",
+                icingInfoNot: "Important: This is a potential icing hazard screen, not an icing forecast or safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.",
+                icingInfoColours: "Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one of the two models has data. Faded = forecast more than 3 days ahead.",
+                icingInfoProfile: "Profile: Each row represents a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.",
                 icingTempTitle: "Temperature 2 m",
                 icingTempNow: "{v} now",
                 icingTempMin: "min {v} {at}",
@@ -1624,10 +1632,12 @@
                 icingSpan: "{from}–{to} м",
                 icingPartlyUnknown: "частково поза даними моделей",
                 icingInfoTitle: "Про індикатор обледеніння",
-                icingInfoWhat: "Що це показує: де за прогнозами DWD ICON і UK Met Office повітря має температуру нижче нуля й майже насичене вологою, або є крижаний туман чи крижаний дощ або мряка — під час набору висоти, польоту на висоті та зниження.",
-                icingInfoOwn: "DWD ICON в Україні та поруч, приблизно на 2 дні й до ~1000 м, оцінюється за власними шарами хмар. Червоний — хмарність від 50 % за 0 °C або холодніше чи будь-яка рідка вода там; відсутність рідкої води не означає, що обледеніння немає. «Близько до обледеніння» — рідка вода трохи вище 0 °C (до +0,5 °C). Вологе повітря без таких хмар — лише межові умови. В інших місцях, пізніше й вище, а для UK Met Office завжди — за вологістю.",
+                icingInfoWhat: "Що це показує: можливі умови обледеніння під час набору висоти, польоту на висоті та зниження за прогнозами DWD ICON і UK Met Office. Це майже насичене вологою повітря з температурою нижче нуля, крижаний туман, крижаний дощ або мряка.",
+                icingInfoMethod: "Як визначається:",
+                icingInfoOwn: "DWD ICON: в Україні та поруч, приблизно на 2 дні й до ~1000 м, обледеніння оцінюється за шарами хмар моделі. Червоний — хмарність ≥50% за температури ≤0°C або будь-яка рідка вода за такої температури. Відсутність рідкої води не виключає обледеніння. «Близько до обледеніння» — рідка вода трохи вище нуля (до +0,5°C). Менша хмарність або вологе повітря без таких хмар — межові умови.",
+                icingInfoRh: "Оцінка за вологістю: для DWD ICON — в інших місцях, поза вказаними межами часу й висоти або коли даних про хмари немає чи вони старші за 12 годин; для UK Met Office — завжди.",
                 icingInfoNot: "Важливо: це перевірка на можливу небезпеку обледеніння, а не прогноз обледеніння і не оцінка безпеки. «Ознак немає» не означає «безпечно». Розраховано на дрон літакового типу без протиобледенювальної системи. Лід може швидко вплинути на тягу та показання швидкості й залишається на апараті. Уникайте умов обледеніння.",
-                icingInfoColours: "Кольори: червоний — можливе обледеніння; жовтий — межові умови; сірий — ознак не виявлено; штрихування — немає даних. Смуги — лише одна модель вказує на небезпеку. Блідо — прогноз на понад 3 доби вперед.",
+                icingInfoColours: "Кольори: червоний — можливе обледеніння; жовтий — межові умови; сірий — ознак не виявлено; штрихування — немає даних. Смуги — дані є лише в однієї з двох моделей. Блідо — прогноз на понад 3 доби вперед.",
                 icingInfoProfile: "Профіль: кожен рядок — рівень тиску моделі на його типовій місцевій висоті. Пунктир — вибрана вами висота польоту.",
                 icingTempTitle: "Температура 2 м",
                 icingTempNow: "{v} зараз",
@@ -2037,11 +2047,13 @@
                 icingSpan: "{from}–{to} m",
                 icingPartlyUnknown: "em parte além dos dados dos modelos",
                 icingInfoTitle: "Sobre o indicador de gelo",
-                icingInfoWhat: "O que isto mostra: onde as previsões DWD ICON e UK Met Office indicam ar abaixo de zero quase saturado, nevoeiro congelante, ou chuva ou garoa congelante durante a subida, o cruzeiro e a descida.",
-                icingInfoOwn: "DWD ICON na Ucrânia e arredores, por cerca de 2 dias e até ~1.000 m: avaliado pelas suas próprias camadas de nuvens. Vermelho = nuvens a partir de 50 % a 0 °C ou menos, ou qualquer água líquida ali; sem água líquida não significa sem gelo. “Perto de condições de gelo” = água líquida pouco acima de 0 °C (até +0,5 °C). Ar úmido sem essas nuvens é só marginal. Em outros lugares, mais tarde e mais alto, e sempre no UK Met Office: pela umidade.",
+                icingInfoWhat: "O que isto mostra: possíveis condições de gelo durante a subida, o cruzeiro e a descida, com base nas previsões DWD ICON e UK Met Office. Incluem ar abaixo de zero quase saturado, nevoeiro congelante e chuva ou garoa congelante.",
+                icingInfoMethod: "Método de detecção:",
+                icingInfoOwn: "DWD ICON: na Ucrânia e arredores, por cerca de 2 dias e até ~1.000 m, o gelo é avaliado pelas camadas de nuvens do modelo. Vermelho indica nuvens ≥50% a temperaturas ≤0°C, ou qualquer água líquida a essas temperaturas. A ausência de água líquida não exclui gelo. “Perto de condições de gelo” indica água líquida pouco acima de zero (até +0,5°C). Nuvens mais ralas, ou ar úmido sem essas nuvens, são classificados como marginais.",
+                icingInfoRh: "Avaliação pela umidade: usada para o DWD ICON fora dessas áreas, além dos limites de tempo e altitude acima, ou quando os dados de nuvens faltam ou têm mais de 12 horas, e sempre para o UK Met Office.",
                 icingInfoNot: "Importante: isto é uma triagem de possível perigo de gelo, não uma previsão de gelo nem uma avaliação de segurança. “Sem sinais” não significa seguro. Supõe um drone de asa fixa sem proteção contra gelo. O gelo pode afetar rapidamente a tração e as leituras de velocidade e permanece na aeronave. Evite condições de gelo.",
-                icingInfoColours: "Cores: vermelho = gelo possível; amarelo = marginal; cinza = sem sinais detectados; hachurado = sem dados. Listrado = só um modelo indica perigo. Esmaecido = previsão a mais de 3 dias.",
-                icingInfoProfile: "Perfil: cada linha mostra um nível de pressão do modelo na sua altitude local típica. A linha tracejada marca a sua altitude de voo selecionada.",
+                icingInfoColours: "Cores: vermelho = gelo possível; amarelo = marginal; cinza = sem sinais detectados; hachurado = sem dados. Listrado = só um dos dois modelos tem dados. Esmaecido = previsão a mais de 3 dias.",
+                icingInfoProfile: "Perfil: cada linha representa um nível de pressão do modelo na sua altitude local típica. A linha tracejada marca a sua altitude de voo selecionada.",
                 icingTempTitle: "Temperatura a 2 m",
                 icingTempNow: "{v} agora",
                 icingTempMin: "mín {v} {at}",
@@ -2268,6 +2280,11 @@
             document.documentElement.lang = currentLang;
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 el.textContent = t(el.getAttribute('data-i18n'));
+            });
+            // The words up to the first colon in bold.
+            document.querySelectorAll('[data-i18n-lead]').forEach(el => {
+                const s = t(el.dataset.i18nLead), k = s.indexOf(':') + 1;
+                el.innerHTML = `<b class="font-semibold text-slate-200">${escapeHtml(s.slice(0, k))}</b>${escapeHtml(s.slice(k))}`;
             });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
                 el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
