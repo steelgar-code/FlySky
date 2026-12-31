@@ -12,7 +12,7 @@ State of the code on 25 December 2026 (`icing.js` version 6). This is the short 
 4. The worse model decides. One red model is enough for red.
 
 ```
-DWD open data ──> GitHub job (hourly check) ──> small files ──┐
+DWD open data ──> GitHub job (every 3 h)    ──> small files ──┐
   cloud, temperature, liquid water by layer                   │
                                                               ├─> icing.js ──> forecast view, flight verdict (option),
 Open-Meteo ───────────────────────────────────────────────────┘               planner, flight time calculator
@@ -28,7 +28,7 @@ Open-Meteo ───────────────────────
 | Heights | 10 layers from the ground to ~970 m (thinner over mountains) | pressure levels, roughly every 200–500 m; heights worked out from the surface pressure |
 | Place | 44–53° N, 22–41° E, every 0.1° | anywhere |
 | Time | 52 hours from the run's start; cloud and water every hour, temperature every 3 hours with the hours between calculated | 8 days asked; UK Met Office ends after ~6.5 days |
-| New data | a run every 3 h, complete ~3 h after its start; the job looks every hour | asked again after 3 h, after 12 h in warm weather |
+| New data | a run every 3 h, complete ~3 h after its start; the job books its own next start for that time, with an hourly schedule as backup | asked again after 3 h, after 12 h in warm weather |
 | Cost | none for Open-Meteo; ~60–75 KB per file | ≈ 4 calls per update |
 
 The job is `tools/dwd_clouds.py`, started by `.github/workflows/dwd-clouds.yml`; the files are on the branch `cloud-data`. ICON's own layers are **not** used, and humidity decides as before, when:
