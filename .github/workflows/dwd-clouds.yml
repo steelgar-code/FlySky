@@ -1,35 +1,59 @@
-# Every 3 hours, with DWD's runs: cloud, temperature and liquid water by layer from DWD ICON-EU for Ukraine, published as
+# With each of DWD's runs (every 3 hours, ready 2 h 52 min after its time): cloud, temperature and liquid water by layer from DWD ICON-EU for Ukraine, published as
 # small files on the branch `cloud-data` (one commit, replaced each time).
+#
+# Each run books the next one: the job "next" waits in the environment dwd-wait (its wait timer,
+# 165 min, set in the repository's settings; no runner is used meanwhile) and starts the workflow
+# again shortly before DWD's next run is ready. GitHub's schedule alone starts it only about 4
+# times a day; it stays as the backup that starts the chain again if it breaks.
 # GitHub runs schedules only from the default branch.
 name: DWD cloud layers
 
 on:
   schedule:
-    # Tried every hour, because GitHub starts schedules late or skips them. Without
-    # a new run the job ends after two small requests.
+    # Without a new run the job ends after a few small requests.
     - cron: '17 * * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
-concurrency:
-  group: dwd-clouds
+permissions: {}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      actions: read
+    # On the job, not the workflow: a run that waits in "next" must not hold up others.
+    concurrency:
+      group: dwd-clouds
+    outputs:
+      book: ${{ steps.book.outputs.book }}
+      at: ${{ steps.book.outputs.at }}
     steps:
       - name: Is there a newer run?
         id: new
         run: |
           have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 3) | .run' || true)
           base=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLC/lvt1/150/lv1/61/r
-          newest=
-          for run in $(curl -sf --retry 2 "$base/" | grep -o 'href="2[^"/]*/"' | cut -d'"' -f2 | sort -r | head -3); do
-            if curl -sfI "$base/${run}s/PT051H00M.grib2" > /dev/null; then newest=$(echo "${run%/}" | sed 's/%3A/:/g')Z; break; fi
-          done
+          newest_run() {
+            local run
+            for run in $(curl -sf --retry 2 "$base/" | grep -o 'href="2[^"/]*/"' | cut -d'"' -f2 | sort -r | head -3); do
+              if curl -sfI "$base/${run}s/PT051H00M.grib2" > /dev/null; then echo "$(echo "${run%/}" | sed 's/%3A/:/g')Z"; return; fi
+            done
+          }
+          newest=$(newest_run || true)
+          # The next run due within 20 min, or up to an hour late: wait for it, 25 min at most.
+          if [ -n "$newest" ]; then
+            left=$(( $(date -u -d "$newest" +%s) + (3 * 60 + 172) * 60 - $(date +%s) ))
+            if [ $left -le 1200 ] && [ $left -ge -3600 ]; then
+              echo "$newest is there, the next one is due in $((left / 60)) min"
+              for _ in $(seq 25); do
+                sleep 60
+                now=$(newest_run || true)
+                if [ -n "$now" ] && [ "$now" != "$newest" ]; then newest=$now; sleep 60; break; fi
+              done
+            fi
+          fi
           echo "published: ${have:-none}, newest at DWD: ${newest:-unknown}"
           if [ -n "$have" ] && [ "$newest" = "$have" ]; then echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
@@ -47,7 +71,12 @@ jobs:
         if: steps.new.outputs.go == 'yes'
         run: |
           have=$(curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/cloud-data/meta.json" | jq -r 'select(.format == 3) | .run' || true)
-          run=$(python tools/dwd_clouds.py out --have "$have")
+          # Nothing: the newest run's last files are still on their way.
+          for _ in 1 2 3 4; do
+            run=$(python tools/dwd_clouds.py out --have "$have")
+            if [ -n "$run" ]; then break; fi
+            sleep 90
+          done
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Publish
         if: steps.read.outputs.run != ''
@@ -60,3 +89,41 @@ jobs:
           git add .
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "ICON-EU run $RUN"
           git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" cloud-data
+      # One chain only: nothing is booked while another run is waiting (or if that can't be read).
+      - name: Book the next start?
+        id: book
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dwd-clouds.yml/runs?status=waiting" --jq .total_count || echo unknown)
+          echo "waiting runs: $waiting"
+          if [ "$waiting" = 0 ]; then echo "book=yes" >> "$GITHUB_OUTPUT"; else echo "book=no" >> "$GITHUB_OUTPUT"; fi
+          echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  # Also after a failure: the next run may work.
+  next:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.book == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    environment:
+      name: dwd-wait
+      deployment: false
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AT: ${{ needs.publish.outputs.at }}
+        run: |
+          waited=$(( ($(date +%s) - AT) / 60 ))
+          echo "waited $waited min"
+          # Without the timer this would start itself without end.
+          if [ $waited -lt 60 ]; then echo "::error::The environment dwd-wait has no wait timer of 165 minutes: nothing started"; exit 1; fi
+          for _ in 1 2 3; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/dwd-clouds.yml/dispatches" -f ref="$GITHUB_REF_NAME"; then exit 0; fi
+            sleep 30
+          done
+          exit 1
