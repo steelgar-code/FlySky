@@ -7,7 +7,6 @@
 const HOURS_STEP_FROM = 72;   // windows from this long on: 3-hour columns
 const HOURS_STEP = 3;
 const HOURS_TINT = { good: '38', marginal: '4d', bad: '8c', none: '40' };   // alpha over the card
-let hoursIcingOpen = false;
 let hoursOpen = '';           // the name opened under the table: a chart's parameter, 'icing' or 'temp'
 let hoursPlanOpen = loadFromStorage('flysky_hours_plan_open', false) === true;
 let hoursKey = '';            // place, window and mode the table was last drawn for
@@ -128,19 +127,6 @@ function hoursNextHtml(hours) {
     return `${none} <span data-hv-uncertain style="color: ${FLIGHT_STATUS.marginal.color}">${escapeHtml(t('hoursUncertain', { when: span.when, n: windowLabel(span.n) }))}</span>${conf ? ` <span class="text-slate-400">· ${escapeHtml(confShort(conf, 'marginal'))}</span>` : ''}`;
 }
 
-// Icing in one line; a tap opens the layers and the "not in the verdict" warning.
-function hoursIcingHtml(h) {
-    if (!icingOn()) return '';
-    const hr = icingHour(h.time), signs = hr && (hr.state === 'red' || hr.state === 'marginal');
-    const flagged = !icingVerdictOn() ? icingStrongAt(h.time) : null;
-    const more = [flagged ? `<p class="font-semibold text-rose-300">${escapeHtml(t('icingFlagLine_' + flagged))}</p>` : '',
-        hr && icingLayerText(hr) ? `<p>${escapeHtml(icingLayerText(hr))}</p>` : '',
-        hr && icingLead(h.time) > ICING_FAR_H ? `<p>${escapeHtml(t('icingFar'))}</p>` : ''].join('');
-    const line = `<i class="fa-solid fa-snowflake hv-ico" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}"></i><span class="${signs ? 'font-semibold' : ''}" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}">${escapeHtml(`${t('icingTitle')}: ${hr ? icingSummary(hr) : icingStatusText()}`)}</span>${signs && !icingVerdictOn() ? ` <span data-hv-notcounted class="text-amber-300">· ${escapeHtml(t('hoursNotCounted'))}</span>` : ''}`;
-    if (!more) return `<div data-hv-icingline>${line}</div>`;
-    return `<div data-hv-icingline><button type="button" data-hv-more class="text-left w-full" aria-expanded="${hoursIcingOpen}">${line} <i class="fa-solid fa-chevron-${hoursIcingOpen ? 'up' : 'down'} text-[10px] text-slate-500"></i></button>${hoursIcingOpen ? `<div class="mt-1 pl-5 text-xs text-slate-400 space-y-1">${more}</div>` : ''}</div>`;
-}
-
 function renderHoursAnswer() {
     const el = document.getElementById('hoursMain'), f = processed && processed.flight, hours = f ? f.hours : [];
     const i = nowIndex(), h = hours[i];
@@ -157,7 +143,7 @@ function renderHoursAnswer() {
             </div>
         </div>
         ${nowLimitingHtml(h, f)}
-        ${hoursIcingHtml(h)}
+        ${icingOn() ? `<div data-hv-icingline>${icingHeadHtml(h.time)}</div>` : ''}
         <div data-hv-next>${hoursNextHtml(hours)}</div>`;
 }
 
@@ -234,9 +220,9 @@ function renderHoursChart() {
     else { renderIcingSection(hours); renderFlightAxis(); renderDayMarks(); }
 }
 
-function toggleHoursChart(key) {
+function toggleHoursChart(key, open) {
     const box = document.getElementById('hoursChart');
-    hoursOpen = hoursOpen === key ? '' : key;
+    hoursOpen = hoursOpen === key && !open ? '' : key;
     renderHoursChart();
     if (!hoursOpen) return;
     const room = document.getElementById('forecastView').clientHeight - 120;   // above the bottom bar
@@ -278,7 +264,8 @@ function setupHours() {
         if (e.target.closest('[data-hv-now]')) { selectHour(0); return; }
         const map = e.target.closest('[data-hv-map]');
         if (map) { openMapAt(map.dataset.hvMap); return; }
-        if (e.target.closest('[data-hv-more]')) { hoursIcingOpen = !hoursIcingOpen; renderHoursAnswer(); document.querySelector('[data-hv-more]').focus({ preventScroll: true }); }
+        // The icing line: its section under the table.
+        if (e.target.closest('[data-icing-details]')) toggleHoursChart('icing', true);
     });
     const box = document.getElementById('hoursScroll');
     box.addEventListener('click', e => {

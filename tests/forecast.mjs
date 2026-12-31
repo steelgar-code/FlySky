@@ -23,7 +23,7 @@ ok('charts drawn', await I(() => document.querySelectorAll('#chartsContainer can
 ok('flight bar: 24 hours', await I(() => document.querySelectorAll('#nowStrip [data-flight-hour]').length) === 24);
 ok('Forecast Summary hidden by default', await I(() => !document.getElementById('statsCard').getClientRects().length && !document.getElementById('statsGrid').children.length));
 ok('low clouds counted in ensemble mode, from the icing check\'s models', /Low clouds here are from DWD ICON \+ UK Met Office/.test(await I(() => document.getElementById('flightLegend').innerText)) && !/Not included/.test(await I(() => document.getElementById('flightLegend').innerText)));
-const statuses = await I(() => [...new Set([...document.querySelectorAll('#nowStrip [data-now-verdict]')].map(c => c.style.background))]);
+const statuses = await I(() => [...new Set([...document.querySelectorAll('#nowStrip [data-now-verdict]')].map(c => c.dataset.nowVerdict))]);
 ok('flight bar has several statuses', statuses.length >= 2, statuses);
 
 // time window
@@ -38,7 +38,7 @@ ok('models mode: low clouds from the forecast itself', !/Low Cloud Cover|Low clo
 await page.click('[data-mode="ensemble"]'); await page.waitForTimeout(2500);
 
 // thresholds: a much higher wind limit makes more hours suitable
-const good = () => I(() => [...document.querySelectorAll('#nowStrip [data-now-verdict]')].filter(c => c.style.background === 'rgb(12, 163, 12)').length);
+const good = () => I(() => [...document.querySelectorAll('#nowStrip [data-now-verdict]')].filter(c => c.dataset.nowVerdict === 'good').length);
 const before = await good();
 await page.click('#btnSettings'); await page.waitForTimeout(400);
 for (const [f, v] of [['windBad', '60'], ['windGood', '50'], ['aloftBad', '60'], ['aloftGood', '50'], ['rainBad', '100'], ['rainGood', '99']]) {

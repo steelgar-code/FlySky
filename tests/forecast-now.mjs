@@ -168,7 +168,7 @@ ok('English again: the Models label is not overwritten by the static string', /^
   const panel = () => J(() => ({ open: !document.getElementById('flightInfo').classList.contains('hidden'), expanded: document.getElementById('btnFlightInfo').getAttribute('aria-expanded'), controls: document.getElementById('btnFlightInfo').getAttribute('aria-controls'), text: document.getElementById('flightInfo').innerText.replace(/\s*\n\s*/g, ' '), focus: document.activeElement && document.activeElement.id }));
   await p2.tap('#btnFlightInfo'); await p2.waitForTimeout(200);
   let pn = await panel();
-  ok('ⓘ by touch: the panel opens (aria-expanded, aria-controls) and explains the bar, the confidence chart, the band, the tiles\' strips', pn.open && pn.expanded === 'true' && pn.controls === 'flightInfo' && /how many of the members agree on the hour's largest verdict/.test(pn.text) && /green suitable, yellow uncertain, red not suitable/.test(pn.text) && /sky blue daylight, indigo night/.test(pn.text) && /that factor over 6 hours/.test(pn.text), pn);
+  ok('ⓘ by touch: the panel opens (aria-expanded, aria-controls) and explains the bar, the confidence chart, the band, the tiles\' strips', pn.open && pn.expanded === 'true' && pn.controls === 'flightInfo' && /each hour split by the share of members per verdict.*how many of the members agree on the hour's largest verdict/.test(pn.text) && /green suitable at the bottom, then yellow uncertain, red not suitable on top/.test(pn.text) && /sky blue daylight, indigo night/.test(pn.text) && /that factor over 6 hours/.test(pn.text), pn);
   await p2.tap('#btnFlightInfo'); await p2.waitForTimeout(200);
   ok('ⓘ by touch: a second tap closes it', !(await panel()).open);
   await p2.click('#btnFlightInfo'); await p2.waitForTimeout(200);
@@ -220,7 +220,7 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await p2.tap('#btnFlightDetails'); await J(() => selectHour(0));
 
   // Three languages: the ⓘ text.
-  for (const [lang, re] of [['uk', /Кожна клітинка — година: .* скільки членів ансамблю згодні/], ['pt-BR', /Cada célula é uma hora: .* quantos dos membros/]]) {
+  for (const [lang, re] of [['uk', /Смуга: кожна година поділена за часткою членів ансамблю.* скільки членів ансамблю згодні/], ['pt-BR', /A barra: cada hora dividida pela fração dos membros.* quantos dos membros/]]) {
     await p2.selectOption('#langSelect', lang); await p2.waitForTimeout(600);
     const tx = await J(() => ({ info: document.getElementById('flightInfo').textContent, counts: document.querySelector('#flightCounts [data-flight-count]').title, h: document.getElementById('flightCounts').offsetHeight, label: document.getElementById('btnFlightInfo').getAttribute('aria-label'), sw: document.documentElement.scrollWidth, icing: [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent.trim()) }));
     ok(`${lang}: the ⓘ panel, its label, the counts on one line`, re.test(tx.info) && /придатно|невизначено|adequado|incerto/.test(tx.counts) && tx.h < 24 && tx.sw <= 390 && tx.label === (lang === 'uk' ? 'Що показує смуга' : 'O que a barra mostra'), tx);

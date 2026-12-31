@@ -103,16 +103,21 @@
         body.view-hours section:has(> #flightSun) > * { margin-top: 0; }
         body.view-hours section:has(> #flightSun) > * + * { margin-top: 0.375rem; }
         .hv-ico { width: 1.25rem; }
+        .ice-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 40rem; }
+        .ice-cell { border-radius: 6px; border: 1px solid; padding: 5px 4px; text-align: center; line-height: 1.3; font-size: 11px; color: #e2e8f0; }
+        .ice-cell b { display: block; font-size: 14px; color: #fff; }
+        .ice-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 2px 7px; background: #1e293b; color: #cbd5e1; }
         #hoursMain p { font-size: 0.8125rem; line-height: 1.25rem; }
         #hoursScroll { overflow-x: auto; overscroll-behavior-x: contain; }
         .hv-table { --hv-name: 6rem; table-layout: fixed; border-collapse: separate; border-spacing: 2px; width: 100%; min-width: calc(var(--hv-name) + var(--hv-n) * var(--hv-min)); max-width: calc(var(--hv-name) + var(--hv-n) * 5.5rem); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
         .hv-table th[scope="row"], .hv-table tr > th:first-child { position: sticky; left: 0; z-index: 1; width: var(--hv-name); background: #0f172a; text-align: left; font-weight: 500; color: #cbd5e1; }
         .hv-table th[scope="row"] :is(button, span) { display: block; width: 100%; padding: 0 4px 0 2px; text-align: left; line-height: 0.9375rem; }
-        /* The names open their chart: buttons, and they look like it. */
-        .hv-table th[scope="row"] button { position: relative; min-height: 1.75rem; padding: 0 13px 0 6px; border-radius: 6px; background: #1e293b; box-shadow: inset 0 0 0 1px #475569; color: #e2e8f0; }
+        /* The names open their chart: plain text, the arrow says so. */
+        .hv-table th[scope="row"] button { position: relative; min-height: 1.75rem; padding: 0 14px 0 2px; border-radius: 6px; }
         .hv-table th[scope="row"] button > i { position: absolute; right: 4px; top: 50%; margin-top: -4px; font-size: 8px; line-height: 8px; color: #22d3ee; }
-        .hv-table th[scope="row"] button:hover, .hv-table th[scope="row"] button[aria-expanded="true"] { background: #083344; box-shadow: inset 0 0 0 1px #0891b2; color: #a5f3fc; }
-        .hv-table th[scope="row"] > span { padding-left: 6px; }
+        .hv-table th[scope="row"] button[aria-expanded="true"] { color: #67e8f9; }
+        @media (hover: hover) { .hv-table th[scope="row"] button:hover { color: #67e8f9; } }
+        .hv-table th[scope="row"] button[aria-expanded="true"] > i { transform: rotate(180deg); }
         #hoursLimits { padding-right: 4.5rem; }   /* the "to the top" button lies there */
         #hoursChart { scroll-margin: 0.5rem 0 7rem; }
         #hoursChart [id^="chartWrap-"] { padding: 0.75rem; border: 0; background: none; box-shadow: none; }
@@ -414,7 +419,7 @@
             <!-- "Can I fly now?": the selected hour, the hour bar, icing, flight windows, the causes (renderNow, renderFlight) -->
             <section id="nowCard" class="hidden px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3">
                 <div id="nowMain" class="space-y-3"></div>
-                <!-- The hour bar: the verdict per hour, under it the confidence chart; tap or slide to check another hour -->
+                <!-- The hour bar: each hour split by share, under it the confidence chart; tap or slide to check another hour -->
                 <div id="nowScrub" class="hidden">
                     <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
                         <!-- Hours per verdict -->
@@ -1103,6 +1108,7 @@
                 confWhatModels: "models",
                 flightInfoTitle: "What the bar shows",
                 flightInfoColours: "Each cell is an hour: green suitable, yellow uncertain, red not suitable — the median of the selected models checked against your limits. Tap the bar, slide along it or use the arrows to check another hour.",
+                flightInfoSplit: "The bar: each hour split by the share of {what} per verdict — green suitable at the bottom, then yellow uncertain, red not suitable on top. Tap it, slide along it or use the arrows to check another hour. The hour's own verdict (in the card, and counted above the bar) is the median of the selected models checked against your limits; it can differ from the largest share.",
                 flightInfoConf: "The small chart under it: how many of the {what} agree on the hour's largest verdict — taller is more certain; the dashed lines are 60 % and 80 %.",
                 flightInfoBand: "The thin band under the bar: sky blue daylight, indigo night; dotted lines mark midnight.",
                 flightInfoTiles: "The strip under each tile above: that factor over 6 hours from the selected one.",
@@ -1193,8 +1199,15 @@
                 icingPhaseClimb: "climb",
                 icingPhaseCruise: "cruise",
                 icingPhaseDescent: "descent",
+                icingCellNote: "Coloured cell: minutes in icing conditions in that part of the flight.",
+                icingCellCloud: "cloud {v} %",
+                icingCellRh: "RH {rh} %",
+                icingCellNoData: "no data",
+                icingCellNone: "no signs",
+                icingCellMin: "{n} min",
+                icingCruiseAt: "{h} m · {dur}",
+                icingSpan: "{from}–{to} m",
                 icingPartlyUnknown: "partly beyond the models' data",
-                icingFlightDesc: "{dur} at {h} m above takeoff, climb {c} m/s, descent {d} m/s",
                 icingInfoTitle: "About the icing indicator",
                 icingInfoWhat: "What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.",
                 icingInfoOwn: "DWD ICON in Ukraine and nearby, for about 2 days and up to ~1,000 m: judged by its own cloud layers. Red = cloud of 50 % or more at 0 °C or colder, or any liquid water there; no liquid water does not mean no icing. “Close to icing” = liquid water just above 0 °C (up to +0.5 °C). Humid air without such cloud is only marginal. Elsewhere, later and higher, and always for UK Met Office: judged by humidity.",
@@ -1216,8 +1229,6 @@
                 icingOnlyData: "only {model} forecasts this hour",
                 icingFlagTitle_cruise: "Both icing models show potential icing at the flight altitude. An unprotected UAV should stay out.",
                 icingFlagTitle_freezingPrecip: "Freezing rain or drizzle in the forecast. An unprotected UAV should stay out.",
-                icingFlagLine_cruise: "Icing: both models show potential icing at the flight altitude. The verdict above does not count it — an unprotected UAV should stay out.",
-                icingFlagLine_freezingPrecip: "Icing: freezing rain or drizzle in the forecast. The verdict above does not count it — an unprotected UAV should stay out.",
                 omMeterHour: "Last hour",
                 omMeterDay: "Last 24 h",
                 omMeterNums: "{used} used · {left} left of {max}",
@@ -1508,6 +1519,7 @@
                 confWhatModels: "моделей",
                 flightInfoTitle: "Що показує смуга",
                 flightInfoColours: "Кожна клітинка — година: зелений — придатно, жовтий — невизначено, червоний — непридатно; це медіана вибраних моделей, перевірена за вашими межами. Торкніться смуги, проведіть по ній або скористайтеся стрілками, щоб перевірити іншу годину.",
+                flightInfoSplit: "Смуга: кожна година поділена за часткою {what} для кожної оцінки — знизу зелене «придатно», далі жовте «невизначено», згори червоне «непридатно». Торкніться її, проведіть по ній або скористайтеся стрілками, щоб перевірити іншу годину. Власний вердикт години (у картці та в підрахунку над смугою) — медіана вибраних моделей, перевірена за вашими межами; він може відрізнятися від найбільшої частки.",
                 flightInfoConf: "Невеликий графік під нею: скільки {what} згодні щодо найбільшої групи години — вищий стовпчик означає більшу певність; пунктир — 60 % і 80 %.",
                 flightInfoBand: "Тонка смужка під нею: блакитний — день, індиго — ніч; пунктир позначає північ.",
                 flightInfoTiles: "Смужка під кожною плиткою вгорі: цей чинник на 6 годин від вибраної.",
@@ -1598,8 +1610,15 @@
                 icingPhaseClimb: "набір",
                 icingPhaseCruise: "політ",
                 icingPhaseDescent: "зниження",
+                icingCellNote: "Кольорова клітинка: хвилини в умовах обледеніння на цьому етапі польоту.",
+                icingCellCloud: "хмари {v} %",
+                icingCellRh: "вологість {rh} %",
+                icingCellNoData: "немає даних",
+                icingCellNone: "ознак немає",
+                icingCellMin: "{n} хв",
+                icingCruiseAt: "{h} м · {dur}",
+                icingSpan: "{from}–{to} м",
                 icingPartlyUnknown: "частково поза даними моделей",
-                icingFlightDesc: "{dur} на {h} м над точкою зльоту, набір {c} м/с, зниження {d} м/с",
                 icingInfoTitle: "Про індикатор обледеніння",
                 icingInfoWhat: "Що це показує: де за прогнозами DWD ICON і UK Met Office повітря має температуру нижче нуля й майже насичене вологою, або є крижаний туман чи крижаний дощ або мряка — під час набору висоти, польоту на висоті та зниження.",
                 icingInfoOwn: "DWD ICON в Україні та поруч, приблизно на 2 дні й до ~1000 м, оцінюється за власними шарами хмар. Червоний — хмарність від 50 % за 0 °C або холодніше чи будь-яка рідка вода там; відсутність рідкої води не означає, що обледеніння немає. «Близько до обледеніння» — рідка вода трохи вище 0 °C (до +0,5 °C). Вологе повітря без таких хмар — лише межові умови. В інших місцях, пізніше й вище, а для UK Met Office завжди — за вологістю.",
@@ -1621,8 +1640,6 @@
                 icingOnlyData: "цю годину прогнозує лише {model}",
                 icingFlagTitle_cruise: "Обидві моделі показують можливе обледеніння на висоті польоту. БпЛА без захисту від обледеніння має триматися осторонь.",
                 icingFlagTitle_freezingPrecip: "У прогнозі крижаний дощ чи мряка. БпЛА без захисту від обледеніння має триматися осторонь.",
-                icingFlagLine_cruise: "Обледеніння: обидві моделі показують можливе обледеніння на висоті польоту. Вердикт вище цього не враховує — БпЛА без захисту має триматися осторонь.",
-                icingFlagLine_freezingPrecip: "Обледеніння: у прогнозі крижаний дощ чи мряка. Вердикт вище цього не враховує — БпЛА без захисту має триматися осторонь.",
                 omMeterHour: "Остання година",
                 omMeterDay: "Остання доба",
                 omMeterNums: "{used} використано · {left} залишилось із {max}",
@@ -1913,6 +1930,7 @@
                 confWhatModels: "modelos",
                 flightInfoTitle: "O que a barra mostra",
                 flightInfoColours: "Cada célula é uma hora: verde adequado, amarelo incerto, vermelho inadequado — a mediana dos modelos selecionados comparada com os seus limites. Toque na barra, deslize por ela ou use as setas para ver outra hora.",
+                flightInfoSplit: "A barra: cada hora dividida pela fração dos {what} por veredito — verde adequado embaixo, depois amarelo incerto, vermelho inadequado em cima. Toque nela, deslize ou use as setas para ver outra hora. O veredito da própria hora (no cartão e na contagem acima da barra) é a mediana dos modelos selecionados comparada com os seus limites; pode diferir da maior fração.",
                 flightInfoConf: "O gráfico pequeno sob ela: quantos dos {what} concordam no maior veredito da hora — mais alto é mais certo; as linhas tracejadas marcam 60 % e 80 %.",
                 flightInfoBand: "A faixa fina abaixo da barra: azul-claro dia, índigo noite; as linhas pontilhadas marcam a meia-noite.",
                 flightInfoTiles: "A faixa sob cada bloco acima: esse fator por 6 horas a partir da selecionada.",
@@ -2003,8 +2021,15 @@
                 icingPhaseClimb: "subida",
                 icingPhaseCruise: "cruzeiro",
                 icingPhaseDescent: "descida",
+                icingCellNote: "Célula colorida: minutos em condições de gelo nessa parte do voo.",
+                icingCellCloud: "nuvens {v} %",
+                icingCellRh: "UR {rh} %",
+                icingCellNoData: "sem dados",
+                icingCellNone: "sem sinais",
+                icingCellMin: "{n} min",
+                icingCruiseAt: "{h} m · {dur}",
+                icingSpan: "{from}–{to} m",
                 icingPartlyUnknown: "em parte além dos dados dos modelos",
-                icingFlightDesc: "{dur} a {h} m acima da decolagem, subida {c} m/s, descida {d} m/s",
                 icingInfoTitle: "Sobre o indicador de gelo",
                 icingInfoWhat: "O que isto mostra: onde as previsões DWD ICON e UK Met Office indicam ar abaixo de zero quase saturado, nevoeiro congelante, ou chuva ou garoa congelante durante a subida, o cruzeiro e a descida.",
                 icingInfoOwn: "DWD ICON na Ucrânia e arredores, por cerca de 2 dias e até ~1.000 m: avaliado pelas suas próprias camadas de nuvens. Vermelho = nuvens a partir de 50 % a 0 °C ou menos, ou qualquer água líquida ali; sem água líquida não significa sem gelo. “Perto de condições de gelo” = água líquida pouco acima de 0 °C (até +0,5 °C). Ar úmido sem essas nuvens é só marginal. Em outros lugares, mais tarde e mais alto, e sempre no UK Met Office: pela umidade.",
@@ -2026,8 +2051,6 @@
                 icingOnlyData: "só {model} prevê esta hora",
                 icingFlagTitle_cruise: "Os dois modelos mostram gelo possível na altitude de voo. Um VANT sem proteção deve ficar fora.",
                 icingFlagTitle_freezingPrecip: "Chuva ou garoa congelante na previsão. Um VANT sem proteção deve ficar fora.",
-                icingFlagLine_cruise: "Gelo: os dois modelos mostram gelo possível na altitude de voo. O veredito acima não o considera — um VANT sem proteção deve ficar fora.",
-                icingFlagLine_freezingPrecip: "Gelo: chuva ou garoa congelante na previsão. O veredito acima não o considera — um VANT sem proteção deve ficar fora.",
                 omMeterHour: "Última hora",
                 omMeterDay: "Últimas 24 h",
                 omMeterNums: "{used} usadas · {left} restantes de {max}",
@@ -2804,11 +2827,11 @@
         function icingWhat(f, st) {
             const cues = [f.cues.start, f.cues.end].filter(Boolean);
             const fzp = cues.map(c => c.freezingPrecip).concat(f.cruise.slots.map(sl => sl.freezingPrecip)).find(Boolean);
-            if (st === 'red' && fzp) return { text: fzpText(fzp.source), cue: true };
+            if (st === 'red' && fzp) return { text: fzpText(fzp.source), cue: true, brief: true };
             if (st === 'marginal' && (cues.some(c => c.thinLayer) || f.cruise.slots.some(sl => sl.thinLayer)) && !f.cruise.slots.some(sl => sl.levelState === 'marginal')) return { text: t('icingThin'), cue: true };
             const slot = icingTelling(f.cruise.slots.filter(sl => sl.levelState === st && Number.isFinite(sl.t)));
             if (slot) return { text: icingValues(slot, state.flightProfile.heightM), cue: !!slot.own };
-            if (st === 'red' && cues.some(c => c.fog)) return { text: t('icingFog'), cue: true };
+            if (st === 'red' && cues.some(c => c.fog)) return { text: t('icingFog'), cue: true, brief: true };
             const bands = f.climb.bands.concat(f.descent.bands || []).filter(b => b.state === st);
             if (!bands.length) return { text: '' };
             const min = (f.climb.minutes ? f.climb.minutes[st] : 0) + (f.descent.minutes ? f.descent.minutes[st] : 0);
@@ -2832,44 +2855,46 @@
             return `${t('icingState_' + hr.state)}${what.text ? (what.cue ? ': ' : ' ') + what.text : ''} · ${models}`;
         }
 
-        // The icing layers of the hour (of the model the summary describes):
-        // where they are, clear below, dry / warm above.
-        function icingLayerText(hr) {
+        // The icing layers of the hour (of the model the summary describes): where
+        // they are, clear below, dry / warm above. { model (when the models differ), parts: [{ icon, text }] }
+        function icingLayers(hr) {
             const ids = Object.keys(hr.models).filter(id => hr.models[id].flight.state !== 'unknown');
             const id = ids.find(x => hr.models[x].flight.state === hr.state) || ids[0];
-            if (!id) return '';
+            if (!id) return null;
             const L = hr.models[id].layers;
             const parts = [];
             if (!L.layers.length) {
-                if (L.clearToAgl > 0) parts.push(t('icingNoLayer', { h: roundM(L.clearToAgl) }));
+                if (L.clearToAgl > 0) parts.push({ icon: 'fa-circle-info', text: t('icingNoLayer', { h: roundM(L.clearToAgl) }) });
             } else {
-                L.layers.slice(0, 2).forEach(l => parts.push(l.bottomAgl === l.topAgl
-                    ? t('icingLayerAt', { h: roundM(l.bottomAgl), t: tempRangeText(l.tMax, l.tMin) })
-                    : t('icingLayer', { from: roundM(l.bottomAgl), to: roundM(l.topAgl), t: tempRangeText(l.tMax, l.tMin) })));
-                if (L.clearToAgl > 0) parts.push(t('icingClearBelow', { h: roundM(L.clearToAgl) }));
                 const top = L.layers[L.layers.length - 1];
-                if (top.dryOrWarmAbove) parts.push(t('icingDryAbove', { h: roundM(top.aboveAgl) }));
+                if (top.dryOrWarmAbove) parts.push({ icon: 'fa-arrow-up', text: t('icingDryAbove', { h: roundM(top.aboveAgl) }) });
+                L.layers.slice(0, 2).reverse().forEach(l => parts.push({ icon: 'fa-snowflake', text: l.bottomAgl === l.topAgl
+                    ? t('icingLayerAt', { h: roundM(l.bottomAgl), t: tempRangeText(l.tMax, l.tMin) })
+                    : t('icingLayer', { from: roundM(l.bottomAgl), to: roundM(l.topAgl), t: tempRangeText(l.tMax, l.tMin) }) }));
+                if (L.clearToAgl > 0) parts.push({ icon: 'fa-arrow-down', text: t('icingClearBelow', { h: roundM(L.clearToAgl) }) });
             }
             const differ = ids.some(x => hr.models[x].flight.state !== hr.models[id].flight.state);
-            return parts.length ? parts.join(' · ') + (differ ? ` (${icingModelName(id)})` : '') : '';
+            return parts.length ? { model: differ ? icingModelName(id) : '', parts } : null;
         }
 
         function icingStatusText() {
             return ICING.loading ? t('icingLoading') : ICING.error ? t('icingErr', { msg: ICING.error }) : t('icingState_unknown');
         }
 
-        // The selected hour's icing, one line under the verdict, with "not counted
-        // in the verdict" on signs the verdict leaves out.
+        // The selected hour's icing in a few words under the verdict (both views), with
+        // "not counted in the verdict" on signs the verdict leaves out; a tap goes to
+        // the icing section, which has the details.
         function icingHeadHtml(time) {
-            const hr = icingHour(time);
-            const head = `<i class="fa-solid fa-snowflake mr-1.5" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}"></i>`;
-            if (!hr) return `${head}<span class="text-slate-400">${escapeHtml(`${t('icingTitle')}: ${icingStatusText()}`)}</span>`;
-            const signs = hr.state === 'red' || hr.state === 'marginal';
-            const stale = ICING.error && ICING.data && Date.now() - ICING.data.fetchedAt > icingMaxAge(ICING.data)
-                ? t('icingStale', { time: new Date(ICING.data.fetchedAt).toLocaleTimeString(currentLang, { hour: '2-digit', minute: '2-digit' }) }) : '';
-            const notes = [stale, icingLead(time) > ICING_FAR_H ? t('icingFar') : ''].filter(Boolean).join(' · ');
+            const hr = icingHour(time), st = hr ? hr.state : 'unknown', signs = st === 'red' || st === 'marginal';
+            const icon = `<i class="fa-solid fa-snowflake mr-1.5" style="color: ${icingInk(st)}"></i>`;
+            if (!hr) return `${icon}<span class="text-slate-400">${escapeHtml(`${t('icingTitle')}: ${icingStatusText()}`)}</span>`;
+            const same = Object.values(hr.models).find(m => m.flight.state === st), what = signs ? icingWhat(same.flight, st) : {};
+            const text = st === 'marginal' ? `${t('icingTitle')}: ${t('icingStateShort_marginal')}` : t('icingState_' + st) + (what.brief ? `: ${what.text}` : '');
             const strong = icingStrongAt(time);
-            return `${head}<span data-icing-state="${hr.state}"${signs ? ' class="font-semibold"' : ''} style="color: ${icingInk(hr.state)}"${strong ? ` title="${escapeHtml(t('icingFlagTitle_' + strong))}"` : ''}>${escapeHtml(`${t('icingTitle')}: ${icingSummary(hr)}`)}</span>${signs && !icingVerdictOn() ? ` <span data-icing-notcounted class="text-amber-300">· ${escapeHtml(t('hoursNotCounted'))}</span>` : ''}${notes ? ` <span class="text-slate-500">· ${escapeHtml(notes)}</span>` : ''}`;
+            // The arrow never stands alone on a line: it stays with the last word.
+            const tail = s => { const i = s.lastIndexOf(' ') + 1; return `${escapeHtml(s.slice(0, i))}<span class="whitespace-nowrap">${escapeHtml(s.slice(i))} <i class="fa-solid fa-chevron-down ml-1 text-[10px] text-slate-400"></i></span>`; };
+            const out = signs && !icingVerdictOn();
+            return `<button type="button" data-icing-details="${escapeHtml(time)}" class="text-left hover:brightness-125 transition" title="${escapeHtml(strong ? t('icingFlagTitle_' + strong) : t('icingDetailsLink'))}">${icon}<span data-icing-state="${st}"${signs ? ' class="font-semibold"' : ''} style="color: ${icingInk(st)}">${out ? escapeHtml(text) : tail(text)}</span>${out ? ` <span data-icing-notcounted class="text-amber-300">· ${tail(t('hoursNotCounted'))}</span>` : ''}</button>`;
         }
 
         // The breakdown's icing bar: the icing summary in one line; with `link`,
@@ -2882,45 +2907,65 @@
             return `<div data-icing-line class="mt-1 text-[11px]" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}"><i class="fa-solid fa-snowflake mr-1"></i>${escapeHtml(text)}${btn}</div>`;
         }
 
-        // The icing section's hour: the flight it assumes, each model's climb,
-        // cruise and descent, and the layers.
+        // The icing section's hour at a glance: per model one cell for the climb, the
+        // cruise and the descent (its colour, the minutes in icing, where), what else
+        // the model shows, and the layers from the top down.
         function icingHourHtml(time) {
-            const hr = icingHour(time);
-            const P = state.flightProfile;
-            const far = icingLead(time) > ICING_FAR_H ? ` <span class="font-normal text-slate-500">· ${escapeHtml(t('icingFar'))}</span>` : '';
-            const head = `<div class="text-slate-200"><span class="font-semibold">${escapeHtml(formatDateHour(time))}</span> <span class="font-semibold" style="color: ${hr ? icingInk(hr.state) : '#94a3b8'}">· ${escapeHtml(hr ? t('icingState_' + hr.state) : icingStatusText())}</span>${far}</div>
-                <div class="text-slate-500">${escapeHtml(t('icingFlightDesc', { dur: durationLabel(P.durationMin), h: P.heightM, c: P.climbMs.toLocaleString(currentLang), d: P.descentMs.toLocaleString(currentLang) }))}</div>`;
+            const hr = icingHour(time), P = state.flightProfile, H = P.heightM, st = hr ? hr.state : 'unknown';
+            const stale = hr && ICING.error && ICING.data && Date.now() - ICING.data.fetchedAt > icingMaxAge(ICING.data)
+                ? t('icingStale', { time: new Date(ICING.data.fetchedAt).toLocaleTimeString(currentLang, { hour: '2-digit', minute: '2-digit' }) }) : '';
+            const notes = [icingLead(time) > ICING_FAR_H ? t('icingFar') : '', stale].filter(Boolean).map(x => ` <span class="text-slate-500">· ${escapeHtml(x)}</span>`).join('');
+            const head = `<div class="text-slate-200"><span class="font-semibold">${escapeHtml(formatDateHour(time))}</span> <span class="font-semibold" style="color: ${icingInk(st)}">· ${escapeHtml(hr ? t('icingState_' + st) : icingStatusText())}</span>${notes}</div>`;
             if (!hr) return head;
-            const fmtMin = m => (Math.round(m * 10) / 10).toLocaleString(currentLang);
-            const lines = Object.entries(hr.models).map(([id, m]) => {
-                const f = m.flight;
-                let txt;
-                if (f.state === 'unknown') txt = t('icingState_unknown');
-                else {
-                    const phase = (key, mins, extra) => {
-                        const n = mins ? (mins.red || 0) + (mins.marginal || 0) : 0;
-                        return n > 0 ? t('icingPhase', { phase: t(key), min: fmtMin(n), state: t('icingStateShort_' + (mins.red ? 'red' : 'marginal')) }) + extra : null;
-                    };
-                    const cruiseSlots = st => f.cruise.slots.filter(sl => sl.levelState === st && Number.isFinite(sl.t));
-                    const cruiseSlot = icingTelling(cruiseSlots('red')) || icingTelling(cruiseSlots('marginal'));
-                    const bad = list => (list || []).filter(b => b.state === 'red' || b.state === 'marginal');
-                    const parts = [
-                        phase('icingPhaseClimb', f.climb.minutes, bandRange(bad(f.climb.bands)) + bandsNote(bad(f.climb.bands))),
-                        phase('icingPhaseCruise', f.cruise.minutes, cruiseSlot ? ' ' + icingValues(cruiseSlot, P.heightM) : ''),
-                        phase('icingPhaseDescent', f.descent.minutes, bandRange(bad(f.descent.bands)) + bandsNote(bad(f.descent.bands)))
-                    ].filter(Boolean);
-                    const cues = [f.cues.start, f.cues.end].filter(Boolean);
-                    if (cues.some(c => c.fog)) parts.push(t('icingFog'));
-                    const fzp = cues.map(c => c.freezingPrecip).concat(f.cruise.slots.map(sl => sl.freezingPrecip)).find(Boolean);
-                    if (fzp) parts.push(fzpText(fzp.source));
-                    if (cues.some(c => c.thinLayer) || f.cruise.slots.some(sl => sl.thinLayer)) parts.push(t('icingThin'));
-                    txt = parts.length ? parts.join(' · ') : t('icingState_' + f.state);
-                    if (f.partlyUnknown) txt += ' · ' + t('icingPartlyUnknown');
+            const span = (from, to) => t('icingSpan', { from, to });
+            const phases = [['climb', 'icingPhaseClimb', 'fa-arrow-trend-up', span(0, H)], ['cruise', 'icingPhaseCruise', 'fa-arrow-right-long', t('icingCruiseAt', { h: H, dur: durationLabel(P.durationMin) })], ['descent', 'icingPhaseDescent', 'fa-arrow-trend-down', span(H, 0)]];
+            const chip = (icon, text, color) => `<span class="ice-chip"${color ? ` style="box-shadow: inset 3px 0 0 ${color}"` : ''}><i class="fa-solid ${icon} text-[10px]"${color ? ` style="color: ${color}"` : ''}></i>${escapeHtml(text)}</span>`;
+            const icy = x => x === 'red' || x === 'marginal';
+            const cell = (key, name, f) => {
+                const ph = f[key] || {}, mins = ph.minutes, n = mins ? mins.red + mins.marginal : 0, s = ph.state || 'unknown';
+                const box = (look, body, tip) => `<div class="ice-cell" data-icing-phase="${key}" data-phase-state="${s}" style="${look}" title="${escapeHtml(`${t(name)}: ${tip}`)}">${body}</div>`;
+                if (!icy(s)) {
+                    const none = s === 'none';
+                    return box(none ? 'border-color: #334155; background: rgba(51, 65, 85, 0.35); color: #94a3b8' : `border-color: #334155; background: ${ICING_HATCH}`, escapeHtml(t(none ? 'icingCellNone' : 'icingCellNoData')), t('icingState_' + s));
                 }
-                return `<div data-icing-model="${escapeHtml(id)}"><span class="font-semibold" style="color: ${icingInk(f.state)}">${escapeHtml(icingModelName(id))}</span>: ${escapeHtml(txt)}</div>`;
-            });
-            const layer = icingLayerText(hr);
-            return `${head}<div class="mt-1 space-y-0.5">${lines.join('')}${layer ? `<div>${escapeHtml(layer)}</div>` : ''}</div>`;
+                let lines = [], tip = t('icingState_' + s);
+                if (key === 'cruise') {
+                    const slots = x => ph.slots.filter(sl => sl.levelState === x && Number.isFinite(sl.t)), slot = icingTelling(slots('red')) || icingTelling(slots('marginal'));
+                    if (slot) {
+                        const o = slot.own;
+                        lines = o ? [t('icingCellCloud', { v: Math.round(o.v) }), `${fmtC(o.t)} °C`] : [`${fmtC(slot.t)} °C`, t('icingCellRh', { rh: Math.round(slot.rhw) })];
+                        tip += ' · ' + icingValues(slot, H);
+                    }
+                } else {
+                    const bad = ph.bands.filter(b => icy(b.state));
+                    if (bad.length) { lines = [span(roundM(Math.min(...bad.map(b => b.fromAgl))), roundM(Math.max(...bad.map(b => b.toAgl))))]; tip += bandRange(bad) + bandsNote(bad); }
+                }
+                const c = icingColor(s);
+                return box(`border-color: ${c}; background: ${c}${s === 'red' ? '59' : '33'}`, `<b>${n > 0 ? `≈ ${escapeHtml(t('icingCellMin', { n: (Math.round(n * 10) / 10).toLocaleString(currentLang) }))}` : `<i class="fa-solid fa-triangle-exclamation" style="color: ${c}"></i>`}</b>${lines.map(x => `<div>${escapeHtml(x)}</div>`).join('')}`, tip);
+            };
+            const models = Object.entries(hr.models).map(([id, { flight: f }]) => {
+                const known = f.state !== 'unknown', extra = [];
+                if (known) {
+                    const cues = [f.cues.start, f.cues.end].filter(Boolean), slots = f.cruise.slots, bands = f.climb.bands.concat(f.descent.bands || []);
+                    const own = slots.filter(sl => sl.own && icy(sl.levelState)).map(sl => sl.own), wet = Math.max(0, ...own.map(o => o.q || 0));
+                    const fzp = cues.map(c => c.freezingPrecip).concat(slots.map(sl => sl.freezingPrecip)).find(Boolean);
+                    if (fzp) extra.push(chip('fa-cloud-rain', fzpText(fzp.source), icingColor('red')));
+                    if (cues.some(c => c.fog)) extra.push(chip('fa-smog', t('icingFog'), icingColor('red')));
+                    if (cues.some(c => c.thinLayer) || slots.some(sl => sl.thinLayer)) extra.push(chip('fa-cloud', t('icingThin'), icingColor('marginal')));
+                    if (wet > 0) extra.push(chip('fa-droplet', t(own.some(o => o.state === 'red' && o.q > 0) ? 'icingWaterRed' : 'icingWater', { q: wet.toLocaleString(currentLang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }), '#38bdf8'));
+                    else if (bands.some(b => b.state === 'red' && b.wet)) extra.push(chip('fa-droplet', t('icingWaterSeen'), '#38bdf8'));
+                    else if (own.length && own.every(o => !Number.isFinite(o.q))) extra.push(chip('fa-droplet', t('icingWaterNoData')));
+                    if (f.state === 'marginal' && (own.some(o => o.close) || bands.some(b => b.close))) extra.push(chip('fa-temperature-half', t('icingClose'), icingColor('marginal')));
+                    if (f.partlyUnknown) extra.push(chip('fa-circle-question', t('icingPartlyUnknown')));
+                }
+                return `<div data-icing-model="${escapeHtml(id)}" class="mt-2"><div class="mb-1 font-semibold" style="color: ${icingInk(f.state)}">${escapeHtml(icingModelName(id))}</div>
+                    <div class="ice-phases">${phases.map(([key, name]) => cell(key, name, f)).join('')}</div>${extra.length ? `<div class="mt-1 flex flex-wrap gap-1">${extra.join('')}</div>` : ''}</div>`;
+            }).join('');
+            const L = icingLayers(hr);
+            return `${head}<div class="ice-phases mt-2 text-center">${phases.map(([, name, icon, sub]) => `<div><div class="text-slate-300"><i class="fa-solid ${icon} mr-1 text-cyan-300"></i>${escapeHtml(t(name))}</div><div class="text-[10px] text-slate-500">${escapeHtml(sub)}</div></div>`).join('')}</div>
+                ${models}
+                ${L ? `<div data-icing-layers class="mt-3 flex flex-col items-start gap-1">${L.model ? `<span class="text-slate-500">${escapeHtml(L.model)}</span>` : ''}${L.parts.map(x => chip(x.icon, x.text, x.icon === 'fa-snowflake' ? icingColor('red') : '')).join('')}</div>` : ''}
+                ${icy(st) ? `<p class="mt-2 text-[10px] text-slate-500">${escapeHtml(t('icingCellNote'))}</p>` : ''}`;
         }
 
         // The icing section details the selected hour.
@@ -4426,7 +4471,7 @@
             const conf = hours.some(h => h.agree);
             document.getElementById('flightConfCounts').innerHTML = conf ? `<span class="text-slate-300">${escapeHtml(t('confLabel'))}:</span>` + ['high', 'medium', 'low'].map(lv => ({ lv, n: hours.filter(h => h.agree && h.agree.level === lv).length })).filter(c => c.n)
                 .map(c => `<span data-conf-count="${c.lv}" class="whitespace-nowrap"><span class="legend-swatch mr-1" style="vertical-align: -1px; background: ${CONF_BAR[c.lv]}"></span>${escapeHtml(t('confPart_' + c.lv, { n: c.n }))}</span>`).join('') : '';
-            document.getElementById('flightInfo').innerHTML = ['flightInfoColours', conf ? 'flightInfoConf' : '', 'flightInfoBand', 'flightInfoTiles'].filter(Boolean)
+            document.getElementById('flightInfo').innerHTML = [conf ? 'flightInfoSplit' : 'flightInfoColours', conf ? 'flightInfoConf' : '', 'flightInfoBand', 'flightInfoTiles'].filter(Boolean)
                 .map(k => `<p>${escapeHtml(t(k, { what }))}</p>`).join('');
         }
 
@@ -4580,8 +4625,8 @@
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${tiles.join('')}</div>`;
         }
 
-        // The hour bar: one cell per hour of the window in the colour of its verdict,
-        // under it the confidence chart (same cells), midnight marks over both, and a
+        // The hour bar: one cell per hour of the window, split by the share of members /
+        // models per verdict (one model: its verdict's colour), under it the confidence chart (same cells), midnight marks over both, and a
         // marker on the selected hour. Built when the forecast changes; selecting only
         // moves the marker.
         function renderNowScrub() {
@@ -4593,11 +4638,13 @@
             const gap = k => (k && n <= 48 ? 'margin-left: 1px;' : ''), conf = hours.some(h => h.agree);
             const cells = hours.map((h, k) => {
                 const a = h.agree, title = `${formatDayHour(h.time)} · ${t(FLIGHT_STATUS[h.status].labelKey)}${a ? ` · ${confText(h)} (${confSplitText(a)})` : ''}`;
-                return `<div data-flight-hour="${k}" data-now-verdict="${h.status}" class="flex-1 min-w-0 hover:brightness-125 transition" style="${gap(k)} background: ${c(h.status)}" title="${escapeHtml(title)}"></div>`;
+                const g = a ? a.shares.good * 100 : 0, m = a ? g + a.shares.marginal * 100 : 0;
+                const bg = a ? `linear-gradient(to top, ${c('good')} 0 ${g}%, ${c('marginal')} ${g}% ${m}%, ${c('bad')} ${m}% 100%)` : c(h.status);
+                return `<div data-flight-hour="${k}" data-now-verdict="${h.status}" class="flex-1 min-w-0 hover:brightness-125 transition" style="${gap(k)} background: ${bg}" title="${escapeHtml(title)}"></div>`;
             }).join('');
             const guide = pct => `<div class="absolute inset-x-0 pointer-events-none" style="bottom: ${pct}%; border-top: 1px dashed rgba(148, 163, 184, 0.35)"></div>`;
             bar.innerHTML = `<div id="nowStrip" role="slider" tabindex="0" aria-label="${escapeHtml(t('nowScrubLabel'))}" aria-valuemin="0" aria-valuemax="${n - 1}" class="relative py-1.5">
-                    <div class="flex h-7 rounded-md overflow-hidden bg-slate-950">${cells}</div>
+                    <div class="flex h-8 rounded-md overflow-hidden bg-slate-950">${cells}</div>
                     ${conf ? `<div id="nowConf" title="${escapeHtml(t('confChartTitle', { what: t(state.mode === 'ensemble' ? 'confWhatMembers' : 'confWhatModels') }))}" class="relative flex mt-1 rounded overflow-hidden bg-slate-950" style="height: 18px">${confChartHtml(hours, gap)}${guide(60)}${guide(80)}</div>` : ''}
                     <div data-bar-seps class="absolute inset-x-0 inset-y-1.5 pointer-events-none">${daySeparatorsHtml(hours)}</div>
                     <div id="nowMarker" class="absolute inset-y-0.5 pointer-events-none rounded-md border-2 border-white shadow-[0_0_0_1px_#020617,0_2px_6px_rgba(0,0,0,0.6)]"></div>

@@ -67,13 +67,13 @@ ok('confidence level by the percent shown', out.n.roundLevel === 0, out.n);
 ok('slots: the group named has the largest share, "confidence" words only for the slot\'s own verdict', out.n.slots > 1000 && out.n.slotWrong === 0 && out.n.slotOther > 100, out.n);
 ok('Models mode with one model: a verdict, but no confidence', out.one.status === 'good' && out.one.agree === null, out.one);
 ok('only ICON sees a ceiling: not suitable, while 80 % of the models say suitable', out.n.calmCeiling[0] === 'bad' && out.n.calmCeiling[1].good === 0.8, out.n.calmCeiling);
-// The card's bar: each hour's verdict, under it the confidence chart, both one cell per hour.
+// The card's bar: each hour split by share, under it the confidence chart, both one cell per hour.
 await page.reload(); await page.waitForTimeout(4500);
 const bar = await page.evaluate(() => { const H = processed.flight.hours, v = [...document.querySelectorAll('#nowStrip [data-now-verdict]')], s = [...document.querySelectorAll('#nowConf [data-conf-level]')], x = e => Math.round(e.getBoundingClientRect().left * 10);
-  const count = {}; H.forEach(h => { count[h.agree.level] = (count[h.agree.level] || 0) + 1; });
-  return { n: H.length, v: v.length, s: s.length, same: v.every((e, i) => e.dataset.nowVerdict === H[i].status && e.offsetHeight >= 20), aligned: v.every((e, i) => Math.abs(x(e) - x(s[i])) <= 2),
+  const shares = v.every((e, i) => { const a = H[i].agree.shares, p = (e.style.background.match(/[\d.]+(?=%)/g) || []).map(Number); return p.length >= 4 && Math.abs(p[0] - a.good * 100) < 0.01 && Math.abs(p[2] - (a.good + a.marginal) * 100) < 0.01; }), count = {}; H.forEach(h => { count[h.agree.level] = (count[h.agree.level] || 0) + 1; });
+  return { shares, n: H.length, v: v.length, s: s.length, same: v.every((e, i) => e.dataset.nowVerdict === H[i].status && e.offsetHeight >= 20), aligned: v.every((e, i) => Math.abs(x(e) - x(s[i])) <= 2),
     conf: s.every((e, i) => e.dataset.confLevel === H[i].agree.level && Math.abs(parseFloat(e.firstElementChild.style.height) - H[i].agree.conf * 100) < 0.06), count, shown: Object.fromEntries([...document.querySelectorAll('[data-conf-count]')].map(e => [e.dataset.confCount, Number(e.innerText.match(/\d+/)[0])])), words: document.getElementById('flightCounts').innerText + document.getElementById('flightConfCounts').innerText }; });
-ok('scrubber: the verdict, and the confidence chart under it, hour by hour', bar.v === bar.n && bar.s === bar.n && bar.same && bar.aligned && bar.conf, bar);
+ok('scrubber: the shares, and the confidence chart under them, hour by hour', bar.shares && bar.v === bar.n && bar.s === bar.n && bar.same && bar.aligned && bar.conf, bar);
 ok('both are named, with their hours counted', /Verdict:/.test(bar.words) && /Confidence:/.test(bar.words) && ['high', 'medium', 'low'].every(k => bar.count[k] === bar.shown[k]), bar);
 const words = await page.evaluate(() => { const a = { shares: {}, conf: 0.85, top: 'bad', level: 'high' }; state.mode = 'ensemble'; return [confShort(a, 'marginal'), confShort({ ...a, top: 'marginal' }, 'marginal')]; });
 ok('words beside a verdict', words[0] === '85% of members: not suitable' && words[1] === 'high confidence', words);

@@ -54,9 +54,12 @@ const main = async () => {
   await I(() => selectHour(3)); await tap('[data-hv-now]'); ok('Now: back to the current hour', await text('#hoursMain') === first);
   await I(() => document.querySelector('thead .hv-sel button').focus()); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
   ok('arrow keys move the hour', await I(() => nowIndex() === 1 && document.activeElement.parentElement.dataset.c === '1'));
-  // Icing: one line, opened by a tap.
-  const line = await text('[data-hv-icingline]'); await tap('[data-hv-more]'); const more = await text('[data-hv-icingline]');
-  ok('icing line says it is not in the verdict; a tap shows more', /not counted in the verdict/.test(line) && more.length > line.length + 20 && /should stay out/.test(more), more);
+  for (const lang of ['uk', 'pt-BR', 'en']) { await page.selectOption('#langSelect', lang); await page.waitForTimeout(400);
+    ok(`${lang}: the icing line's arrow stands beside its last word`, await I(() => { const i = document.querySelector('[data-hv-icingline] .fa-chevron-down'), g = document.createRange(); g.selectNode(i.previousSibling); const a = i.getBoundingClientRect(), b = [...g.getClientRects()].filter(r => r.width).pop(); return a.top < b.bottom && a.bottom > b.top && a.left >= b.right - 1; })); }
+  // Icing: a few words; a tap goes to its section under the table (a second one keeps it).
+  const line = await text('[data-hv-icingline]'); await tap('[data-hv-icingline] button', 900); await tap('[data-hv-icingline] button', 900);
+  ok('icing line: short, not in the verdict; a tap opens the details', /^Potential icing · not counted in the verdict$/.test(line.trim()) && await I(() => document.querySelector('#hoursChart #icingHour [data-icing-phase]').getClientRects().length > 0), line);
+  await tap('#btnHoursChartClose', 300);
   // The hour in the forecast view.
   await I(() => selectHour(4)); await tap('[data-view="forecast"]', 1200); s = await I(seen);
   const f = await I(() => ({ now: nowIndex(), sel: chartSelected('wind_gusts_10m'), pin: document.getElementById('nowStrip').getAttribute('aria-valuenow'), w: PARAMS.map(p => document.getElementById('chart-' + p.key).clientWidth), drawn: Object.keys(chartInstances).length }));
@@ -91,7 +94,7 @@ const parts = async () => {
   const under = () => { const q = s => document.querySelector(s), open = q('#hoursChart'); return { open: open.getClientRects().length > 0, in: [...q('#hoursChartSlot').children].map(e => e.id).join(), below: open.getBoundingClientRect().top >= q('#hoursTableCard').getBoundingClientRect().bottom, on: [...document.querySelectorAll('.hv-table th button[aria-expanded="true"]')].map(e => e.innerText.split(' ')[0]).join(), limits: q('#hoursLimits').getClientRects().length > 0, members: q('#btnMembers').getClientRects().length > 0, canvas: [...document.querySelectorAll('#hoursChartSlot canvas')].map(c => c.clientWidth > 300 && c.clientHeight > 100).join(), arrows: [...document.querySelectorAll('#hoursChartSlot [data-chart-move]')].filter(e => e.getClientRects().length).length, now: nowIndex() }; };
   let s = await I(under);
   ok('nothing open at first', !s.open && !s.on && !s.members, s);
-  ok('the names look like buttons', await I(() => { const n = [...document.querySelectorAll('.hv-table tbody th button')]; return n.length === 8 && n.every(e => e.querySelector('.fa-chevron-down') && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && e.getBoundingClientRect().height >= 28); }));
+  ok('the names are plain text with an arrow at the end, still 28 px high to tap', await I(() => { const n = [...document.querySelectorAll('.hv-table tbody th button')]; return n.length === 8 && n.every(e => e.querySelector('.fa-chevron-down') && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(e).boxShadow === 'none' && e.getBoundingClientRect().height >= 28); }));
   await tap('[data-hv-chart="wind_gusts_10m"]', 900); s = await I(under);
   ok('a tap on Gusts opens its chart under the table', s.open && s.in === 'chartWrap-wind_gusts_10m' && s.below && s.on === 'Gusts' && s.canvas === 'true' && !s.arrows && s.members, s);
   ok('it is in view', await I(() => { const r = document.getElementById('hoursChart').getBoundingClientRect(), d = document.getElementById('modeDock').getBoundingClientRect(); return r.top >= 0 && r.bottom <= d.top + 1; }));
