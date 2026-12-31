@@ -18,7 +18,7 @@ await page.waitForTimeout(3000);
 const I = (fn, arg) => page.evaluate(fn, arg);
 
 // ---- Stacks: one canvas per stacked overlay, also after playing
-await page.locator('#mapSlider').fill(String(await I(() => FlySkyMap._internals.R.frames.length - 6))); await page.waitForTimeout(3000);
+await page.click('[data-map-hist="1"]'); await page.locator('#mapSlider').fill(String(await I(() => FlySkyMap._internals.R.frames.length - 6))); await page.waitForTimeout(3000);
 const stack = () => I(() => ['lightning', 'fire'].map(id => {
     const pane = document.querySelector(`.leaflet-ov_${id}-pane`);
     const { R } = FlySkyMap._internals;

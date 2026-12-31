@@ -38,7 +38,7 @@ const lastSat = log.gfi.filter(g => /rgb_fog/.test(g.layer)).at(-1);
 const fr = await page.evaluate(() => { const { R } = FlySkyMap._internals; return new Date(R.frames[R.index].t).toISOString().replace('.000Z', 'Z'); });
 ok('frame change reads that frame', log.gfi.length > g2 && lastSat.time === fr, { got: lastSat.time, want: fr });
 // playing: no requests, hint
-await page.click('[data-map-play]'); await page.waitForTimeout(500);
+await page.click('[data-map-hist="1"]'); await page.click('[data-map-play]'); await page.waitForTimeout(500);
 const g3 = log.gfi.length;
 await page.waitForTimeout(2000);
 ok('no reads while playing', log.gfi.length === g3 && /Pause the animation/.test(await card()), log.gfi.length - g3);

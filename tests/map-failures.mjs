@@ -37,7 +37,7 @@ async function open(opts, ctxOpts = {}, before) {
   const w = makeWms();
   const bad = iso(w.fogEnd - 2 * 15 * 60e3);
   const { page, st, ctx, errors } = await open({ badTime: bad });
-  await page.locator('#mapSlider').fill('19'); await page.waitForTimeout(2000);
+  await page.click('[data-map-hist="1"]'); await page.locator('#mapSlider').fill('19'); await page.waitForTimeout(2000);
   let s = await st();
   ok('bad frame marked failed (loaded from 19 forward)', s.stat === '-'.repeat(19) + 'ooo' + 'E' + 'oo', s.stat);
   ok('error text from exception', /InvalidDimensionValue: Time .* not available/.test(s.err), s.err);
@@ -67,7 +67,7 @@ async function open(opts, ctxOpts = {}, before) {
 {
   const { st, ctx, log } = await open({ capsFail: true });
   const s = await st();
-  ok('caps fail: preferred layer verified via own capabilities, has time steps', s.frames === 25 && /^-+o$/.test(s.stat) && s.mode === 'fetch', { frames: s.frames, stat: s.stat, layerCaps: log.layerCaps });
+  ok('caps fail: preferred layer verified via own capabilities, has time steps', s.frames === 25 && /^-+oooo$/.test(s.stat) && s.mode === 'fetch', { frames: s.frames, stat: s.stat, layerCaps: log.layerCaps });
   ok('caps fail: other products shown unavailable', !s.layers.natural && !!s.layers.fog);
   await ctx.close();
 }
@@ -118,7 +118,7 @@ async function open(opts, ctxOpts = {}, before) {
 {
   const { page, st, ctx, errors } = await open({}, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const s = await st();
-  ok('mobile loads latest only', s.frames === 25 && /^-+o$/.test(s.stat), s.stat);
+  ok('mobile loads the latest and the 3 before it', s.frames === 25 && /^-+oooo$/.test(s.stat), s.stat);
   ok('mobile panel starts closed', !(await page.isVisible('#mapPanel')));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   ok('no horizontal overflow', !overflow);

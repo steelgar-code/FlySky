@@ -17,16 +17,18 @@ const idxOf = time => page.evaluate(t => FlySkyMap._internals.R.frames.findIndex
 const marker = () => page.evaluate(() => [...document.querySelectorAll('#mapTicks span')].findIndex(s => s.hasAttribute('data-current')));
 const index = () => page.evaluate(() => FlySkyMap._internals.R.index);
 
-// 1. open: only the latest frame
-let n = satReqs().length;
-ok('open loads only the latest frame', n === 1 && (await idxOf(satReqs()[0].time)) === 24, n);
+// 1. open: the latest frame, then the 3 before it
+const opened = await Promise.all(satReqs().map(g => idxOf(g.time)));
+ok('open loads the latest frame first, then the 3 before it', JSON.stringify(opened) === '[24,23,22,21]', opened);
+await page.click('[data-map-hist="1"]'); await page.waitForTimeout(1200);
+ok('opening the full history loads nothing', satReqs().length === 4, satReqs().length);
 ok('marker on latest', await marker() === 24);
 
 // 2. select frame 10 → 10 first, then 11..24 in order, nothing before 10
 const before = satReqs().length;
 await page.locator('#mapSlider').fill('10'); await page.waitForTimeout(2500);
 const order = await Promise.all(satReqs().slice(before).map(g => idxOf(g.time)));
-ok('select 10 loads 10..23 forward only', order[0] === 10 && order.every((v, i) => !i || v > order[i - 1]) && Math.min(...order) === 10 && order.length === 14, order);
+ok('select 10 loads 10..20 forward only', order[0] === 10 && order.every((v, i) => !i || v > order[i - 1]) && Math.min(...order) === 10 && order.length === 11, order);
 ok('marker follows selection', await marker() === 10);
 
 // 3. prev → only frame 9 more
@@ -70,7 +72,7 @@ ok('fog colour key 9 rows', await keyRows() === 9, await keyRows());
 ok('fog note + source link', /Fog and low cloud look the same/.test(await page.locator('[data-map-keybox]').innerText()) && !!(await page.$('[data-map-keybox] a[href*="night-microphysics-rgb-quick-guide"]')));
 await page.click('#drawerMap [data-map-product="dayMicro"]'); await page.waitForTimeout(1500);
 ok('day micro key 8 rows', await keyRows() === 8);
-ok('product switch loads only the latest', log.getmap.filter(g => /microphysics/.test(g.layer)).length === 1, log.getmap.filter(g => /microphysics/.test(g.layer)).length);
+ok('product switch loads the latest and the 3 before it', log.getmap.filter(g => /microphysics/.test(g.layer)).length === 4, log.getmap.filter(g => /microphysics/.test(g.layer)).length);
 await page.click('#drawerMap [data-map-product="ir108"]'); await page.waitForTimeout(800);
 ok('IR: no placeholder legend', !(await page.$('[data-map-keybox]')));
 await page.click('#drawerMap [data-map-key]').catch(() => {});
@@ -83,11 +85,11 @@ await page.selectOption('#langSelect', 'uk'); await page.waitForTimeout(300);
 ok('uk key', /Теплий щільний туман/.test(await page.locator('[data-map-keybox]').innerText()));
 await page.selectOption('#langSelect', 'en');
 
-// 8. precipitation: only the frame for the current image
+// 8. precipitation: the frames for the current image and the 3 before it
 const p0 = log.getmap.filter(g => /precip/.test(g.layer)).length;
 if (!(await page.isVisible('#drawerMap'))) { await page.click('#btnSettings'); await page.waitForTimeout(400); } await page.locator('#drawerMap label:has([data-map-ov="precip"])').click(); await page.waitForTimeout(1500);
 const p1 = log.getmap.filter(g => /precip/.test(g.layer)).length - p0;
-ok('precip loads only current frame', p1 === 1, p1);
+ok('precip loads the current frame and the 3 before it', p1 === 4, p1);
 await page.click('#btnSettingsClose'); await page.waitForTimeout(300);
 await page.screenshot({ path: 'map4.png' });
 console.log('errors', errors.filter(e => !/tailwind/.test(e)));
