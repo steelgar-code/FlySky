@@ -48,7 +48,7 @@ ok('new user: icing in the verdict is off, its switch unchecked, no icing bar, n
 let r = await at(0);
 ok('now: potential icing at the flight altitude, both models', /Icing.*Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · 2 of 2 models/.test(r), r);
 ok('now: the layer, clear below, dry above', /layer ~380–590 m \(−4\.0 °C\) · no signs below ~180 m · dry or warmer above ~810 m/.test(r), r);
-ok('experimental label', /experimental/i.test(r));
+ok('experimental label', /experimental/i.test(await I(() => document.getElementById('btnIcing').innerText)));
 r = await at(3);
 ok('+3 h: one model only, the layer of that model named', /Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · DWD ICON only/.test(r) && /\(DWD ICON\)$/.test(r), r);
 r = await at(6);
@@ -59,29 +59,25 @@ r = await at(10);
 ok('+10 h: freezing fog at the ground when landing', /Potential icing: freezing fog at the ground · 2 of 2 models/.test(r), r);
 r = await at(15);
 ok('+15 h: flight clear, the layer above it shown', /No icing signs/.test(r) && /layer at ~800 m \(−4\.0 °C\) · no signs below ~590 m · dry or warmer above ~1250 m/.test(r), r);
-const rowColor = await I(() => document.querySelector('#nowIcing .font-semibold[style]').style.color);
+const rowColor = await I(() => document.querySelector('#nowIcing [data-icing-state]').style.color);
 ok('row coloured by the state (neutral grey for no signs — not green)', /rgb\(203, 213, 225\)/.test(rowColor), rowColor);
 
 // ---- The "Icing risk" flag next to the verdict; with the verdict option off, a line saying the verdict does not count it
-const flag = async k => { await at(k); return I(() => { const f = document.querySelector('#nowMain [data-icing-flag]'); const l = document.querySelector('#nowIcing [data-icing-notcounted]'); return { flag: f ? f.dataset.icingFlag : null, line: l ? l.innerText : '', warn: document.getElementById('icingWarn').textContent }; }); };
+const flag = async k => { await at(k); return I(() => { const l = document.querySelector('#nowIcing [data-icing-notcounted]'); return { flag: icingStrongAt(processed.flight.hours[nowIndex()].time), line: l ? l.innerText : '', warn: document.querySelector('#nowIcing [data-icing-state]').title, state: document.querySelector('#nowIcing [data-icing-state]').dataset.icingState, badges: document.querySelectorAll('[data-icing-flag]').length }; }); };
 let fl = await flag(0);
-ok('flag: both models with potential icing at the flight altitude → "Icing risk", not counted by the verdict', fl.flag === 'cruise' && /both models show potential icing at the flight altitude\. The verdict above does not count it/.test(fl.warn) && fl.line === '· not counted in the verdict', fl);
+ok('flag: both models with potential icing at the flight altitude → said once, not counted by the verdict, no badge', fl.flag === 'cruise' && /Both icing models show potential icing at the flight altitude/.test(fl.warn) && fl.state === 'red' && !fl.badges && fl.line === '· not counted in the verdict', fl);
 fl = await flag(3);
-ok('flag: one model only → no flag, no warning; the line still says it is not counted', fl.flag === null && !fl.warn && !!fl.line, fl);
+ok('one model only: not a strong signal; the line still says it is not counted', fl.flag === null && !fl.warn && !!fl.line, fl);
 await at(0);
 
-// ---- The icing section above the breakdown: folded by default — its header and the strip, aligned with the hour bar
-const fold = await I(() => {
-    const sec = document.getElementById('icingSection'), strip = document.getElementById('icingStrip'), bar = document.getElementById('nowStrip');
-    const r = el => { const b = el.getBoundingClientRect(); return { left: Math.round(b.left), width: Math.round(b.width) }; };
-    const seps = el => el.parentElement.querySelector('[data-day-seps]').innerHTML;
-    return { shown: !sec.classList.contains('hidden') && strip.offsetHeight > 0, body: document.getElementById('icingBody').offsetHeight, expanded: document.getElementById('btnIcing').getAttribute('aria-expanded'),
-        header: document.getElementById('btnIcing').innerText.replace(/\s+/g, ' ').trim(), strip: r(strip), bar: r(bar), seps: seps(strip) === document.querySelector('#nowStrip > .pointer-events-none').innerHTML && /dotted/.test(seps(strip)),
-        aboveBreakdown: sec.compareDocumentPosition(document.getElementById('btnFlightDetails')) & Node.DOCUMENT_POSITION_FOLLOWING,
-        gone: ['flightIcing', 'flightIcingLegend', 'icingProfileSection'].filter(id => document.getElementById(id)) };
-});
-ok('icing section folded by default: the header, the strip, no profile', fold.shown && fold.body === 0 && fold.expanded === 'false' && /^Icing: Potential icing at 400 m .* · 2 of 2 models · not counted in the verdict experimental$/i.test(fold.header) && !(await I(() => localStorage.getItem('flysky_icing_profile_open'))), fold);
-ok('icing strip aligned with the hour bar (same left and width, the same day separators), the section above the breakdown, the old strip / legend / profile gone', fold.strip.left === fold.bar.left && fold.strip.width === fold.bar.width && fold.seps && fold.aboveBreakdown && !fold.gone.length, fold);
+// ---- "Icing details" and "Temperature 2 m": folded panels like the planner's; the icing summary is said once
+const fold = await I(() => ({ rows: ['btnIcing', 'btnTemp', 'btnPlanner', 'btnFlightDetails'].map(id => { const b = document.getElementById(id), r = b.getBoundingClientRect(); return [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.getElementById(b.getAttribute('aria-controls')).offsetHeight, Math.round(r.height), Math.round(b.querySelector('.fa-chevron-down').getBoundingClientRect().left), Math.round(r.top)]; }), said: (document.getElementById('nowCard').innerText.match(/Potential icing/g) || []).length }));
+ok('icing and temperature are folded panels like the planner: title rows of one kind, in order; the temperature row with the hour\'s value', /^Icing details experimental$/i.test(fold.rows[0][0]) && fold.rows[1][0] === 'Temperature 2 m −3.0 °C' && fold.rows.every(x => x[1] === 'false' && x[2] === 0 && x[3] < 32 && x[4] === fold.rows[0][4]) && fold.rows.every((x, i) => !i || x[5] > fold.rows[i - 1][5]) && !(await I(() => localStorage.getItem('flysky_icing_profile_open'))), fold);
+ok('the icing summary stands once in the card', fold.said === 1, fold.said);
+await I(() => setIcingOpen(true)); await page.waitForTimeout(300);
+const wide = await I(() => { const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)].join(); }, s = document.getElementById('icingStrip'), seps = s.parentElement.querySelector('[data-day-seps]').innerHTML; return { strip: r('icingStrip'), bar: r('nowStrip'), seps: seps === document.querySelector('#nowStrip [data-bar-seps]').innerHTML && /dotted/.test(seps), said: (document.getElementById('nowCard').innerText.match(/2 of 2 models/g) || []).length }; });
+ok('open: the strip as wide as the hour bar, the same day separators; the summary not repeated', wide.strip === wide.bar && wide.seps && wide.said === 1, wide);
+await I(() => setIcingOpen(false));
 const strip = await I(() => { const cells = [...document.querySelectorAll('#icingStrip [data-icing-hour]')]; return { n: cells.length, hours: processed.flight.hours.length, c0: cells[0] && cells[0].style.background, c9: cells[9] && cells[9].style.background, title: cells[0] && cells[0].title }; });
 ok('icing strip: one cell per hour, red now, grey at +9 h, the state in its title', strip.n === strip.hours && /rgb\(208, 59, 59\)/.test(strip.c0) && /rgb\(100, 116, 139\)/.test(strip.c9) && /Icing: Potential icing$/.test(strip.title), strip);
 // The ⓘ: the short note (what it shows, what it is not, the colours) instead of the strip's legend and the long note.
@@ -104,10 +100,10 @@ await at(0);
 await page.click('#btnIcing'); await page.waitForTimeout(900);
 const sec0 = await I(() => { const el = document.getElementById('icingHour'), sec = document.getElementById('icingSection').getBoundingClientRect(), v = document.getElementById('forecastView').getBoundingClientRect();
     return { time: el.dataset.icingTime, want: processed.flight.hours[0].time, text: el.innerText.replace(/\n/g, ' | '), open: JSON.parse(localStorage.getItem('flysky_icing_profile_open')), inView: sec.top >= v.top - 1 && sec.top < v.bottom - 100, selected: [...document.querySelectorAll('#icingStrip [data-icing-hour]')].findIndex(c => c.hasAttribute('data-selected')) }; });
-ok('the icing line opens the section (remembered) on the selected hour', sec0.open === true && sec0.time === sec0.want && sec0.selected === 0, sec0);
+ok('"Icing details" opens the section (remembered) on the selected hour', sec0.open === true && sec0.time === sec0.want && sec0.selected === 0, sec0);
 ok('icing section, selected hour: the label has the date (weekday, day number, month) and time', await I(() => { const l = document.getElementById('icingHour').querySelector('.font-semibold').innerText; return l === formatDateHour(processed.flight.hours[0].time) && /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}, \d\d:\d\d$/.test(l); }), sec0.text);
 ok('icing section, selected hour: each model\'s climb, cruise and descent', /DWD ICON: climb: ≈ 1\.9 min in potential icing \(180–400 m\) · cruise: ≈ 120 min in potential icing at 400 m \(−4\.0 °C, RH 96 %\) · descent: ≈ 1\.9 min in potential icing \(180–400 m\)/.test(sec0.text) && /UK Met Office: climb: ≈ 1\.9 min/.test(sec0.text), sec0.text);
-ok('icing section, selected hour: the flight described, the summary, the layers', /2 h at 400 m above takeoff, climb 2 m\/s, descent 2 m\/s/.test(sec0.text) && /Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · 2 of 2 models/.test(sec0.text) && /layer ~380–590 m \(−4\.0 °C\) · no signs below ~180 m · dry or warmer above ~810 m/.test(sec0.text), sec0.text);
+ok('icing section, selected hour: the flight described, the summary, the layers', /2 h at 400 m above takeoff, climb 2 m\/s, descent 2 m\/s/.test(sec0.text) && /^\S+, \S+ \d+, \d\d:\d\d · Potential icing \|/.test(sec0.text.replace(/\s+\|\s+/g, ' |')) && /layer ~380–590 m \(−4\.0 °C\) · no signs below ~180 m · dry or warmer above ~810 m/.test(sec0.text), sec0.text);
 
 // ---- Icing profile (open)
 const prof = await I(() => {
@@ -136,16 +132,15 @@ ok('the hour pinned on the "Can I fly now?" card is the one detailed (shared pin
 await I(() => selectHour(0)); await page.waitForTimeout(200);
 // Folded again, "Icing details" from another pinned hour opens it on that hour; a tap on the folded strip opens it too.
 await page.click('#btnIcing'); await page.waitForTimeout(300);
-ok('folding the section: remembered, the strip stays', await I(() => JSON.parse(localStorage.getItem('flysky_icing_profile_open')) === false && document.getElementById('icingBody').offsetHeight === 0 && document.getElementById('icingStrip').offsetHeight > 0));
+ok('folding the section: remembered', await I(() => JSON.parse(localStorage.getItem('flysky_icing_profile_open')) === false && document.getElementById('icingBody').offsetHeight === 0));
 await I(() => document.getElementById('forecastView').scrollTo(0, 0));
 await page.click('#nowStrip [data-flight-hour="3"]'); await page.waitForTimeout(300);
 await page.click('#btnIcing'); await page.waitForTimeout(900);
 sel = await selAt();
 ok('on +3 h: the section opens on +3 h (one model)', await I(() => state.icingOpen) && sel.i === 3 && /DWD ICON: climb/.test(sel.text) && /UK Met Office: No icing signs/.test(sel.text), sel);
-await page.click('#btnIcing'); await page.waitForTimeout(300);
 await page.locator('#icingStrip [data-icing-hour="9"]').click(); await page.waitForTimeout(300);
 sel = await selAt();
-ok('a tap on the folded strip opens the section on that hour', await I(() => state.icingOpen && document.getElementById('icingBody').offsetHeight > 0 && nowIndex() === 9) && sel.i === 9, sel);
+ok('a tap on the strip selects that hour', await I(() => state.icingOpen && document.getElementById('icingBody').offsetHeight > 0 && nowIndex() === 9) && sel.i === 9, sel);
 await I(() => selectHour(0)); await page.waitForTimeout(200);
 
 // ---- Planner notes
@@ -181,7 +176,7 @@ await page.selectOption('#climbRateSelect', '2'); await page.selectOption('#dura
 
 // ---- Indicator off / on
 await page.locator('label:has(#icingToggle)').click(); await page.waitForTimeout(400);
-ok('indicator off: no row, no icing section (strip, profile); the verdict option greyed', await I(() => !document.getElementById('nowIcing').innerText && !document.getElementById('icingWarn').textContent && document.getElementById('icingSection').classList.contains('hidden') && document.getElementById('icingVerdictToggle').disabled));
+ok('indicator off: no row, no icing section (strip, profile); the verdict option greyed', await I(() => !document.getElementById('nowIcing') && ['icingSection', 'tempSection'].every(id => document.getElementById(id).classList.contains('hidden')) && document.getElementById('icingVerdictToggle').disabled));
 await page.click('#btnSettingsClose'); await page.waitForTimeout(300);
 await page.click('#btnRefresh'); await page.waitForTimeout(1500);
 ok('indicator off: Refresh asks no icing data', reqs() === 2);
@@ -193,9 +188,9 @@ ok('indicator on again: back from the data already read', reqs() === 2 && /Poten
 const before = await I(() => { const h = processed.flight.hours[0]; return { members: h.agree && h.agree.members, status: h.status, bars: document.querySelectorAll('#flightFactorBars [data-flight-bar]').length }; });
 await page.locator('label:has(#icingVerdictToggle)').click(); await page.waitForTimeout(500);
 await drawer(false);
-const on = await I(() => { const hs = processed.flight.hours; const h = hs[0]; return { flag: !!document.querySelector('#nowMain [data-icing-flag]'), flagline: !!document.querySelector('#nowIcing [data-icing-notcounted]') || !!document.getElementById('icingWarn').textContent, members: h.agree && h.agree.members, status: h.status, check: h.checks.icing, check9: hs[9].checks.icing, reasons: h.reasons, conf: h.agree && h.agree.checkConf.icing, bars: document.querySelectorAll('#flightFactorBars [data-flight-bar]').length, limit: document.getElementById('nowMain').innerText }; });
+const on = await I(() => { const hs = processed.flight.hours; const h = hs[0]; return { flag: !!document.querySelector('#nowIcing [data-icing-state="red"]'), flagline: !!document.querySelector('#nowIcing [data-icing-notcounted]'), members: h.agree && h.agree.members, status: h.status, check: h.checks.icing, check9: hs[9].checks.icing, reasons: h.reasons, conf: h.agree && h.agree.checkConf.icing, bars: document.querySelectorAll('#flightFactorBars [data-flight-bar]').length, limit: document.getElementById('nowMain').innerText }; });
 ok('verdict option: icing red → not suitable, named as the cause', on.status === 'bad' && on.check === 'bad' && on.check9 === 'good' && on.reasons.includes('icing') && /Limited by icing/.test(on.limit), on);
-ok('verdict option: the flag stays, "not counted" and the warning go', on.flag && !on.flagline, on);
+ok('verdict option: the line stays, "not counted" goes', on.flag && !on.flagline, on);
 ok('verdict option: an Icing bar in the breakdown', on.bars === before.bars + 1 && await page.locator('#flightFactorBars [data-flight-bar="icing"]').count() === 1);
 const fd = await I(() => { renderFactorDetail({ key: 'icing', i: 0 }); const el = document.getElementById('factorDetail'); return { text: el.innerText.replace(/\n/g, ' | '), link: !!el.querySelector('[data-icing-details]') }; });
 ok('verdict option: the icing bar\'s detail is the one-line summary with "Icing details"', /Icing: Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · 2 of 2 models/.test(fd.text) && fd.link && !/DWD ICON: climb/.test(fd.text), fd);
@@ -206,13 +201,13 @@ opts.forecastValue = (v, k, m, member) => (v === 'precipitation' ? (k === 1 && m
 await page.click('#btnRefresh'); await page.waitForTimeout(3000);
 const hourValues = () => I(() => {
   const h = processed.flight.hours[nowIndex()], tiles = [...document.querySelectorAll('#nowMain .grid > button')];
-  return { status: h.status, checks: h.checks, c: Object.fromEntries(NOW_TILES.map((x, i) => [x.key, tiles[i].querySelector('i').style.color])), icing: document.querySelector('#nowIcing .font-semibold').innerText };
+  return { status: h.status, checks: h.checks, c: Object.fromEntries(NOW_TILES.map((x, i) => [x.key, tiles[i].querySelector('i').style.color])), icing: document.querySelector('#nowIcing [data-icing-state]').innerText };
 });
 const YEL = 'rgb(250, 178, 25)', RED = 'rgb(208, 59, 59)', GRN = 'rgb(12, 163, 12)';
 let ov = await hourValues();
 ok('tiles, icing in the verdict: yellow rain and wind aloft keep the yellow, suitable values green, under a red verdict',
     ov.status === 'bad' && ov.checks.icing === 'bad' && ov.checks.rain === 'marginal' && ov.checks.aloft === 'marginal'
-    && ov.c.rain === YEL && ov.c.aloft === YEL && ov.c.wind === GRN && ov.c.gust === GRN && /^Potential icing/.test(ov.icing), ov);
+    && ov.c.rain === YEL && ov.c.aloft === YEL && ov.c.wind === GRN && ov.c.gust === GRN && /^Icing: Potential icing/.test(ov.icing), ov);
 const fdw = await I(() => { renderFactorDetail({ key: 'aloft', i: 0 }); return document.getElementById('factorDetail').innerHTML; });
 ok('breakdown detail of a yellow factor is yellow too', fdw.includes('color: rgb(250, 178, 25)') || fdw.includes('color: #fab219'), fdw.slice(0, 300));
 ok('verdict option: confidence from the icing models, no extra members (Ensemble)', on.members === before.members && on.conf === 1, { before, on });
@@ -239,7 +234,7 @@ opts.icingSfc = (m, k) => (k === 1 && m === 'ukmo_seamless' ? { precipitation: 0
 await page.click('#btnRefresh'); await page.waitForTimeout(3000);
 fl = await flag(0);
 const fzdz = await I(() => icingHour(processed.flight.hours[0].time).models.ukmo_seamless.flight.cues.start.freezingPrecip);
-ok('drizzle: the flag says freezing rain or drizzle (it outranks a red cruise)', fl.flag === 'freezingPrecip' && /freezing rain or drizzle in the forecast/.test(fl.warn) && fzdz && fzdz.source === 'drizzle', { fl, fzdz });
+ok('drizzle: the flag says freezing rain or drizzle (it outranks a red cruise)', fl.flag === 'freezingPrecip' && /freezing rain or drizzle in the forecast/i.test(fl.warn) && fzdz && fzdz.source === 'drizzle', { fl, fzdz });
 opts.icingSfc = null;
 await page.click('#btnRefresh'); await page.waitForTimeout(3000);
 ok('back to the default scenario', (await flag(0)).flag === 'cruise');
@@ -257,14 +252,15 @@ const expectLine = async () => {
     const vals = Array.from({ length: n }, (_, k) => mean(k));
     const lo = vals.indexOf(Math.min(...vals)), hi = vals.indexOf(Math.max(...vals));
     const lab = await I(([a, b]) => [formatDayHour(processed.flight.hours[a].time), formatDayHour(processed.flight.hours[b].time)], [lo, hi]);
-    return { n, text: `Temperature 2 m: ${tfmt(vals[0])} now · min ${tfmt(vals[lo])} ${lab[0]} · max ${tfmt(vals[hi])} ${lab[1]}` };
+    return { n, text: `${tfmt(vals[0])} now · min ${tfmt(vals[lo])} ${lab[0]} · max ${tfmt(vals[hi])} ${lab[1]}` };
 };
-const lineText = () => I(() => { const e = document.getElementById('icingTemp'); return e.classList.contains('hidden') ? null : e.innerText.replace(/\s+/g, ' ').trim(); });
-await I(() => setIcingOpen(false));
+const lineText = () => I(() => { const e = document.getElementById('icingTemp'); return document.getElementById('tempSection').classList.contains('hidden') ? null : e.innerText.replace(/\s+/g, ' ').trim(); });
+await I(() => { setIcingOpen(false); selectHour(3); }); await page.waitForTimeout(200);
+ok('folded: the selected hour\'s temperature in the row, no chart', await I(() => document.getElementById('tempHour').innerText) === tfmt(mean(3)) && await I(() => document.getElementById('tempBody').offsetHeight === 0 && !chartInstances.icingTemp));
+await page.click('#btnTemp'); await page.waitForTimeout(500);
 let ex = await expectLine();
-ok('temperature line, folded and 24 h: now, min and max (with their hours) of the mean of the two models', await lineText() === ex.text, { got: await lineText(), want: ex.text });
-await I(() => setIcingOpen(true)); await page.waitForTimeout(500);
-ok('temperature line: also with the section open, one line of the section', await lineText() === ex.text);
+ok('the temperature panel opens by itself (remembered), icing stays folded; now, min and max (with their hours) of the mean of the two models', await lineText() === ex.text && await I(() => document.getElementById('icingTempBox').offsetHeight > 90 && document.getElementById('icingBody').offsetHeight === 0 && JSON.parse(localStorage.getItem('flysky_temperature_open')) === true), { got: await lineText(), want: ex.text });
+await I(() => { setIcingOpen(true); selectHour(0); }); await page.waitForTimeout(500);
 await page.click('#windowButtons [data-window="168"]'); await page.waitForTimeout(800);
 ex = await expectLine();
 const oneModel = await I(() => { const hs = processed.flight.hours; return { n: hs.length, v120: icingTempAt(hs[120].time), v50: icingTempAt(hs[50].time) }; });
@@ -281,19 +277,15 @@ const geo = () => I(() => {
 });
 let g = await geo();
 ok('chart in the open section: ~110 px high, its first and last hour within 2 px of the hour bar\'s cells, as wide as the bar', g.present && g.n === g.hours && Math.abs(g.left) <= 2 && Math.abs(g.right) <= 2 && Math.abs(g.boxL) <= 1 && Math.abs(g.boxW) <= 1, g);
-// Its own block under the selected hour's details, with its own band and axis; the summary line's icons; the y labels.
-const blk = await I(() => {
-    const b = document.getElementById('icingTempBlock'), h = document.getElementById('icingHour'), prof = document.getElementById('icingProfile');
-    const after = el => !!(h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return { after: after(b), profBefore: !!(prof.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING), box: b.contains(document.getElementById('icingTempBox')), band: !!b.querySelector('[data-daynight]'), axisTicks: b.querySelectorAll('[data-flight-axis] > *').length, bandBg: !!b.querySelector('[data-daynight]').style.background, gap: Math.round(b.getBoundingClientRect().top - h.getBoundingClientRect().bottom), heading: b.querySelector('#icingTempHeading').textContent };
-});
-ok('chart block: after the selected hour\'s details, with its heading, its own day / night band and axis, space above', blk.after && blk.profBefore && blk.box && blk.band && blk.bandBg && blk.axisTicks > 0 && blk.gap >= 16 && blk.heading === 'Temperature 2 m', blk);
+// Its own panel after the icing one, with its own band and axis; the summary line's icons; the y labels.
+const blk = await I(() => { const b = document.getElementById('tempSection'), s = document.getElementById('icingSection'); return { after: !!(s.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) && !s.contains(b), box: b.contains(document.getElementById('icingTempBox')), bandBg: !!b.querySelector('[data-daynight]').style.background, axisTicks: b.querySelectorAll('[data-flight-axis] > *').length }; });
+ok('temperature: a panel of its own after the icing one, with its own day / night band and axis', blk.after && blk.box && blk.bandBg && blk.axisTicks > 0, blk);
 const profBand = await I(() => {
     const p = document.getElementById('icingProfile').parentElement, band = p.nextElementSibling, h = document.getElementById('icingHour');
     const bd = band && band.querySelector('[data-daynight]'), ax = band && band.querySelector('[data-flight-axis]');
     return { band: !!bd && !!bd.style.background, axis: !!ax, labels: ax ? ax.children.length : 0, before: !!band && !!(band.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING), pairs: document.querySelectorAll('#icingBody [data-daynight]').length };
 });
-ok('profile: followed by its own day / night band and axis (with hour labels) before the selected hour\'s details; the temperature block has a second pair', profBand.band && profBand.axis && profBand.labels > 0 && profBand.before && profBand.pairs === 2, profBand);
+ok('profile: followed by its own day / night band and axis (with hour labels) before the selected hour\'s details', profBand.band && profBand.axis && profBand.labels > 0 && profBand.before && profBand.pairs === 1, profBand);
 const icons = await I(() => { const g = [...document.querySelectorAll('#icingTemp [data-icing-temp-item]')]; const f = (cls, word) => { const i = document.querySelector('#icingTemp .' + cls); const grp = i && i.closest('[data-icing-temp-item]'); return !!grp && g.includes(grp) && grp.style.whiteSpace === 'nowrap' && grp.textContent.includes(word) && /°C/.test(grp.textContent); }; return { n: g.length, min: f('fa-temperature-arrow-down', 'min'), max: f('fa-temperature-arrow-up', 'max') }; });
 ok('summary line: the min and max icons, each in the same nowrap group as its value', icons.n === 3 && icons.min && icons.max, icons);
 await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
@@ -301,18 +293,18 @@ const yl = await I(() => { const c = chartInstances.icingTemp, bx = c.$yLabels |
 ok('390 px: no y label touches the chart\'s left edge (>= 2 px), none is clipped, the "0°" label is off the 0 °C line, still as wide as the hour bar', yl.n >= 2 && yl.minLeft >= 2 && yl.top >= 0 && yl.bottom >= 0 && yl.zero && yl.clear === true && Math.abs(yl.left) <= 1 && yl.w === yl.tw, yl);
 await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(600);
 ok('chart: the 0 °C line is drawn when the range crosses 0', g.zero === true && await I(() => Math.min(...chartInstances.icingTemp.data.datasets[0].data) < 0), g);
-const tsel = () => I(() => ({ chart: chartInstances.icingTemp.$hour, sel: icingSelIndex(processed.flight.hours), details: document.getElementById('icingHour').innerText }));
+const tsel = () => I(() => ({ chart: chartInstances.icingTemp.$hour, sel: icingSelIndex(processed.flight.hours), details: document.getElementById('tempHour').innerText }));
 await page.locator('#icingStrip [data-icing-hour="5"]').click(); await page.waitForTimeout(300);
 let sv = await tsel();
-ok('marker follows a tap on the strip, and the details show that hour\'s temperature', sv.chart === 5 && sv.sel === 5 && sv.details.includes('2 m temperature ' + tfmt(mean(5))), sv);
+ok('marker follows a tap on the strip, and the row shows that hour\'s temperature', sv.chart === 5 && sv.sel === 5 && sv.details === tfmt(mean(5)), sv);
 await page.locator('#icingProfile [data-icing-cell][data-icing-hour="9"]').first().click(); await page.waitForTimeout(300);
 sv = await tsel();
-ok('marker follows a tap on the profile', sv.chart === 9 && sv.sel === 9 && sv.details.includes('2 m temperature ' + tfmt(mean(9))), sv);
+ok('marker follows a tap on the profile', sv.chart === 9 && sv.sel === 9 && sv.details === tfmt(mean(9)), sv);
 await I(() => document.getElementById('icingTempBox').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
 const cpos = await I(i => { const c = chartInstances.icingTemp, r = document.getElementById('chart-icingTemp').getBoundingClientRect(); return { x: r.left + c.scales.x.getPixelForValue(i), y: r.top + r.height / 2 }; }, 14);
 await page.mouse.click(cpos.x, cpos.y); await page.waitForTimeout(300);
 sv = await tsel();
-ok('marker follows a tap on the chart (the hour selected as in the strip)', sv.chart === 14 && sv.sel === 14 && sv.details.includes('2 m temperature ' + tfmt(mean(14))), sv);
+ok('marker follows a tap on the chart (the hour selected as in the strip)', sv.chart === 14 && sv.sel === 14 && sv.details === tfmt(mean(14)), sv);
 await page.mouse.move(cpos.x + 40, cpos.y); await page.waitForTimeout(200);
 const hv = await tsel();
 await page.mouse.move(5, 5); await page.waitForTimeout(200);
@@ -321,10 +313,10 @@ ok('hovering the chart previews the hour, leaving returns to the selected one', 
 await I(() => rebuildAllCharts()); await page.waitForTimeout(500);
 g = await geo();
 ok('rebuilding the charts (back from the background): the temperature chart is drawn again on a new canvas, same hour, still aligned', g.present && g.hour === 14 && Math.abs(g.left) <= 2 && Math.abs(g.right) <= 2, g);
-await I(() => setIcingOpen(false));
-ok('folded: the chart box is hidden, the line stays', await I(() => document.getElementById('icingTempBox').offsetHeight === 0) && await lineText() === ex.text);
+await page.click('#btnTemp'); await page.waitForTimeout(300);
+ok('folding the temperature leaves icing open', await I(() => document.getElementById('icingTempBox').offsetHeight === 0 && document.getElementById('icingBody').offsetHeight > 0));
 ok('opening the section and the temperature asked no new request', reqs() === tReqs, { n: reqs(), was: tReqs });
-await I(() => setIcingOpen(true)); await page.waitForTimeout(300);
+await page.click('#btnTemp'); await page.waitForTimeout(300);
 // All above freezing: no 0 °C line.
 opts.icingSfc = (m, k) => ({ temperature_2m: 6 + (k % 5) * 0.3 });
 await page.click('#btnRefresh'); await page.waitForTimeout(3000);
@@ -336,7 +328,7 @@ ok('indicator off: no temperature line, no chart', await lineText() === null && 
 await page.locator('label:has(#icingToggle)').click(); await page.waitForTimeout(600);
 await drawer(false);
 ok('indicator on again: the line and the chart are back, no new request', await lineText() !== null && await I(() => !!chartInstances.icingTemp) && reqs() === tReqs + 1, { n: reqs(), was: tReqs });
-ok('the ⓘ note ends with the temperature sentence', (await I(() => document.getElementById('icingInfo').textContent.replace(/\s+/g, ' '))).includes('Temperature: at 2 m above the ground, the average of the two models.'));
+ok('the panel says where the temperature is from', await I(() => /average of DWD ICON and UK Met Office, 2 m above the ground/.test(document.getElementById('tempBody').innerText)));
 opts.icingSfc = null;
 await page.click('#btnRefresh'); await page.waitForTimeout(3000);
 
@@ -344,11 +336,11 @@ await page.click('#btnRefresh'); await page.waitForTimeout(3000);
 await page.selectOption('#langSelect', 'uk'); await I(() => selectHour(0)); await page.waitForTimeout(600);
 r = await row();
 ok('Ukrainian row', /Обледеніння.*Можливе обледеніння на 400 м \(−4,0 °C, вологість 96 %\) · 2 з 2 моделей/.test(r) && /шар ~380–590 м/.test(r), r);
-const tline = () => I(() => document.getElementById('icingTemp').innerText.replace(/\s+/g, ' ').trim());
+const tline = () => I(() => (document.querySelector('#btnTemp [data-i18n]').innerText + ': ' + document.getElementById('icingTemp').innerText).replace(/\s+/g, ' ').trim());
 const tr = () => I(() => { selectHour(2); const x = document.createElement('div'); x.innerHTML = icingSummaryHtml(processed.flight.hours[2].time, true); const l = x.querySelector('[data-icing-details]'); return { info: document.getElementById('icingInfo').textContent.replace(/\s+/g, ' '), link: l ? l.textContent.trim() : '', title: document.getElementById('btnIcingInfo').getAttribute('aria-label') }; });
 let tx = await tr();
 ok('Ukrainian: the icing note, its ⓘ and "Icing details"', /це перевірка на можливу небезпеку обледеніння, а не прогноз обледеніння і не оцінка безпеки\. «Ознак немає» не означає «безпечно»/.test(tx.info) && tx.link === 'Деталі обледеніння' && tx.title === 'Про індикатор обледеніння', tx);
-ok('Ukrainian: the temperature line and the note', /^Температура 2 м: −3,0 °C зараз · мін −3,0 °C \S+ \d\d:00 · макс −2,0 °C \S+ \d\d:00$/.test(await tline()) && /Температура: на висоті 2 м над землею, середнє двох моделей\./.test(tx.info), { line: await tline(), info: tx.info });
+ok('Ukrainian: the temperature line and the note', /^Температура 2 м: −3,0 °C зараз · мін −3,0 °C \S+ \d\d:00 · макс −2,0 °C \S+ \d\d:00$/.test(await tline()) && /^Середнє DWD ICON і UK Met Office/.test(await I(() => document.querySelector('[data-i18n="tempNote"]').textContent)), { line: await tline(), info: tx.info });
 await page.selectOption('#langSelect', 'pt-BR'); await page.waitForTimeout(600);
 tx = await tr();
 ok('Portuguese: the temperature line', /^Temperatura a 2 m: −3,0 °C agora · mín −3,0 °C .* · máx −2,0 °C /.test(await tline()), await tline());
@@ -367,8 +359,8 @@ await ctx.close();
     await p2.goto(BASE_URL);
     await p2.evaluate(k => { localStorage.clear(); localStorage.setItem('flysky_last_location', JSON.stringify(k)); }, KYIV);
     await p2.reload(); await p2.waitForTimeout(5000);
-    const r2 = await p2.evaluate(() => { const r = document.querySelector('[data-now-icing]'); return { row: r ? r.innerText.replace(/\s*\n\s*/g, ' ') : '', verdict: !!document.querySelector('#nowMain [data-flight-map]'), strip: document.getElementById('icingStrip').getClientRects().length === 0 && document.getElementById('icingSection').getClientRects().length > 0 }; });
-    ok('icing request failing: "data unavailable (boom)", the forecast still shown', /Icing.*data unavailable \(boom\)/.test(r2.row) && r2.verdict && r2.strip, r2);
+    const r2 = await p2.evaluate(() => { const r = document.querySelector('[data-now-icing]'); return { row: r ? r.innerText.replace(/\s*\n\s*/g, ' ') : '', verdict: !!document.querySelector('#nowMain [data-flight-map]'), strip: ['icingSection', 'tempSection'].every(id => !document.getElementById(id).getClientRects().length) }; });
+    ok('icing request failing: "data unavailable (boom)", the forecast still shown, no empty panels', /Icing.*data unavailable \(boom\)/.test(r2.row) && r2.verdict && r2.strip, r2);
     // Now it works: read and stored; after a reload with the service failing, the stored copy (under an hour old) is used without asking.
     o2.icingFail = null;
     await p2.click('#btnRefresh'); await p2.waitForTimeout(2500);

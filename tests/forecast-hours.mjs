@@ -116,6 +116,8 @@ const parts = async () => {
   await tap('[data-hv="icing"] [data-hv-icing]', 900); s = await I(under);
   ok('Icing opens its section, unfolded', s.in === 'icingSection' && await I(() => document.getElementById('icingBody').getClientRects().length > 0 && document.querySelectorAll('#icingProfile [data-icing-cell]').length > 8 && document.querySelector('#hoursChart [data-daynight]').style.background.includes('gradient') && document.querySelector('#hoursChart [data-flight-axis]').children.length > 1), s);
   await I(() => { document.querySelectorAll('#icingStrip [data-icing-hour]')[2].click(); }); ok('a tap on its strip selects the hour everywhere', await I(() => nowIndex() === 2 && document.getElementById('icingHour').dataset.icingTime === processed.flight.hours[2].time));
+  await tap('[data-hv-icing="temp"]', 900); s = await I(under);
+  ok('Temp. opens the temperature panel, icing goes back to Forecast', s.in === 'tempSection' && await I(() => document.getElementById('icingTempBox').offsetHeight > 90 && chartInstances.icingTemp.$hour === 2 && document.getElementById('nowCard').contains(document.getElementById('icingSection')) && [...document.querySelectorAll('[data-hv-icing]')].map(b => b.getAttribute('aria-expanded')).join() === 'false,true'), s);
   await tap('#btnHoursChartClose', 300); ok('✕ closes', !(await I(under)).open);
   // Folded blocks.
   const vis = sel => I(sel => document.querySelector(sel).getClientRects().length > 0, sel);

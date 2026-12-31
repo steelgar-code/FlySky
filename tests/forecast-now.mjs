@@ -120,7 +120,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 await I(() => selectHour(2)); await page.waitForTimeout(500);
 const lay = await I(() => {
   const lines = el => { const r = el.getBoundingClientRect(), lh = parseFloat(getComputedStyle(el).lineHeight) || 16; return Math.round(r.height / lh); };
-  const row = document.querySelector('#nowMain [data-flight-map]').closest('div'), verdict = document.querySelector('#nowMain [data-icing-flag], #nowMain span.rounded-xl').parentElement;
+  const row = document.querySelector('#nowMain [data-flight-map]').closest('div'), verdict = document.querySelector('#nowMain span.rounded-xl').parentElement;
   const rects = ['[data-now-back]', '[data-flight-map]'].map(s => document.querySelector('#nowMain ' + s).getBoundingClientRect());
   return { titleH: Math.round(row.getBoundingClientRect().height), tops: rects.map(r => Math.round((r.top + r.bottom) / 2 / 6)), order: rects[0].right <= rects[1].left + 1,
     verdictLines: new Set([...verdict.children].map(c => { const r = c.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2 / 12); })).size, mapInVerdict: !!verdict.querySelector('[data-flight-map]'), scroll: document.documentElement.scrollWidth };
@@ -153,22 +153,22 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await p2.reload(); await p2.waitForTimeout(5000);
   const J = (fn, arg) => p2.evaluate(fn, arg);
 
-  const one = await J(() => { const top = id => document.getElementById(id).getBoundingClientRect().top, seen = id => document.getElementById(id).getClientRects().length > 0, order = ['nowMain', 'nowScrub', 'icingSection', 'plannerSection', 'btnFlightDetails', 'nowMeta'];
-    return { gone: ['flightCard', 'flightStrip', 'flightConf', 'flightDetail', 'btnFlightSplit'].filter(id => document.getElementById(id)), order: order.every((id, i) => !i || top(id) > top(order[i - 1])), folded: !seen('plannerBody') && !seen('flightDetailsBody') && !seen('icingBody') && !seen('statsCard'),
-      h: document.getElementById('nowCard').offsetHeight, charts: Math.round(top('chartsContainer') + document.getElementById('forecastView').scrollTop), sw: document.documentElement.scrollWidth, bars: document.querySelectorAll('#nowCard [data-now-verdict]').length === processed.flight.hours.length, badges: document.querySelectorAll('#nowCard [data-icing-flag]').length }; });
-  ok('one card: the answer, the bar, icing, flight windows, causes, source; the old card\'s parts gone', !one.gone.length && one.order && one.bars && one.badges === 1, one);
-  ok('flight windows (also where the old card had them open), causes and icing folded, no summary', one.folded, one);
-  ok('on a phone the card fits one screen and the charts begin within 1,150 px; no sideways scroll', one.h <= 844 && one.charts <= 1150 && one.sw <= 390, one);
+  const one = await J(() => { const top = id => document.getElementById(id).getBoundingClientRect().top, seen = id => document.getElementById(id).getClientRects().length > 0, order = ['nowMain', 'nowScrub', 'icingSection', 'tempSection', 'plannerSection', 'btnFlightDetails', 'nowMeta'];
+    return { gone: ['flightCard', 'flightStrip', 'flightConf', 'flightDetail', 'btnFlightSplit'].filter(id => document.getElementById(id)), order: order.every((id, i) => !i || top(id) > top(order[i - 1])), folded: !seen('plannerBody') && !seen('flightDetailsBody') && !seen('icingBody') && !seen('tempBody') && !seen('statsCard'),
+      h: document.getElementById('nowCard').offsetHeight, charts: Math.round(top('chartsContainer') + document.getElementById('forecastView').scrollTop), sw: document.documentElement.scrollWidth, bars: document.querySelectorAll('#nowCard [data-now-verdict]').length === processed.flight.hours.length, icing: document.querySelectorAll('#nowCard [data-now-icing]').length }; });
+  ok('one card: the answer, the bar, icing, temperature, flight windows, causes, source; the old card\'s parts gone', !one.gone.length && one.order && one.bars && one.icing === 1, one);
+  ok('flight windows (also where the old card had them open), causes, icing and temperature folded, no summary', one.folded, one);
+  ok('on a phone the card is within 880 px and the charts begin within 1,150 px; no sideways scroll', one.h <= 880 && one.charts <= 1150 && one.sw <= 390, one);
 
   // Hours per verdict add up to the window, on one line; the names in the titles.
   const cnt = await J(() => { const c = [...document.querySelectorAll('#flightCounts [data-flight-count]')]; return { n: c.map(e => [e.dataset.flightCount, parseInt(e.innerText), processed.flight.hours.filter(h => h.status === e.dataset.flightCount).length]), sum: c.reduce((a, e) => a + parseInt(e.innerText), 0), hours: processed.flight.hours.length, h: document.getElementById('flightCounts').offsetHeight, titles: c.map(e => e.title).join() }; });
-  ok('hours per verdict under the bar', cnt.sum === cnt.hours && cnt.n.every(([, a, b]) => a === b) && cnt.h < 24 && /\d+ h (suitable|uncertain|not suitable)/.test(cnt.titles), cnt);
+  ok('hours per verdict above the bar', cnt.sum === cnt.hours && cnt.n.every(([, a, b]) => a === b) && cnt.h < 24 && /\d+ h (suitable|uncertain|not suitable)/.test(cnt.titles), cnt);
 
   // The ⓘ panel: touch, mouse, keyboard; Escape; the settings drawer keeps its own Escape.
   const panel = () => J(() => ({ open: !document.getElementById('flightInfo').classList.contains('hidden'), expanded: document.getElementById('btnFlightInfo').getAttribute('aria-expanded'), controls: document.getElementById('btnFlightInfo').getAttribute('aria-controls'), text: document.getElementById('flightInfo').innerText.replace(/\s*\n\s*/g, ' '), focus: document.activeElement && document.activeElement.id }));
   await p2.tap('#btnFlightInfo'); await p2.waitForTimeout(200);
   let pn = await panel();
-  ok('ⓘ by touch: the panel opens (aria-expanded, aria-controls) and explains the bar, the verdict line, the band, the tiles\' strips', pn.open && pn.expanded === 'true' && pn.controls === 'flightInfo' && /each hour split by the share of members per verdict/.test(pn.text) && /green suitable, yellow uncertain, red not suitable/.test(pn.text) && /sky blue daylight, indigo night/.test(pn.text) && /that factor over 6 hours/.test(pn.text), pn);
+  ok('ⓘ by touch: the panel opens (aria-expanded, aria-controls) and explains the bar, the confidence chart, the band, the tiles\' strips', pn.open && pn.expanded === 'true' && pn.controls === 'flightInfo' && /how many of the members agree on the hour's largest verdict/.test(pn.text) && /green suitable, yellow uncertain, red not suitable/.test(pn.text) && /sky blue daylight, indigo night/.test(pn.text) && /that factor over 6 hours/.test(pn.text), pn);
   await p2.tap('#btnFlightInfo'); await p2.waitForTimeout(200);
   ok('ⓘ by touch: a second tap closes it', !(await panel()).open);
   await p2.click('#btnFlightInfo'); await p2.waitForTimeout(200);
@@ -198,16 +198,15 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await J(() => { setSearchPanel(false); document.activeElement.blur(); }); await p2.keyboard.press('Escape'); await p2.waitForTimeout(200);
   ok('…and with the search closed, Escape closes the panel again', !(await panel()).open);
 
-  // The icing ⓘ: the owner's four paragraphs, English word for word, and the temperature sentence of batch 1j.
+  // The icing ⓘ: the owner's four paragraphs, English word for word.
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
   const ic = await J(() => [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent));
   ok('icing ⓘ: ICON\'s own cloud layers explained after the first paragraph', /^DWD ICON in Ukraine and nearby.*cloud of 50 % or more at 0 °C or colder/.test(ic.splice(1, 1)[0]));
-  ok('icing ⓘ: the four paragraphs and the temperature sentence, English exactly', JSON.stringify(ic) === JSON.stringify([
+  ok('icing ⓘ: the four paragraphs, English exactly', JSON.stringify(ic) === JSON.stringify([
     'What this shows: Where DWD ICON and UK Met Office forecasts indicate sub-zero, near-saturated air, freezing fog, or freezing rain/drizzle during climb, cruise, and descent.',
     'Important: This is a potential icing hazard screen, not an icing forecast or a safety assessment. “No signs” does not mean safe. It assumes a fixed-wing drone without ice protection. Ice can rapidly affect thrust and airspeed readings and remain on the aircraft. Avoid icing conditions.',
     'Colours: Red = potential icing; yellow = marginal; grey = no signs detected; hatched = no data. Striped = only one model indicates a hazard. Faded = forecast is more than 3 days ahead.',
-    'Profile: Each row shows a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.',
-    'Temperature: at 2 m above the ground, the average of the two models.']), ic);
+    'Profile: Each row shows a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.']), ic);
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
 
   // The breakdown: the selected hour's split, then the models' shares on a line of their
@@ -221,11 +220,11 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await p2.tap('#btnFlightDetails'); await J(() => selectHour(0));
 
   // Three languages: the ⓘ text.
-  for (const [lang, re] of [['uk', /Смуга: кожна година поділена за часткою членів ансамблю/], ['pt-BR', /A barra: cada hora dividida pela fração dos membros/]]) {
+  for (const [lang, re] of [['uk', /Кожна клітинка — година: .* скільки членів ансамблю згодні/], ['pt-BR', /Cada célula é uma hora: .* quantos dos membros/]]) {
     await p2.selectOption('#langSelect', lang); await p2.waitForTimeout(600);
     const tx = await J(() => ({ info: document.getElementById('flightInfo').textContent, counts: document.querySelector('#flightCounts [data-flight-count]').title, h: document.getElementById('flightCounts').offsetHeight, label: document.getElementById('btnFlightInfo').getAttribute('aria-label'), sw: document.documentElement.scrollWidth, icing: [...document.querySelectorAll('#icingInfo p')].map(e => e.textContent.trim()) }));
     ok(`${lang}: the ⓘ panel, its label, the counts on one line`, re.test(tx.info) && /придатно|невизначено|adequado|incerto/.test(tx.counts) && tx.h < 24 && tx.sw <= 390 && tx.label === (lang === 'uk' ? 'Що показує смуга' : 'O que a barra mostra'), tx);
-    ok(`${lang}: the icing note has six paragraphs (four, ICON\'s own layers and the temperature sentence), none empty`, tx.icing.length === 6 && tx.icing.every(x => x.length > 40) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[2])), tx.icing);
+    ok(`${lang}: the icing note has five paragraphs, none empty`, tx.icing.length === 5 && tx.icing.every(x => x.length > 40) && (lang !== 'uk' || /^Важливо:/.test(tx.icing[2])), tx.icing);
   }
   await ctx2.close();
 }
