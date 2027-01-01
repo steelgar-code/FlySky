@@ -416,7 +416,7 @@
                 <section id="hoursFoot" class="px-3.5 pb-2 rounded-2xl bg-slate-900 border border-slate-800/80"></section>
             </div>
 
-            <!-- "Can I fly now?": the selected hour, the hour bar, icing, flight windows, the causes (renderNow, renderFlight) -->
+            <!-- "Can I fly now?": the selected hour, the hour bar, the causes, icing, temperature, flight windows (renderNow, renderFlight) -->
             <section id="nowCard" class="hidden px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3">
                 <div id="nowMain" class="space-y-3"></div>
                 <!-- The hour bar: each hour split by share, under it the confidence chart; tap or slide to check another hour -->
@@ -441,6 +441,27 @@
                     <div id="hazardChips" class="hidden flex flex-wrap gap-1.5"></div>
                     <!-- Satellite now vs this hour's forecast (only when they disagree) -->
                     <div id="nowCheck" class="hidden"></div>
+                </div>
+
+                <!-- Per-cause breakdown (collapsible) -->
+                <div id="flightDetailsSection" class="pt-2 border-t border-slate-800/80">
+                    <button type="button" id="btnFlightDetails" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-300 hover:text-white transition" aria-expanded="false" aria-controls="flightDetailsBody">
+                        <i id="flightDetailsChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                        <span data-i18n="flightDetailsToggle">Breakdown by cause</span>
+                    </button>
+                    <div id="flightDetailsBody" class="hidden space-y-3 pt-3">
+                        <!-- The selected hour: each model's vote -->
+                        <div id="confDetail" class="empty:hidden text-xs"></div>
+                        <div id="flightFactorBars" class="space-y-2"></div>
+                        <div>
+                            <div data-daynight class="h-1.5 rounded-full"></div>
+                            <div data-flight-axis class="relative h-5 mt-1 text-[10px] text-slate-500 font-mono"></div>
+                        </div>
+                        <!-- Details for the hour selected in the breakdown bars (independent of the main bar) -->
+                        <div id="factorDetail" class="text-xs text-slate-300 min-h-[2.5rem] rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2"></div>
+                        <p class="text-[11px] text-slate-500" data-i18n="flightHint">Based on median values of the selected models · hover or tap a bar for details</p>
+                        <div id="flightLegend" class="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-400"></div>
+                    </div>
                 </div>
 
                 <!-- Icing, folded: the strip per hour, aligned with the bar, the profile, the hour's details (its summary is the line under the verdict, #nowIcing) -->
@@ -518,27 +539,6 @@
                             <span id="plannerNote"></span>
                             <button type="button" data-open-settings class="text-cyan-400 hover:text-cyan-300 ml-1" data-i18n="plannerChange">Change</button>
                         </p>
-                    </div>
-                </div>
-
-                <!-- Per-cause breakdown (collapsible) -->
-                <div class="pt-2 border-t border-slate-800/80">
-                    <button type="button" id="btnFlightDetails" class="w-full flex items-center gap-2 py-1 text-left text-xs font-medium text-slate-300 hover:text-white transition" aria-expanded="false" aria-controls="flightDetailsBody">
-                        <i id="flightDetailsChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
-                        <span data-i18n="flightDetailsToggle">Breakdown by cause</span>
-                    </button>
-                    <div id="flightDetailsBody" class="hidden space-y-3 pt-3">
-                        <!-- The selected hour: each model's vote -->
-                        <div id="confDetail" class="empty:hidden text-xs"></div>
-                        <div id="flightFactorBars" class="space-y-2"></div>
-                        <div>
-                            <div data-daynight class="h-1.5 rounded-full"></div>
-                            <div data-flight-axis class="relative h-5 mt-1 text-[10px] text-slate-500 font-mono"></div>
-                        </div>
-                        <!-- Details for the hour selected in the breakdown bars (independent of the main bar) -->
-                        <div id="factorDetail" class="text-xs text-slate-300 min-h-[2.5rem] rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2"></div>
-                        <p class="text-[11px] text-slate-500" data-i18n="flightHint">Based on median values of the selected models · hover or tap a bar for details</p>
-                        <div id="flightLegend" class="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-400"></div>
                     </div>
                 </div>
                 <!-- Data source; the model choice is in the side menu -->
@@ -1202,13 +1202,10 @@
                 icingErrNetwork: "no network",
                 icingErrLoad: "could not load the icing module",
                 icingStale: "data from {time}",
-                icingPhase: "{phase}: ≈ {min} min in {state}",
                 icingPhaseClimb: "climb",
                 icingPhaseCruise: "cruise",
                 icingPhaseDescent: "descent",
                 icingCellNote: "Coloured cell: minutes in icing conditions in that part of the flight.",
-                icingTextVersion: "The same as text (for now, to compare)",
-                icingFlightDesc: "{dur} at {h} m above takeoff, climb {c} m/s, descent {d} m/s",
                 icingCellCloud: "cloud {v} %",
                 icingCellRh: "RH {rh} %",
                 icingCellNoData: "no data",
@@ -1619,13 +1616,10 @@
                 icingErrNetwork: "немає мережі",
                 icingErrLoad: "не вдалося завантажити модуль обледеніння",
                 icingStale: "дані на {time}",
-                icingPhase: "{phase}: ≈ {min} хв — {state}",
                 icingPhaseClimb: "набір",
                 icingPhaseCruise: "політ",
                 icingPhaseDescent: "зниження",
                 icingCellNote: "Кольорова клітинка: хвилини в умовах обледеніння на цьому етапі польоту.",
-                icingTextVersion: "Те саме текстом (поки що, для порівняння)",
-                icingFlightDesc: "{dur} на {h} м над точкою зльоту, набір {c} м/с, зниження {d} м/с",
                 icingCellCloud: "хмари {v} %",
                 icingCellRh: "вологість {rh} %",
                 icingCellNoData: "немає даних",
@@ -2036,13 +2030,10 @@
                 icingErrNetwork: "sem rede",
                 icingErrLoad: "não foi possível carregar o módulo de gelo",
                 icingStale: "dados de {time}",
-                icingPhase: "{phase}: ≈ {min} min — {state}",
                 icingPhaseClimb: "subida",
                 icingPhaseCruise: "cruzeiro",
                 icingPhaseDescent: "descida",
                 icingCellNote: "Célula colorida: minutos em condições de gelo nessa parte do voo.",
-                icingTextVersion: "O mesmo em texto (por enquanto, para comparar)",
-                icingFlightDesc: "{dur} a {h} m acima da decolagem, subida {c} m/s, descida {d} m/s",
                 icingCellCloud: "nuvens {v} %",
                 icingCellRh: "UR {rh} %",
                 icingCellNoData: "sem dados",
@@ -2909,6 +2900,27 @@
             return ICING.loading ? t('icingLoading') : ICING.error ? t('icingErr', { msg: ICING.error }) : t('icingState_unknown');
         }
 
+        // Text that leads down to a section: a down arrow at its end, which never stands
+        // alone on a line (it stays with the last word).
+        function arrowTail(s) {
+            const i = s.lastIndexOf(' ') + 1;
+            return `${escapeHtml(s.slice(0, i))}<span class="whitespace-nowrap">${escapeHtml(s.slice(i))} <i class="fa-solid fa-chevron-down ml-1 text-[10px] text-slate-400"></i></span>`;
+        }
+        // The same as a button to one of SECTION_LINKS.
+        function sectionLink(to, html) {
+            return `<button type="button" data-goto-section="${to}" class="text-left hover:brightness-125 transition" title="${escapeHtml(t(SECTION_LINKS[to]))}">${html}</button>`;
+        }
+        const SECTION_LINKS = { details: 'flightDetailsToggle', planner: 'plannerTitle' };
+
+        // Opens a section and brings it into view (Hours has the flight windows too).
+        function gotoSection(to) {
+            let id = to === 'planner' ? 'plannerSection' : 'flightDetailsSection';
+            if (to === 'planner' && currentView === 'hours') { setHoursPlanOpen(true); id = 'hoursPlans'; }
+            else if (to === 'planner' && !state.plannerOpen) { state.plannerOpen = true; saveSettings(); renderPlanner(); }
+            else if (to === 'details' && !state.flightDetailsOpen) toggleFlightDetails();
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         // The selected hour's icing in a few words under the verdict (both views), with
         // "not counted in the verdict" on signs the verdict leaves out; a tap goes to
         // the icing section, which has the details.
@@ -2919,10 +2931,8 @@
             const same = Object.values(hr.models).find(m => m.flight.state === st), what = signs ? icingWhat(same.flight, st) : {};
             const text = st === 'marginal' ? `${t('icingTitle')}: ${t('icingStateShort_marginal')}` : t('icingState_' + st) + (what.brief ? `: ${what.text}` : '');
             const strong = icingStrongAt(time);
-            // The arrow never stands alone on a line: it stays with the last word.
-            const tail = s => { const i = s.lastIndexOf(' ') + 1; return `${escapeHtml(s.slice(0, i))}<span class="whitespace-nowrap">${escapeHtml(s.slice(i))} <i class="fa-solid fa-chevron-down ml-1 text-[10px] text-slate-400"></i></span>`; };
             const out = signs && !icingVerdictOn();
-            return `<button type="button" data-icing-details="${escapeHtml(time)}" class="text-left hover:brightness-125 transition" title="${escapeHtml(strong ? t('icingFlagTitle_' + strong) : t('icingDetailsLink'))}">${icon}<span data-icing-state="${st}"${signs ? ' class="font-semibold"' : ''} style="color: ${icingInk(st)}">${out ? escapeHtml(text) : tail(text)}</span>${out ? ` <span data-icing-notcounted class="text-amber-300">· ${tail(t('hoursNotCounted'))}</span>` : ''}</button>`;
+            return `<button type="button" data-icing-details="${escapeHtml(time)}" class="text-left hover:brightness-125 transition" title="${escapeHtml(strong ? t('icingFlagTitle_' + strong) : t('icingDetailsLink'))}">${icon}<span data-icing-state="${st}"${signs ? ' class="font-semibold"' : ''} style="color: ${icingInk(st)}">${out ? escapeHtml(text) : arrowTail(text)}</span>${out ? ` <span data-icing-notcounted class="text-amber-300">· ${arrowTail(t('hoursNotCounted'))}</span>` : ''}</button>`;
         }
 
         // The breakdown's icing bar: the icing summary in one line; with `link`,
@@ -2993,48 +3003,7 @@
             return `${head}<div class="ice-phases mt-2 text-center">${phases.map(([, name, icon, sub]) => `<div><div class="text-slate-300"><i class="fa-solid ${icon} mr-1 text-cyan-300"></i>${escapeHtml(t(name))}</div><div class="text-[10px] text-slate-500">${escapeHtml(sub)}</div></div>`).join('')}</div>
                 ${models}
                 ${L ? `<div data-icing-layers class="mt-3 flex flex-col items-start gap-1">${L.model ? `<span class="text-slate-500">${escapeHtml(L.model)}</span>` : ''}${L.parts.map(x => chip(x.icon, x.text, x.icon === 'fa-snowflake' ? icingColor('red') : '')).join('')}</div>` : ''}
-                ${icy(st) ? `<p class="mt-2 text-[10px] text-slate-500">${escapeHtml(t('icingCellNote'))}</p>` : ''}${icingHourText(hr)}`;
-        }
-
-        // The same hour in words, under the table: for now, to check the table against it.
-        function icingHourText(hr) {
-            const P = state.flightProfile;
-            const fmtMin = m => (Math.round(m * 10) / 10).toLocaleString(currentLang);
-            const lines = Object.entries(hr.models).map(([id, m]) => {
-                const f = m.flight;
-                let txt;
-                if (f.state === 'unknown') txt = t('icingState_unknown');
-                else {
-                    const phase = (key, mins, extra) => {
-                        const n = mins ? (mins.red || 0) + (mins.marginal || 0) : 0;
-                        return n > 0 ? t('icingPhase', { phase: t(key), min: fmtMin(n), state: t('icingStateShort_' + (mins.red ? 'red' : 'marginal')) }) + extra : null;
-                    };
-                    const cruiseSlots = st => f.cruise.slots.filter(sl => sl.levelState === st && Number.isFinite(sl.t));
-                    const cruiseSlot = icingTelling(cruiseSlots('red')) || icingTelling(cruiseSlots('marginal'));
-                    const bad = list => (list || []).filter(b => b.state === 'red' || b.state === 'marginal');
-                    const parts = [
-                        phase('icingPhaseClimb', f.climb.minutes, bandRange(bad(f.climb.bands)) + bandsNote(bad(f.climb.bands))),
-                        phase('icingPhaseCruise', f.cruise.minutes, cruiseSlot ? ' ' + icingValues(cruiseSlot, P.heightM) : ''),
-                        phase('icingPhaseDescent', f.descent.minutes, bandRange(bad(f.descent.bands)) + bandsNote(bad(f.descent.bands)))
-                    ].filter(Boolean);
-                    const cues = [f.cues.start, f.cues.end].filter(Boolean);
-                    if (cues.some(c => c.fog)) parts.push(t('icingFog'));
-                    const fzp = cues.map(c => c.freezingPrecip).concat(f.cruise.slots.map(sl => sl.freezingPrecip)).find(Boolean);
-                    if (fzp) parts.push(fzpText(fzp.source));
-                    if (cues.some(c => c.thinLayer) || f.cruise.slots.some(sl => sl.thinLayer)) parts.push(t('icingThin'));
-                    txt = parts.length ? parts.join(' · ') : t('icingState_' + f.state);
-                    if (f.partlyUnknown) txt += ' · ' + t('icingPartlyUnknown');
-                }
-                return `<div data-icing-text-model="${escapeHtml(id)}"><span class="font-semibold" style="color: ${icingInk(f.state)}">${escapeHtml(icingModelName(id))}</span>: ${escapeHtml(txt)}</div>`;
-            });
-            // From the ground up, as one line.
-            const L = icingLayers(hr), layer = L ? L.parts.slice().reverse() : [];
-            const icy = layer.filter(x => x.icon === 'fa-snowflake'), rest = layer.filter(x => x.icon !== 'fa-snowflake');
-            return `<div data-icing-text class="mt-3 pt-2 border-t border-slate-800 space-y-0.5">
-                <div class="text-slate-500">${escapeHtml(t('icingTextVersion'))}</div>
-                <div class="font-semibold" style="color: ${icingInk(hr.state)}">${escapeHtml(icingSummary(hr))}</div>
-                <div class="text-slate-500">${escapeHtml(t('icingFlightDesc', { dur: durationLabel(P.durationMin), h: P.heightM, c: P.climbMs.toLocaleString(currentLang), d: P.descentMs.toLocaleString(currentLang) }))}</div>
-                ${lines.join('')}${L ? `<div>${escapeHtml(icy.concat(rest).map(x => x.text).join(' · ') + (L.model ? ` (${L.model})` : ''))}</div>` : ''}</div>`;
+                ${icy(st) ? `<p class="mt-2 text-[10px] text-slate-500">${escapeHtml(t('icingCellNote'))}</p>` : ''}`;
         }
 
         // The icing section details the selected hour.
@@ -4626,16 +4595,17 @@
             return { from, end, n: to.end - from.start + 1, when: `${start}–${end}` };
         }
 
+        // The next suitable window in one line, which leads to the flight windows (both views).
         function nowNextHtml(hours) {
             const slots = computePlan(hours, state.minSlotHours);
             const i = slots.findIndex(sl => sl.status === 'good');
-            if (i < 0) return escapeHtml(t('nowNoSuitable', { window: windowLabel(state.window) }));
+            if (i < 0) return sectionLink('planner', arrowTail(t('nowNoSuitable', { window: windowLabel(state.window) })));
             const { from, end, n, when } = slotSpan(slots, i, hours);
-            const conf = from.confidence ? ` <span style="color: ${CONF_TEXT[from.confidence.level]}">· ${escapeHtml(confShort(from.confidence, 'good'))}</span>` : '';
+            const conf = from.confidence ? ` <span style="color: ${CONF_TEXT[from.confidence.level]}">· ${arrowTail(confShort(from.confidence, 'good'))}</span>` : '';
             const text = from.start === 0
                 ? t('nowSuitableUntil', { time: end, n: windowLabel(n) })
                 : t('nowNextSuitable', { when, n: windowLabel(n) });
-            return `<i class="fa-solid fa-calendar-check mr-1.5" style="color: ${FLIGHT_STATUS.good.color}"></i>${escapeHtml(text)}${conf}`;
+            return sectionLink('planner', `<i class="fa-solid fa-calendar-check mr-1.5" style="color: ${FLIGHT_STATUS.good.color}"></i>${conf ? escapeHtml(text) : arrowTail(text)}${conf}`);
         }
 
         // The hour the card shows: the one selected, else the current hour.
@@ -4650,13 +4620,16 @@
             renderNowScrub();
         }
 
-        // The hour's verdict, time and confidence (also the Hours view's).
-        function nowVerdictHtml(h, isNow) {
-            const st = FLIGHT_STATUS[h.status], a = h.agree;
+        // The hour's verdict, time and confidence (also the Hours view's); with `link`, the
+        // time and confidence lead to the breakdown by cause.
+        function nowVerdictHtml(h, isNow, link) {
+            const st = FLIGHT_STATUS[h.status], a = h.agree, end = link ? arrowTail : escapeHtml;
+            const time = `${isNow ? formatHour(h.time) : formatDayHour(h.time)}–${formatHour(addHoursToLocal(h.time, 1))}`;
+            const line = `<span class="font-mono text-slate-300">${a ? escapeHtml(time) : end(time)}</span>${a ? ` · <span style="color: ${CONF_TEXT[a.level]}">${end(confText(h))}</span>` : ''}`;
             return `<div class="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
                 <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-base font-bold border" style="color: ${st.color}; background: ${st.color}1f; border-color: ${st.color}66">
                     <i class="fa-solid ${st.icon}"></i>${escapeHtml(t(st.labelKey))}</span>
-                <span class="text-xs text-slate-400"><span class="font-mono text-slate-300">${escapeHtml(isNow ? formatHour(h.time) : formatDayHour(h.time))}–${escapeHtml(formatHour(addHoursToLocal(h.time, 1)))}</span>${a ? ` · <span style="color: ${CONF_TEXT[a.level]}">${escapeHtml(confText(h))}</span>` : ''}</span>
+                <span data-now-hour class="text-xs text-slate-400">${link ? sectionLink('details', line) : line}</span>
             </div>`;
         }
 
@@ -4690,7 +4663,7 @@
                 el.innerHTML = `${title}<p class="text-xs text-slate-500">${escapeHtml(state.loading ? t('loading') : t('statNoData'))}</p>`;
                 return;
             }
-            const verdict = nowVerdictHtml(h, isNow), limiting = nowLimitingHtml(h, f);
+            const verdict = nowVerdictHtml(h, isNow, true), limiting = nowLimitingHtml(h, f);
             const tiles = NOW_TILES.map(tile => {
                 const v = h.values[tile.key];
                 const known = v !== null && v !== undefined && Number.isFinite(v);
@@ -5089,16 +5062,13 @@
             document.getElementById('nowCard').addEventListener('click', e => {
                 const b = e.target.closest('[data-icing-details]');
                 if (b) showIcingHour(b.dataset.icingDetails, true);
+                // The hour's line and the next window lead to their sections.
+                const go = e.target.closest('[data-goto-section]');
+                if (go) gotoSection(go.dataset.gotoSection);
             });
             setupInfoPanels();
 
-            document.getElementById('btnFlightDetails').addEventListener('click', () => {
-                state.flightDetailsOpen = !state.flightDetailsOpen;
-                saveSettings();
-                renderFlightDetailsPanel();
-                // The axis needs a measurable width, which it only has once shown.
-                renderFlightAxis();
-            });
+            document.getElementById('btnFlightDetails').addEventListener('click', toggleFlightDetails);
         }
 
         // ⓘ buttons: each opens a small panel (one at a time); a second click
@@ -5124,6 +5094,14 @@
                 setInfoPanel(btn, false);
                 btn.focus();
             }, true);
+        }
+
+        function toggleFlightDetails() {
+            state.flightDetailsOpen = !state.flightDetailsOpen;
+            saveSettings();
+            renderFlightDetailsPanel();
+            // The axis needs a measurable width, which it only has once shown.
+            renderFlightAxis();
         }
 
         function renderFlightDetailsPanel() {
@@ -7796,6 +7774,6 @@
         });
     </script>
     <!-- The Hours view (shares the globals above) -->
-    <script src="hours.js?v=3"></script>
+    <script src="hours.js?v=4"></script>
 </body>
 </html>

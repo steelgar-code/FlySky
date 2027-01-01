@@ -120,11 +120,11 @@ function hoursTableHtml(hours) {
 function hoursNextHtml(hours) {
     const slots = computePlan(hours, state.minSlotHours);
     if (slots.some(sl => sl.status === 'good')) return nowNextHtml(hours);
-    const none = `<i class="fa-regular fa-clock hv-ico" style="color: #94a3b8"></i>${escapeHtml(t('nowNoSuitable', { window: windowLabel(state.window) }))}`;
+    const ico = '<i class="fa-regular fa-clock hv-ico" style="color: #94a3b8"></i>', none = t('nowNoSuitable', { window: windowLabel(state.window) });
     const i = slots.findIndex(sl => sl.status === 'marginal');
-    if (i < 0) return none;
-    const span = slotSpan(slots, i, hours), conf = slots[i].confidence;
-    return `${none} <span data-hv-uncertain style="color: ${FLIGHT_STATUS.marginal.color}">${escapeHtml(t('hoursUncertain', { when: span.when, n: windowLabel(span.n) }))}</span>${conf ? ` <span class="text-slate-400">· ${escapeHtml(confShort(conf, 'marginal'))}</span>` : ''}`;
+    if (i < 0) return sectionLink('planner', ico + arrowTail(none));
+    const span = slotSpan(slots, i, hours), conf = slots[i].confidence, text = t('hoursUncertain', { when: span.when, n: windowLabel(span.n) });
+    return sectionLink('planner', `${ico}${escapeHtml(none)} <span data-hv-uncertain style="color: ${FLIGHT_STATUS.marginal.color}">${conf ? escapeHtml(text) : arrowTail(text)}</span>${conf ? ` <span class="text-slate-400">· ${arrowTail(confShort(conf, 'marginal'))}</span>` : ''}`);
 }
 
 function renderHoursAnswer() {
@@ -265,7 +265,10 @@ function setupHours() {
         const map = e.target.closest('[data-hv-map]');
         if (map) { openMapAt(map.dataset.hvMap); return; }
         // The icing line: its section under the table.
-        if (e.target.closest('[data-icing-details]')) toggleHoursChart('icing', true);
+        if (e.target.closest('[data-icing-details]')) { toggleHoursChart('icing', true); return; }
+        // The next window: the flight windows further down.
+        const go = e.target.closest('[data-goto-section]');
+        if (go) gotoSection(go.dataset.gotoSection);
     });
     const box = document.getElementById('hoursScroll');
     box.addEventListener('click', e => {

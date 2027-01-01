@@ -153,10 +153,10 @@ ok('English again: the Models label is not overwritten by the static string', /^
   await p2.reload(); await p2.waitForTimeout(5000);
   const J = (fn, arg) => p2.evaluate(fn, arg);
 
-  const one = await J(() => { const top = id => document.getElementById(id).getBoundingClientRect().top, seen = id => document.getElementById(id).getClientRects().length > 0, order = ['nowMain', 'nowScrub', 'icingSection', 'tempSection', 'plannerSection', 'btnFlightDetails', 'nowMeta'];
+  const one = await J(() => { const top = id => document.getElementById(id).getBoundingClientRect().top, seen = id => document.getElementById(id).getClientRects().length > 0, order = ['nowMain', 'nowScrub', 'flightDetailsSection', 'icingSection', 'tempSection', 'plannerSection', 'nowMeta'];
     return { gone: ['flightCard', 'flightStrip', 'flightConf', 'flightDetail', 'btnFlightSplit'].filter(id => document.getElementById(id)), order: order.every((id, i) => !i || top(id) > top(order[i - 1])), folded: !seen('plannerBody') && !seen('flightDetailsBody') && !seen('icingBody') && !seen('tempBody') && !seen('statsCard'),
       h: document.getElementById('nowCard').offsetHeight, charts: Math.round(top('chartsContainer') + document.getElementById('forecastView').scrollTop), sw: document.documentElement.scrollWidth, bars: document.querySelectorAll('#nowCard [data-now-verdict]').length === processed.flight.hours.length, icing: document.querySelectorAll('#nowCard [data-now-icing]').length }; });
-  ok('one card: the answer, the bar, icing, temperature, flight windows, causes, source; the old card\'s parts gone', !one.gone.length && one.order && one.bars && one.icing === 1, one);
+  ok('one card: the answer, the bar, causes, icing, temperature, flight windows, source; the old card\'s parts gone', !one.gone.length && one.order && one.bars && one.icing === 1, one);
   ok('flight windows (also where the old card had them open), causes, icing and temperature folded, no summary', one.folded, one);
   ok('on a phone the card is within 880 px and the charts begin within 1,150 px; no sideways scroll', one.h <= 880 && one.charts <= 1150 && one.sw <= 390, one);
 
@@ -211,6 +211,17 @@ ok('English again: the Models label is not overwritten by the static string', /^
     'Profile: Each row represents a model pressure level at its typical local altitude. The dashed line marks your selected flight altitude.']), ic);
   ok('icing ⓘ: each part begins with its name in bold', ic.map(x => x[1]).join('|') === 'What this shows:|Detection method:|DWD ICON:|Humidity-based assessment:|Important:|Colours:|Profile:', ic.map(x => x[1]));
   await p2.tap('#btnIcingInfo'); await p2.waitForTimeout(200);
+
+  // The lines at the top lead to their sections: the hour's to the breakdown, the next window to the flight windows.
+  for (const [line, body, sec] of [['[data-now-hour]', 'flightDetailsBody', 'flightDetailsSection'], ['#nowNext', 'plannerBody', 'plannerSection']]) {
+    const look = () => J(([line, body, sec]) => { const e = document.querySelector('#nowMain ' + line), b = e.querySelector('button'), a = b.querySelector('.fa-chevron-down'), v = document.getElementById('forecastView').getBoundingClientRect(), s = document.getElementById(sec).getBoundingClientRect();
+      return { text: b.innerText.trim(), title: b.title, arrow: !!a && a.parentElement.innerText.trim().length > 0 && a.parentElement.getClientRects().length === 1, open: document.getElementById(body).getClientRects().length > 0, seen: s.top >= v.top - 2 && s.top < v.bottom - 60 }; }, [line, body, sec]);
+    const was = await look(); await p2.tap(`#nowMain ${line} button`); await p2.waitForTimeout(900); const now = await look();
+    await p2.tap(`#nowMain ${line} button`); await p2.waitForTimeout(900); const again = await look();
+    ok(`${line}: a text with an arrow opens #${sec} and brings it into view; a second tap does not close it`, was.arrow && was.text.length > 5 && !was.open && now.open && now.seen && again.open && again.seen, { was, now, again });
+    await J(sec => document.querySelector(`#${sec} button`).click(), sec);
+  }
+  await J(() => document.getElementById('forecastView').scrollTo(0, 0));
 
   // The breakdown: how each model votes in the selected hour. Ensemble mode: a bar per model.
   await p2.tap('#btnFlightDetails'); await p2.waitForTimeout(300);
