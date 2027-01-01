@@ -87,8 +87,9 @@ for (const [name, body] of [['a file of the old format', () => tile({ old: true 
   await page.click('#mapRouteBtn'); await page.waitForTimeout(400);
   await page.evaluate(() => FlySkyMap._internals.R.map.setView([50.45, 31.083], FlySkyMap._internals.R.map.getZoom(), { animate: false }));
   await page.waitForTimeout(4000);
+  await page.click('[data-route-ice]'); await page.waitForTimeout(300);
   const t = (await page.locator('#mapRouteIce').innerText()).replace(/\n/g, ' | ');
-  ok('route: red by ICON\'s layers out, back and on the climb, with the layer', /Out: Potential icing 0–40 km \(≈ \d+ min\), cloud 70 % at 300–410 m \(−2\.0 °C\) · DWD ICON only/.test(t) && /Back: Potential icing 0–40 km/.test(t) && /At A: climb: ≈ \d(\.\d)? min in potential icing \(300–400 m\)/.test(t), t);
+  ok('route: red by ICON\'s layers out, back and on the climb, with the layer', /^Potential icing: climb, out, back, descent · 1 of 2 models/.test(t) && /Out 0–40 km from A, cloud 70 % at 300–410 m \(−2\.0 °C\) · DWD ICON only/i.test(t) && /Back 0–40 km from A/i.test(t) && /Climb ≈ \d(\.\d)? min in potential icing \(300–400 m\) · DWD ICON only/i.test(t), t);
   ok('route: the files of the squares it crosses, each once', [...log.dwdReq].sort().join() === '50_30,50_31', log.dwdReq);
   await ctx.close();
 }

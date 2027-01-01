@@ -2,7 +2,7 @@
   "id": "./",
   "short_name": "FlySky",
   "name": "FlySky - Ensemble Weather Forecast",
-  "description": "Forecast for drone pilots: can I fly now? Ensemble and model forecasts of wind, gusts, rain, low cloud and visibility, an experimental icing indicator, a satellite map with hazard alerts and a flight time calculator.",
+  "description": "Forecast for drone pilots: can I fly now? Ensemble and model forecasts of wind, gusts, rain, low cloud and visibility, an icing indicator, a satellite map with hazard alerts and a flight time calculator.",
   "lang": "en",
   "scope": "./",
   "icons": [

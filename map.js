@@ -484,15 +484,31 @@
             rtBack: "Back: {time} · ETA {eta}",
             rtBackBlocked: "Back: can't make headway against this wind.",
             rtBackNoWind: "Back: no wind data for the return.",
-            rtIceTitle: "Icing (experimental)",
-            rtIceOut: "Out: {text}",
-            rtIceBack: "Back: {text}",
-            rtIceNoBack: "Back: not worked out (no return flight).",
-            rtIceAtA: "At A: {text}",
-            rtIceStretch: "{state} {km} km (≈ {min} min)",
+            rtIceDetails: "Show or hide the icing details",
+            rtIceHead_red: "Potential icing",
+            rtIceHead_marginal: "Marginal icing conditions",
+            rtIceHeadNone: "No icing signs on the whole flight",
+            rtIceHeadNoneOut: "No icing signs on the climb and the way out",
+            rtIceHeadNonePartly: "No icing signs, but partly no data",
+            rtIceOn_climb: "{state} on the climb",
+            rtIceOn_out: "{state} on the way out",
+            rtIceOn_back: "{state} on the way back",
+            rtIceOn_descent: "{state} on the descent",
+            rtIceOnList: "{state}: {parts}",
+            rtIcePart_climb: "climb",
+            rtIcePart_out: "out",
+            rtIcePart_back: "back",
+            rtIcePart_descent: "descent",
+            rtIceAt: "at A",
+            rtIceTime: "time in it",
+            rtIceNoBack: "not worked out (no return flight)",
+            rtIceNoBackShort: "no return flight",
+            rtIceKm: "{km} km from A",
+            rtIcePhase: "≈ {min} min in {state}",
             rtIceValues: "{t} °C, RH {rh} %",
             rtIceAgl: "{range} m above the ground",
             rtIcePartly: "partly no data",
+            rtIceNote: "A check for possible icing, not an icing forecast. “No signs” does not mean safe.",
             rtIceReading: "Icing: reading the models along the route…",
             rtIceErr: "Icing: data unavailable ({msg}).",
             rtDurMin: "{m} min",
@@ -788,15 +804,31 @@
             rtBack: "Назад: {time} · прибуття {eta}",
             rtBackBlocked: "Назад: проти цього вітру не пролетіти.",
             rtBackNoWind: "Назад: немає даних про вітер.",
-            rtIceTitle: "Обледеніння (експериментально)",
-            rtIceOut: "Туди: {text}",
-            rtIceBack: "Назад: {text}",
-            rtIceNoBack: "Назад: не розраховано (немає зворотного польоту).",
-            rtIceAtA: "В A: {text}",
-            rtIceStretch: "{state} {km} км (≈ {min} хв)",
+            rtIceDetails: "Показати або сховати подробиці обледеніння",
+            rtIceHead_red: "Можливе обледеніння",
+            rtIceHead_marginal: "Межові умови обледеніння",
+            rtIceHeadNone: "Ознак обледеніння немає на всьому польоті",
+            rtIceHeadNoneOut: "Ознак обледеніння немає на наборі й шляху туди",
+            rtIceHeadNonePartly: "Ознак обледеніння немає, але частково без даних",
+            rtIceOn_climb: "{state} на наборі висоти",
+            rtIceOn_out: "{state} на шляху туди",
+            rtIceOn_back: "{state} на шляху назад",
+            rtIceOn_descent: "{state} на зниженні",
+            rtIceOnList: "{state}: {parts}",
+            rtIcePart_climb: "набір",
+            rtIcePart_out: "туди",
+            rtIcePart_back: "назад",
+            rtIcePart_descent: "зниження",
+            rtIceAt: "в A",
+            rtIceTime: "час у зоні",
+            rtIceNoBack: "не розраховано (немає зворотного польоту)",
+            rtIceNoBackShort: "без повернення",
+            rtIceKm: "{km} км від A",
+            rtIcePhase: "≈ {min} хв, {state}",
             rtIceValues: "{t} °C, вологість {rh} %",
             rtIceAgl: "{range} м над землею",
             rtIcePartly: "частково без даних",
+            rtIceNote: "Це перевірка на можливе обледеніння, а не його прогноз. «Ознак немає» не означає «безпечно».",
             rtIceReading: "Обледеніння: читаю моделі вздовж маршруту…",
             rtIceErr: "Обледеніння: дані недоступні ({msg}).",
             rtDurMin: "{m} хв",
@@ -1092,15 +1124,31 @@
             rtBack: "Volta: {time} · chegada {eta}",
             rtBackBlocked: "Volta: não dá para avançar contra este vento.",
             rtBackNoWind: "Volta: sem dados de vento.",
-            rtIceTitle: "Gelo (experimental)",
-            rtIceOut: "Ida: {text}",
-            rtIceBack: "Volta: {text}",
-            rtIceNoBack: "Volta: não calculada (sem voo de volta).",
-            rtIceAtA: "Em A: {text}",
-            rtIceStretch: "{state} {km} km (≈ {min} min)",
+            rtIceDetails: "Mostrar ou ocultar os detalhes do gelo",
+            rtIceHead_red: "Gelo possível",
+            rtIceHead_marginal: "Condições marginais de gelo",
+            rtIceHeadNone: "Sem sinais de gelo em todo o voo",
+            rtIceHeadNoneOut: "Sem sinais de gelo na subida e na ida",
+            rtIceHeadNonePartly: "Sem sinais de gelo, mas em parte sem dados",
+            rtIceOn_climb: "{state} na subida",
+            rtIceOn_out: "{state} na ida",
+            rtIceOn_back: "{state} na volta",
+            rtIceOn_descent: "{state} na descida",
+            rtIceOnList: "{state}: {parts}",
+            rtIcePart_climb: "subida",
+            rtIcePart_out: "ida",
+            rtIcePart_back: "volta",
+            rtIcePart_descent: "descida",
+            rtIceAt: "em A",
+            rtIceTime: "tempo nela",
+            rtIceNoBack: "não calculada (sem voo de volta)",
+            rtIceNoBackShort: "sem voo de volta",
+            rtIceKm: "{km} km de A",
+            rtIcePhase: "≈ {min} min em {state}",
             rtIceValues: "{t} °C, UR {rh} %",
             rtIceAgl: "{range} m acima do solo",
             rtIcePartly: "em parte sem dados",
+            rtIceNote: "Uma verificação de gelo possível, não uma previsão de gelo. “Sem sinais” não significa seguro.",
             rtIceReading: "Gelo: lendo os modelos ao longo da rota…",
             rtIceErr: "Gelo: dados indisponíveis ({msg}).",
             rtDurMin: "{m} min",
@@ -1148,6 +1196,8 @@
             /* Scrollable once taller than that (pointer events for the scroll). */
             #mapSide.fs-scroll { pointer-events: auto; }
             .fs-nobar #mapSide { max-height: calc(50% - 1.75rem - 1.75rem); }
+            /* Flight time in Tap mode: no crosshair to keep clear, only the map buttons. */
+            .fs-nobar.fs-tap #mapSide { max-height: max(50% - 3.5rem, 100% - 20.25rem); }
             /* Phones in landscape: timeline bottom-left, notes + readout in a
                scrolling column bottom-right (left of the map buttons), so
                the middle of the map (crosshair) stays clear. */
@@ -1161,7 +1211,7 @@
                 #mapPanelBtn { top: 0.5rem; left: 0.5rem; }
                 #mapView .leaflet-top.leaflet-right .leaflet-control-zoom { margin-top: 0.5rem; }
                 #mapTools { top: 5rem; }
-                .fs-nobar #mapSide, .fs-hist #mapSide { bottom: 0.5rem; max-height: calc(100% - 1rem); }
+                .fs-nobar #mapSide, .fs-nobar.fs-tap #mapSide, .fs-hist #mapSide { bottom: 0.5rem; max-height: calc(100% - 1rem); }
                 #mapTimePill { top: 3rem; left: 0.5rem; }
             }`;
         document.head.appendChild(st);
@@ -3259,6 +3309,7 @@
             else if (q('[data-route-close]')) setRouteOn(false);
             else if (q('[data-route-clear]')) { RT.a = R.map.getCenter(); RT.pts = []; RT.edit = null; RT.editMsg = ''; renderRoute(); routeChanged(false); }
             else if (q('[data-route-start]')) { RT.a = R.map.getCenter(); routeChanged(); }
+            else if (q('[data-route-ice]')) toggleRouteIce();
             else if (q('[data-route-mode]')) setRouteMode(q('[data-route-mode]').dataset.routeMode);
             else if (q('[data-route-edit]')) { RT.edit = q('[data-route-edit]').dataset.routeEdit; RT.editMsg = ''; renderRouteRow(); renderRouteResult(); }
             else if (q('[data-route-editcancel]')) { RT.edit = null; RT.editMsg = ''; renderRouteRow(); renderRouteResult(); }
@@ -4200,7 +4251,7 @@
         return c && Number.isFinite(c.elev) ? c.elev + H : null;
     }
 
-    // ---- Icing along the route (experimental; design §9)
+    // ---- Icing along the route (design §9)
     // ICON + UKMO at every second sample point and B: T and RH at the levels
     // around the flight height (FlySkyIcing.routeRequestParams(), ≈ 1.8 calls
     // a point), one request for the missing ones. Climb and descent at A (and
@@ -4211,6 +4262,7 @@
     const RI = { cells: new Map(), cols: new Map(), srcs: new WeakMap(), seq: 0, loading: false, error: '', segs: [], group: null };
     const RI_INK = { red: '#fca5a5', marginal: '#fcd34d', none: '#94a3b8', unknown: '#64748b' };
     const RI_LINE = { red: '#ef4444', marginal: '#f59e0b' };
+    const icy = s => s === 'red' || s === 'marginal';
 
     function routeIcingOn() {
         return !!(state.flightProfile && state.flightProfile.icing) && flightHeight() >= 50;
@@ -4367,20 +4419,19 @@
             partly: state !== 'unknown' && spans.some(sp => sp.state === 'unknown'), noLevel: spans.some(sp => Object.values(sp.per).some(x => x.reason === 'no-level-near')) };
     }
 
-    // One line for a leg, e.g. "Potential icing 15–32 km (≈ 25 min), −4.0 °C,
-    // RH 95 %, 380–450 m above the ground · 2 of 2 models".
-    function routeIcingText(L, H) {
-        if (L.state === 'unknown') return t(L.noLevel ? 'icingNoLevel' : 'icingState_unknown');
+    // What is behind a leg's state, for the details: { text, ids (the models that
+    // show it) }, e.g. "7–40 km from A, −4.0 °C, RH 95 %, 380–450 m above the
+    // ground". `total`: the route's length on the way back, which is flown from B.
+    function routeIcingText(L, H, total) {
+        if (L.state === 'unknown') return { text: t(L.noLevel ? 'icingNoLevel' : 'icingState_unknown'), ids: [] };
         const parts = [];
-        let models;
-        if (!L.runs.length) {
-            parts.push(t('icingState_' + L.state));
-            models = t('icingModelsN', { n: L.known, of: L.total });
-        } else {
+        let ids = [];
+        if (!L.runs.length) parts.push(t('icingState_' + L.state));
+        else {
             const list = L.runs.flatMap(r => r.list);
-            const km = L.runs.map(r => `${Math.round(r.from)}–${Math.max(Math.round(r.to), Math.round(r.from) + 1)}`).join(', ');
-            const min = Math.max(1, Math.round(L.runs.reduce((a, r) => a + r.t1 - r.t0, 0) / 60000));
-            parts.push(t('rtIceStretch', { state: t('icingState_' + L.state), km, min }));
+            const km = L.runs.map(r => (total ? [total - r.to, total - r.from] : [r.from, r.to])).sort((a, b) => a[0] - b[0])
+                .map(([a, b]) => `${Math.round(a)}–${Math.max(Math.round(b), Math.round(a) + 1)}`).join(', ');
+            parts.push(t('rtIceKm', { km }));
             const hits = list.flatMap(sp => Object.entries(sp.per).filter(([, x]) => x.state === L.state));
             const fzp = hits.find(([, x]) => x.freezingPrecip);
             const lv = icingTelling(hits.map(([, x]) => x).filter(x => Number.isFinite(x.t) && (x.own || Number.isFinite(x.rhw))));
@@ -4392,35 +4443,35 @@
                 const lo = roundM(Math.min(...agl)), hi = roundM(Math.max(...agl));
                 parts.push(t('rtIceAgl', { range: lo === hi ? `${lo}` : `${lo}–${hi}` }));
             }
-            const ids = [...new Set(hits.map(([m]) => m))];
-            models = ids.length > 1 || L.known < 2 ? t('icingModelsN', { n: ids.length, of: L.total }) : t('icingModelOnly', { model: icingModelName(ids[0]) });
+            ids = [...new Set(hits.map(([m]) => m))];
         }
-        let text = `${parts.join(', ')} · ${models}`;
-        if (L.partly) text += ' · ' + t('rtIcePartly');
-        return text;
+        if (L.partly) parts.push(t('rtIcePartly'));
+        return { text: parts.join(', '), ids };
     }
 
     // Climb (at departure) or descent (at the return) at A, from the column:
-    // { state, text } — text only with icing signs.
-    function routeIcingPhase(src, ms, H, rate, key) {
+    // { state, mins, text, ids, partly } — text and mins only with icing signs.
+    function routeIcingPhase(src, ms, H, rate) {
         const I = window.FlySkyIcing;
-        if (!src) return { state: 'unknown', text: '' };
+        const none = { state: 'unknown', mins: 0, text: t('icingState_unknown'), ids: [], known: 0, partly: false };
+        if (!src) return none;
         const j = src.index(ms);
-        if (j < 0) return { state: 'unknown', text: '' };
-        const per = src.models.map(m => I.columnPhase(I.profileAt(src.cols[m], j, src.elev, m, { ...I.DEFAULT_THRESHOLDS, ...routeIcingTh() }, src.own(m, j)), H, rate));
-        const state = I.worst(per.map(x => x.state));
-        if (state !== 'red' && state !== 'marginal') return { state, text: '' };
+        if (j < 0) return none;
+        const per = src.models.map(m => ({ id: m, ...I.columnPhase(I.profileAt(src.cols[m], j, src.elev, m, { ...I.DEFAULT_THRESHOLDS, ...routeIcingTh() }, src.own(m, j)), H, rate) }));
+        const state = I.worst(per.map(x => x.state)), seen = per.filter(x => x.state !== 'unknown');
+        // A layer without data in every model that has any: not clear all the way.
+        const partly = seen.length > 0 && seen.every(x => x.bands.some(b => b.state === 'unknown'));
+        if (!icy(state)) return { ...none, state, text: t('icingState_' + state), known: seen.length, partly };
         const hit = per.filter(x => x.state === state);
         const parts = [];
         const mins = Math.max(...hit.map(x => (x.minutes ? x.minutes.red + x.minutes.marginal : 0)));
-        const bands = hit.flatMap(x => x.bands.filter(b => b.state === 'red' || b.state === 'marginal'));
-        if (mins > 0) parts.push(t('icingPhase', { phase: t(key), min: (Math.round(mins * 10) / 10).toLocaleString(currentLang), state: t('icingStateShort_' + state) }) + bandRange(bands) + bandsNote(bands));
+        const bands = hit.flatMap(x => x.bands.filter(b => icy(b.state)));
+        if (mins > 0) parts.push(t('rtIcePhase', { min: (Math.round(mins * 10) / 10).toLocaleString(currentLang), state: t('icingStateShort_' + state) }) + bandRange(bands) + bandsNote(bands));
         if (hit.some(x => x.fog)) parts.push(t('icingFog'));
         const fzp = hit.find(x => x.freezingPrecip);
         if (fzp) parts.push(fzpText(fzp.freezingPrecip.source));
         if (!parts.length && hit.some(x => x.thinLayer)) parts.push(t('icingThin'));
-        // "climb: ≈ 2 min in potential icing (180–380 m)" already names the phase.
-        return { state, text: mins > 0 ? parts.join(', ') : `${t(key)}: ${parts.join(', ')}` };
+        return { state, mins, text: parts.join(', '), ids: hit.map(x => x.id), known: seen.length, partly };
     }
 
     function routeIcingTh() {
@@ -4428,16 +4479,14 @@
         return { rhRed: P.icingRhRed || 90, rhMarginal: P.icingRhMarginal || 80 };
     }
 
-    // The icing lines of the panel, the tag's mark and the coloured stretches
+    // The icing block of the panel, the tag's mark and the coloured stretches
     // of the outbound line. → { html, mark: 'red' | 'marginal' | null }
     function routeIcing(pts, out, back, eta, H) {
         RI.segs = [];
         if (!routeIcingOn() || !window.FlySkyIcing) return { html: '', mark: null };
         const I = window.FlySkyIcing, P = state.flightProfile;
         const z = routeHeights(pts, H);
-        const line = (state, text, lead = '') => `<div style="color: ${RI_INK[state] || RI_INK.unknown}">${lead}${h(text)}</div>`;
         const icon = '<i class="fa-solid fa-snowflake text-sky-300 mr-1"></i>';
-        const label = `${icon}<span class="font-semibold text-slate-300">${h(t('rtIceTitle'))}</span> · `;
         if (z.some(v => v === null)) return { html: '', mark: null };
         const levels = routeIcingLevels(pts, z);
         const th = { ...I.DEFAULT_THRESHOLDS, ...routeIcingTh() };
@@ -4455,24 +4504,94 @@
             const p = pts[k].ll;
             RI.segs.push({ color: RI_LINE[sp.state], latlngs: [k ? mid(pts[k - 1].ll, p) : p, p, k < pts.length - 1 ? mid(p, pts[k + 1].ll) : p] });
         });
-        const lines = [line(L1.state, t('rtIceOut', { text: routeIcingText(L1, H) }), label)];
-        let L2 = null;
-        if (back) {
-            L2 = routeIcingLeg(pts, order.slice().reverse(), back, z, H, levels, th);
-            lines.push(line(L2.state, t('rtIceBack', { text: routeIcingText(L2, H) })));
-        } else lines.push(line('unknown', t('rtIceNoBack')));
+        const L2 = back ? routeIcingLeg(pts, order.slice().reverse(), back, z, H, levels, th) : null;
         const col = routeColumn(pts[0], H);
-        const climb = routeIcingPhase(col, out.times[0], H, P.climbMs || 2, 'icingPhaseClimb');
-        const descent = back ? routeIcingPhase(col, eta + back.ms, H, P.descentMs || 2, 'icingPhaseDescent') : { state: 'unknown', text: '' };
-        const atA = [climb, descent].filter(x => x.text);
-        if (atA.length) lines.push(line(I.worst(atA.map(x => x.state)), t('rtIceAtA', { text: atA.map(x => x.text).join(' · ') })));
-        const worstAll = I.worst(L1.state, L2 ? L2.state : [], climb.state, descent.state);
-        const note = RI.loading ? `<div class="text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-cyan-400 mr-1"></i>${h(t('rtIceReading'))}</div>`
-            : RI.error ? `<div class="text-amber-300">${h(t('rtIceErr', { msg: RI.error }))}</div>` : '';
-        return {
-            html: lines.join('') + note,
-            mark: worstAll === 'red' || worstAll === 'marginal' ? worstAll : null
+        const phases = {
+            climb: routeIcingPhase(col, out.times[0], H, P.climbMs || 2),
+            descent: back ? routeIcingPhase(col, eta + back.ms, H, P.descentMs || 2) : null
         };
+        const note = RI.loading ? `<div class="mt-1 text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-cyan-400 mr-1"></i>${h(t('rtIceReading'))}</div>`
+            : RI.error ? `<div class="mt-1 text-amber-300">${h(t('rtIceErr', { msg: RI.error }))}</div>` : '';
+        const v = routeIcingView(L1, L2, phases, H, out.kms[out.kms.length - 1]);
+        return { html: v.html + note, mark: icy(v.state) ? v.state : null };
+    }
+
+    // The panel's icing block. Always: the worst result in words with the parts of
+    // the flight it is in and how many models show it. With icing signs or gaps, or
+    // opened: the two legs as bars with A on the left, the time in the leg's worst
+    // state, climb and descent at A. Opened: each model's own bars and the values.
+    function routeIcingView(L1, L2, { climb, descent }, H, total) {
+        const I = window.FlySkyIcing;
+        const parts = { climb, out: L1, back: L2, descent }, flown = Object.entries(parts).filter(([, x]) => x);
+        const state = I.worst(flown.map(([, x]) => x.state)), open = !!S.route.ice;
+        const text = { out: routeIcingText(L1, H), back: L2 && routeIcingText(L2, H, total), climb, descent };
+        const gaps = flown.some(([, x]) => x.state === 'unknown' || x.partly);
+        const where = flown.filter(([, x]) => x.state === state).map(([k]) => k);
+        const of = Math.max(L1.total, L2 ? L2.total : 0);
+        const n = icy(state) ? new Set(where.flatMap(k => text[k].ids)).size : Math.max(...flown.map(([, x]) => x.known));
+        const worst = t('rtIceHead_' + state);
+        const head = state === 'unknown' ? text.out.text
+            : state === 'none' ? t(gaps ? 'rtIceHeadNonePartly' : L2 ? 'rtIceHeadNone' : 'rtIceHeadNoneOut')
+            : where.length === 1 ? t('rtIceOn_' + where[0], { state: worst })
+            : t('rtIceOnList', { state: worst, parts: where.map(k => t('rtIcePart_' + k)).join(', ') });
+        const ink = state === 'none' ? '#cbd5e1' : RI_INK[state];
+        let html = `<button type="button" data-route-ice aria-expanded="${open}" title="${h(t('rtIceDetails'))}" class="w-full flex items-baseline gap-1.5 py-1 text-left text-[11.5px]">
+            <i class="fa-solid fa-snowflake" style="color: ${ink}"></i><span class="flex-1 min-w-0"><b data-ice-head="${state}" class="font-semibold" style="color: ${ink}">${h(head)}</b>${of && n ? ` <span class="text-slate-400 whitespace-nowrap">· ${h(t('icingModelsN', { n, of }))}</span>` : ''}</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform${open ? ' rotate-180' : ''}"></i></button>`;
+        if (state === 'none' && !gaps && !open) return { html, state };
+
+        // A leg's spans as a bar, A on the left; `m`: one model's own states.
+        const bar = (L, rev, m, key) => {
+            const list = L.spans.map(sp => ({ a: rev ? total - sp.to : sp.from, b: rev ? total - sp.from : sp.to,
+                s: m ? (sp.per[m] ? sp.per[m].state : 'unknown') : sp.state, one: !m && !!sp.c && sp.c.known > 0 && sp.c.known < sp.c.total }));
+            if (rev) list.reverse();
+            const runs = [];
+            list.forEach(x => { const l = runs[runs.length - 1]; if (l && l.s === x.s && l.one === x.one) l.b = x.b; else runs.push({ ...x }); });
+            return `<span data-ice-bar="${key}" class="flex rounded-sm overflow-hidden bg-slate-950" style="height: ${m ? 7 : 13}px; gap: 1px">${runs.map(r =>
+                `<span data-ice-state="${r.s}" style="width: ${((r.b - r.a) / total * 100).toFixed(1)}%; background: ${r.one ? `${ICING_ONE_MODEL}, ` : ''}${icingFill(r.s)}"></span>`).join('')}</span>`;
+        };
+        const pill = (key, icon) => {
+            const x = parts[key];
+            if (!x) return '<span></span>';
+            const c = icingColor(x.state);
+            const look = icy(x.state) ? `border-color: ${c}; background: ${c}${x.state === 'red' ? '59' : '33'}; color: #f1f5f9` : `border-color: #334155; color: #94a3b8${x.state === 'unknown' ? `; background: ${ICING_HATCH}` : ''}`;
+            const val = icy(x.state) ? (x.mins > 0 ? h(t('icingCellMin', { n: Math.max(1, Math.round(x.mins)) })) : '<i class="fa-solid fa-triangle-exclamation"></i>') : x.state === 'none' ? '–' : '?';
+            return `<span data-ice-phase="${key}" data-ice-state="${x.state}" title="${h(`${t('rtIcePart_' + key)}: ${x.text}`)}" class="rounded border px-1.5 text-center whitespace-nowrap" style="${look}"><i class="fa-solid ${icon} text-[9px] mr-1"></i>${val}</span>`;
+        };
+        const label = (key, icon) => `<span class="text-slate-300 whitespace-nowrap">${h(t('rtIcePart_' + key))} <i class="fa-solid ${icon} text-[9px] text-slate-500"></i></span>`;
+        const time = (key, L) => `<span data-ice-time="${key}" class="font-semibold whitespace-nowrap text-right" style="color: ${RI_INK[L.state]}">${L.runs.length ? h(t('icingCellMin', { n: legMinutes(L) })) : L.state === 'none' ? '–' : '?'}</span>`;
+        const row = (key, L, icon, phase, phaseIcon) => `${pill(phase, phaseIcon)}${label(key, icon)}${bar(L, key === 'back', null, key)}${time(key, L)}`;
+        const end = k => `<span class="fs-route-dot" style="background: ${ROUTE_COLORS[k]}">${k.toUpperCase()}</span>`;
+        const ids = open ? [...new Set(L1.spans.concat(L2 ? L2.spans : []).flatMap(sp => Object.keys(sp.per)))] : [];
+        html += `<div data-ice-grid class="grid items-center" style="grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 7px">
+            <span class="text-[10px] text-slate-500 text-center">${h(t('rtIceAt'))}</span><span></span><span class="flex items-center justify-between text-[10px] text-slate-500">${end('a')}<span>${h(num1(total))} km</span>${end('b')}</span><span class="text-[10px] text-slate-500 text-right">${icy(L1.state) || (L2 && icy(L2.state)) ? h(t('rtIceTime')) : ''}</span>
+            ${row('out', L1, 'fa-arrow-right-long', 'climb', 'fa-arrow-trend-up')}
+            ${L2 ? row('back', L2, 'fa-arrow-left-long', 'descent', 'fa-arrow-trend-down') : `<span></span>${label('back', 'fa-arrow-left-long')}<span data-ice-noback class="col-span-2 text-slate-500">${h(t('rtIceNoBackShort'))}</span>`}
+            ${ids.map((id, k) => `<span data-ice-model="${h(id)}" class="col-span-2 text-slate-300${k ? '' : ' mt-1.5'}">${h(icingModelName(id))}</span><span class="grid${k ? '' : ' mt-1.5'}" style="gap: 2px">${bar(L1, false, id, id + ':out')}${L2 ? bar(L2, true, id, id + ':back') : ''}</span><span class="grid text-[8px] text-slate-500${k ? '' : ' mt-1.5'}" style="gap: 1px"><i class="fa-solid fa-arrow-right-long"></i>${L2 ? '<i class="fa-solid fa-arrow-left-long"></i>' : ''}</span>`).join('')}</div>`;
+        if (open) {
+            const models = x => (x.ids.length === 1 && of > 1 ? ` · ${t('icingModelOnly', { model: icingModelName(x.ids[0]) })}` : x.ids.length ? ` · ${t('icingModelsN', { n: x.ids.length, of })}` : '');
+            const line = key => `<div data-ice-line="${key}" style="border-left: 3px solid ${icingColor(parts[key] ? parts[key].state : 'unknown')}; padding-left: 7px"><b class="text-slate-100 first-letter:uppercase inline-block">${h(t('rtIcePart_' + key))}</b> ${h(parts[key] ? text[key].text + models(text[key]) : t('rtIceNoBack'))}</div>`;
+            html += `<div class="mt-2 space-y-1 text-slate-300">${['climb', 'out', 'back'].concat(descent ? 'descent' : []).map(line).join('')}</div>
+                <p class="mt-1.5 text-[10px] text-slate-500">${h(t('rtIceNote'))}</p>`;
+        }
+        return { html, state };
+    }
+
+    // The details open or closed; opened, they scroll into view where the panel is
+    // too tall for the map.
+    function toggleRouteIce() {
+        S.route.ice = !S.route.ice;
+        save();
+        renderRouteResult();
+        const btn = document.querySelector('#mapRouteIce [data-route-ice]'), side = $('mapSide');
+        if (!btn) return;
+        btn.focus({ preventScroll: true });
+        if (S.route.ice && side.scrollHeight > side.clientHeight) side.scrollTop += btn.getBoundingClientRect().top - side.getBoundingClientRect().top;
+    }
+
+    // Minutes of a leg in its worst state.
+    function legMinutes(L) {
+        return Math.max(1, Math.round(L.runs.reduce((a, r) => a + r.t1 - r.t0, 0) / 60000));
     }
 
     // Wind at a sample point for time `ms`, as the vector it blows towards
@@ -4788,6 +4907,7 @@
     }
 
     function renderRouteResult() {
+        $('mapView').classList.toggle('fs-tap', S.route.on && !RT.follow);
         const head = $('mapRouteHead');
         if (!head || !S.route.on) return;
         const V = S.route.airspeed;
