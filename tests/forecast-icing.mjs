@@ -1,4 +1,4 @@
-// Icing indicator (experimental) in the forecast view: its request, the "Can I fly now?" row and
+// Icing indicator in the forecast view: its request, the "Can I fly now?" row and
 // layer line, the icing strip and the selected hour's details, the icing profile, planner notes, the flight
 // profile settings, the indicator off / on, "Include icing in the flight verdict" (both modes),
 // the "Icing risk" flag, the fade beyond 3 days and one-model stripes, the Open-Meteo usage line,
@@ -50,7 +50,7 @@ ok('new user: icing in the verdict is off, its switch unchecked, no icing bar, n
 let r = await at(0);
 ok('now: potential icing at the flight altitude, both models', /Icing.*Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · 2 of 2 models/.test(r), r);
 ok('now: the layer, clear below, dry above', /dry or warmer above ~810 m \| layer ~380–590 m \(−4\.0 °C\) \| no signs below ~180 m/.test(r), r);
-ok('experimental label', /experimental/i.test(await I(() => document.getElementById('btnIcing').innerText)));
+ok('no "experimental" in the page', !/experimental|експеримент/i.test(await I(() => document.body.textContent.replace(/[\s\S]*<script/, ''))) && !/experiment/i.test(await I(() => Object.values(translations.en).join(' '))));
 r = await at(3);
 ok('+3 h: one model only, the layer of that model named', /Potential icing at 400 m \(−4\.0 °C, RH 96 %\) · DWD ICON only/.test(r) && /\| DWD ICON \| dry or warmer above/.test(r), r);
 r = await at(6);
@@ -77,7 +77,7 @@ await at(0);
 
 // ---- "Icing details" and "Temperature 2 m": folded panels like the planner's; the icing summary is said once
 const fold = await I(() => ({ rows: ['btnIcing', 'btnTemp', 'btnPlanner', 'btnFlightDetails'].map(id => { const b = document.getElementById(id), r = b.getBoundingClientRect(); return [b.innerText.replace(/\s+/g, ' ').trim(), b.getAttribute('aria-expanded'), document.getElementById(b.getAttribute('aria-controls')).offsetHeight, Math.round(r.height), Math.round(b.querySelector('.fa-chevron-down').getBoundingClientRect().left), Math.round(r.top)]; }), said: (document.getElementById('nowCard').innerText.match(/Potential icing/g) || []).length }));
-ok('icing and temperature are folded panels like the planner: title rows of one kind, in order; the temperature row with the hour\'s value', /^Icing details experimental$/i.test(fold.rows[0][0]) && fold.rows[1][0] === 'Temperature 2 m −3.0 °C' && fold.rows.every(x => x[1] === 'false' && x[2] === 0 && x[3] < 32 && x[4] === fold.rows[0][4]) && fold.rows.every((x, i) => !i || x[5] > fold.rows[i - 1][5]) && !(await I(() => localStorage.getItem('flysky_icing_profile_open'))), fold);
+ok('icing and temperature are folded panels like the planner: title rows of one kind, in order; the temperature row with the hour\'s value', /^Icing details$/i.test(fold.rows[0][0]) && fold.rows[1][0] === 'Temperature 2 m −3.0 °C' && fold.rows.every(x => x[1] === 'false' && x[2] === 0 && x[3] < 32 && x[4] === fold.rows[0][4]) && fold.rows.every((x, i) => !i || x[5] > fold.rows[i - 1][5]) && !(await I(() => localStorage.getItem('flysky_icing_profile_open'))), fold);
 ok('the icing summary stands once in the card', fold.said === 1, fold.said);
 await I(() => setIcingOpen(true)); await page.waitForTimeout(300);
 const wide = await I(() => { const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)].join(); }, s = document.getElementById('icingStrip'), seps = s.parentElement.querySelector('[data-day-seps]').innerHTML; return { strip: r('icingStrip'), bar: r('nowStrip'), seps: seps === document.querySelector('#nowStrip [data-bar-seps]').innerHTML && /dotted/.test(seps), said: (document.getElementById('nowCard').innerText.match(/2 of 2 models/g) || []).length }; });

@@ -478,9 +478,9 @@ Only while the icing indicator is on (§10) and from 50 m up (a 10 m flight has 
 ### 9.3 UI
 
 - Panel, under the height line ("400 m above A ≈ 579 m above sea level along the route."):
-  - "❄ **Icing (experimental)** · Out: Potential icing 7–40 km (≈ 20 min), −4.0 °C, RH 96 % · 2 of 2 models" — the stretches of the worst state (red, else marginal) with the minutes flown in them, the values of a level that shows it (or "freezing rain or drizzle"), the height above the ground where it differs from the flight altitude by more than 30 m (hills), and how many models; "No icing signs in the forecast data · 2 of 2 models" otherwise; "… · 1 of 2 models" when only one has data, "{model} only" when only one shows it; "partly no data".
-  - "Back: …" the same for the way back (km from B), or "Back: not worked out (no return flight)."
-  - "At A: climb: ≈ 3.2 min in potential icing (0–380 m) · descent: …" only with icing signs on the climb or descent (freezing fog, freezing precipitation named).
+  - Headline (a button): the worst result, the parts of the flight it is in (climb, out, back, descent) and how many models show it: "Potential icing on the way back · 1 of 2 models", "Potential icing: out, back · 2 of 2 models"; "No icing signs on the whole flight" alone when nothing is found and nothing is missing; "No icing signs, but partly no data" otherwise.
+  - With icing signs or gaps: the way out and the way back as bars, both with A on the left (red / yellow / grey / hatched; striped where one model has data), the minutes in the leg's worst state, and two boxes for the climb and descent at A. "no return flight" in place of the way back when it cannot be flown.
+  - Opened (remembered): each model's own pair of bars, and a line each for climb, out, back and descent: km from A, the values of a level that shows it (or "freezing rain or drizzle"), the height above the ground where it differs from the flight altitude by more than 30 m, which models; and a note that this is not an icing forecast.
   - "Icing: reading the models along the route…" while loading; "Icing: data unavailable (…)" on errors and when the call guard holds the request.
 - Map: the outbound stretches drawn red (potential icing) or yellow (marginal) under the dashed route line; the tag gets a red / yellow ❄ when the way out, the way back, the climb or the descent shows icing signs.
 - Wind-triangle infeasibility stays as implemented (where / when / wind message); then no icing lines.
