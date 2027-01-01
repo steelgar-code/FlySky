@@ -126,6 +126,8 @@ const parts = async () => {
   const vis = sel => I(sel => document.querySelector(sel).getClientRects().length > 0, sel);
   ok('flight windows folded here though open in Forecast', !(await vis('#plannerBody')) && await I(() => state.plannerOpen));
   await tap('#btnPlanner', 200); ok('… and open with a tap', await vis('#hoursPlans #plannerBody') && await I(() => document.querySelectorAll('#plannerDays li').length > 0));
+  await tap('#btnPlanner', 200); await tap('[data-hv-next] button', 900);
+  ok('the next window leads to the flight windows: opened and in view', await vis('#hoursPlans #plannerBody') && await I(() => { const r = document.getElementById('hoursPlans').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight - 60 && !!document.querySelector('[data-hv-next] button .fa-chevron-down') && !document.querySelector('#hoursMain [data-now-hour] button'); }));
   ok('cloud by height folded', await vis('#hoursClouds #btnCloudH') && !(await vis('#cloudHBody')));
   await tap('#btnCloudH', 1500); ok('… opens, with hours under its grids', await I(() => { const a = [...document.querySelectorAll('#cloudHGrids .cloudh-axis')]; return a.length >= 2 && a.every(e => e.querySelectorAll('span').length >= 4) && document.querySelectorAll('#cloudHHour > .on').length === 1; }));
   await I(() => document.querySelector('[data-cloudh-hour="5"]').click()); ok('a tap on a cloud cell selects the hour everywhere', await I(() => nowIndex() === 5));
